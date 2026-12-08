@@ -1,5 +1,7 @@
 # pr-preflight
 
+[![pr-preflight MCP server](https://glama.ai/mcp/servers/bbabi0901/pr-preflight/badges/score.svg)](https://glama.ai/mcp/servers/bbabi0901/pr-preflight)
+
 **Check your PR against the repo's rules before you open it.** An MCP server and CLI for AI coding agents, and for people, who contribute to open source.
 
 Your code can be right and the PR still gets closed: an AI `Co-authored-by` trailer the repo forbids, the wrong base branch, a missing changeset, a PR description the maintainers require a human to write, an issue someone else claimed an hour ago.
@@ -80,6 +82,8 @@ claude mcp add pr-preflight -- npx -y github:bbabi0901/pr-preflight mcp
 cd your-clone                     # branch checked out, upstream remote fetched
 npx -y github:bbabi0901/pr-preflight --title "fix(css): keep url() in imports" --body-file pr.md
 ```
+
+You can also browse the tools and try the server without installing it on its [Glama listing](https://glama.ai/mcp/servers/bbabi0901/pr-preflight).
 
 ## What it checks
 
