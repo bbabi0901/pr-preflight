@@ -7,7 +7,7 @@ Your code can be right and the PR still gets closed: an AI `Co-authored-by` trai
 pr-preflight reads the upstream repo's contributing rules, its recently merged PRs and the current state of the issue, and compares them with **your actual branch**. It answers `pass`, `warn` or `block`, quotes the rule with file and line, and suggests the fix. It is read-only: it never commits, pushes or opens anything.
 
 ```console
-$ npx -y pr-preflight --title "[router] Fix TabTrigger href after pushing a route outside tabs" --body "Fixes #54342"
+$ pr-preflight --title "[router] Fix TabTrigger href after pushing a route outside tabs" --body "Fixes #54342"
 
 pr-preflight  expo/expo  (base: main)
 
@@ -39,11 +39,11 @@ That is real output, from a real branch, on 2026-12-08.
 
 ## Why
 
-I run an autonomous agent that finds issues in open-source repos, fixes them and opens PRs. Its log over three weeks and 26 repos:
+I run an agent that finds issues in open-source repos and fixes them. Where the repo's rules allow it, the agent opens the PR; where they require a person, it hands me the facts and I write and open it. Its log over three weeks and 26 repos:
 
 | | |
 |---|---|
-| Repos whose rules forbid an agent from writing or opening the PR | 11 of 26 |
+| Repos whose rules require a person to write or open the PR | 11 of 26 |
 | Finished fixes thrown away because someone else claimed the issue or had an open PR on the same code | 5 |
 | Issues skipped for the same reason before any work started | 26 |
 | PRs merged upstream | 3 |
@@ -52,12 +52,12 @@ None of the lost work was wrong code. Every one was a rule or a fact that sat in
 
 ## Install
 
-Requires Node 20+ and a GitHub token: `GITHUB_TOKEN`, `GH_TOKEN`, or a logged-in [`gh`](https://cli.github.com) CLI.
+Runs straight from this repo with `npx` (an npm release will follow). Requires Node 20+ and a GitHub token: `GITHUB_TOKEN`, `GH_TOKEN`, or a logged-in [`gh`](https://cli.github.com) CLI.
 
 **Claude Code**
 
 ```sh
-claude mcp add pr-preflight -- npx -y pr-preflight mcp
+claude mcp add pr-preflight -- npx -y github:bbabi0901/pr-preflight mcp
 ```
 
 **Cursor, Windsurf, Claude Desktop and other MCP clients**
@@ -67,7 +67,7 @@ claude mcp add pr-preflight -- npx -y pr-preflight mcp
   "mcpServers": {
     "pr-preflight": {
       "command": "npx",
-      "args": ["-y", "pr-preflight", "mcp"],
+      "args": ["-y", "github:bbabi0901/pr-preflight", "mcp"],
       "env": { "GITHUB_TOKEN": "ghp_..." }
     }
   }
@@ -78,7 +78,7 @@ claude mcp add pr-preflight -- npx -y pr-preflight mcp
 
 ```sh
 cd your-clone                     # branch checked out, upstream remote fetched
-npx -y pr-preflight --title "fix(css): keep url() in imports" --body-file pr.md
+npx -y github:bbabi0901/pr-preflight --title "fix(css): keep url() in imports" --body-file pr.md
 ```
 
 ## What it checks

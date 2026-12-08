@@ -1,4 +1,4 @@
-import { cached, gql, TTL } from './github.ts'
+import { cached, gql, tokenId, TTL } from './github.ts'
 import type { Doc, IssueData, LinkedPR, OpenPR, RepoData, SamplePR } from './types.ts'
 
 type Entry = { name: string; type: string }
@@ -235,7 +235,8 @@ export function collectOpenPRs(repo: string): Promise<OpenPR[]> {
 }
 
 export function viewerLogin(): Promise<string> {
-  return cached('viewer', TTL.rules, async () => (await gql<{ viewer: { login: string } }>('query { viewer { login } }')).viewer.login)
+  // Keyed by token: the same machine may switch between GitHub accounts.
+  return cached(`viewer:${tokenId()}`, TTL.rules, async () => (await gql<{ viewer: { login: string } }>('query { viewer { login } }')).viewer.login)
 }
 
 /** If `repo` is a fork, returns the repo it was forked from. */

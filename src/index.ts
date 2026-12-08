@@ -38,6 +38,8 @@ export async function preflight(options: PreflightOptions): Promise<Report> {
   }
   const data = await collectRepo(repo)
   const base = options.base ?? data.defaultBranch
+  if (!/^[\w.][\w./-]*$/.test(base)) throw new Error(`Invalid base branch "${base}".`)
+  if (options.issue !== undefined && !(Number.isInteger(options.issue) && options.issue > 0)) throw new Error('Issue must be a positive number.')
   const local = readLocalChange(options.path, base)
   const issueNumber = options.issue ?? findIssueRef(options.body)
   const [issue, openPRs, me] = await Promise.all([

@@ -34,7 +34,7 @@
     "lint"
   ],
   "license": "MIT",
-  "author": "Yoonsoo Kim <bbabi0901@gmail.com>",
+  "author": "Yoonsoo Kim (https://github.com/bbabi0901)",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/bbabi0901/pr-preflight.git"

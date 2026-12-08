@@ -22,6 +22,11 @@ function getToken(): string {
   return token
 }
 
+/** Short, non-reversible id of the current token, for cache keys that depend on who is asking. */
+export function tokenId(): string {
+  return createHash('sha1').update(getToken()).digest('hex').slice(0, 8)
+}
+
 export async function gql<T>(query: string, variables: Record<string, unknown> = {}): Promise<T> {
   const res = await fetch('https://api.github.com/graphql', {
     method: 'POST',
