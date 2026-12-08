@@ -31,6 +31,8 @@ export interface LinkedPR {
   url: string
   author: string
   headRefName: string
+  /** True when merging the PR closes the issue, false when it only mentions it. */
+  closes?: boolean
 }
 
 export interface IssueData {

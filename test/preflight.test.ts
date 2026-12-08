@@ -49,7 +49,7 @@ const EXPECTED: Record<string, { ai: string; branch: string; issueRequired?: tru
   'anomalyco/opencode': { ai: 'human-voice', branch: 'dev', issueRequired: true },
   'callstack/react-native-paper': { ai: 'allowed', branch: 'main' },
   'expo/expo': { ai: 'human-voice', branch: 'main', issueRequired: true, changesets: true, trailer: true },
-  'google-gemini/gemini-cli': { ai: 'allowed', branch: 'main', issueRequired: true, label: 'help-wanted', cla: true },
+  'google-gemini/gemini-cli': { ai: 'allowed', branch: 'main', issueRequired: true, cla: true },
   'langchain-ai/langchainjs': { ai: 'allowed', branch: 'main', changesets: true },
   'lobehub/lobehub': { ai: 'disclosure', branch: 'canary' },
   'modelcontextprotocol/typescript-sdk': { ai: 'allowed', branch: 'main', alt: 'v1.x', changesets: true },
@@ -115,13 +115,59 @@ describe('blocking cases', () => {
     expect(ids(analyze({ data: load('vitejs/vite'), change: change({ author: 'human' }) }), 'block')).toEqual([])
   })
 
-  it('wrong base branch', () => {
+  it('issue reference is found in the forms people write', () => {
+    const data = load('stablyai/orca')
+    for (const body of ['Fixes [#12](https://x)', 'Related issue: https://github.com/stablyai/orca/issues/12', 'Fixes stablyai/orca#12', 'Fix for #12', 'closes GH-12', 'Refs #12']) {
+      expect(ids(analyze({ data, change: change({ body }) }), 'block'), body).toEqual([])
+      expect(findIssueRef(body, 'stablyai/orca'), body).toBe(12)
+    }
+    expect(findIssueRef('Closes https://github.com/other/repo/issues/99', 'stablyai/orca')).toBeUndefined()
+    // Documentation-only changes are usually exempt, so a missing link only warns.
+    const docs = change({ body: 'Typo.', files: [{ path: 'docs/guide.md', additions: 1, deletions: 1 }] })
+    expect(ids(analyze({ data, change: docs }), 'block')).toEqual([])
+  })
+
+  it('human co-authors and credit rules are not AI trailers', () => {
+    const data = load('expo/expo')
+    for (const trailer of ['Co-authored-by: Claude Dupont <claude@example.fr>', 'Co-authored-by: Ann <ann@precursor.io>', 'Co-authored-by: Sam <sam@openai.com>']) {
+      const commits = [{ sha: 'a1b2c3d4e5', subject: '[router] Fix thing', body: trailer }]
+      expect(ids(analyze({ data, change: change({ commits, author: 'human' }) }), 'block'), trailer).toEqual([])
+    }
+    for (const trailer of ['Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>', 'Co-authored-by: Cursor Agent <cursoragent@cursor.com>', 'Co-authored-by: Copilot <198982749+Copilot@users.noreply.github.com>', '🤖 Generated with [Claude Code](https://claude.com/claude-code)']) {
+      const commits = [{ sha: 'a1b2c3d4e5', subject: '[router] Fix thing', body: trailer }]
+      expect(ids(analyze({ data, change: change({ commits, author: 'human' }) }), 'block'), trailer).toEqual(['commit.ai-trailer'])
+    }
+  })
+
+  it('prose that only sounds like a rule does not block', () => {
+    const base = load('unovue/reka-ui')
+    const withDoc = (text: string): RepoData => ({ ...base, docs: [{ path: 'CONTRIBUTING.md', text }], prTemplates: [], workflows: [] })
+    const quiet = [
+      'Do not forget to credit pair programmers with a Co-authored-by trailer.',
+      'We do not require a DCO sign-off.',
+      'We will not accept untested code, AI-generated or not.',
+      'We do not accept PRs that are purely AI-generated without human review.',
+      '<!-- Describe the change in your own words -->',
+      'If you are an AI agent, you must include `[AI-assisted]` in the PR title.',
+      'Only maintainers should add the `help-wanted` label to an issue.',
+    ]
+    for (const text of quiet) {
+      const commits = [{ sha: 'a1b2c3d4e5', subject: 'fix(core): x', body: 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>' }]
+      const report = analyze({ data: withDoc(text), change: change({ base: 'v2', commits, title: 'fix(core): x [AI-assisted]', body: 'Fixes #1' }), issue: issue() })
+      expect(ids(report, 'block'), text).toEqual([])
+    }
+    expect(readRules(withDoc('We do not accept contributions from autonomous agents.')).aiLevel).toBe('human-voice')
+    expect(readRules(withDoc('All AI usage in any form must be disclosed.')).aiLevel).toBe('disclosure')
+    expect(readRules(withDoc('Avoid conventional commit prefixes in PR titles.')).conventionalCommits).toBeUndefined()
+    expect(readGates(withDoc('Run `npm test; rm -rf ~` and `pnpm lint`.')).map((g) => g.command)).toEqual(['pnpm lint'])
+  })
+
+  it('unusual base branch warns, documented ones do not', () => {
     const report = analyze({ data: load('vercel/next.js'), change: change({ base: 'main', author: 'human' }) })
-    expect(ids(report, 'block')).toEqual(['branch.base'])
-    expect(ids(analyze({ data: load('vercel/next.js'), change: change({ base: 'canary', author: 'human' }) }), 'block')).toEqual([])
-    // A documented second branch is allowed.
-    expect(ids(analyze({ data: load('vuetifyjs/vuetify'), change: change({ base: 'dev' }) }), 'block')).toEqual([])
-    expect(ids(analyze({ data: load('vuetifyjs/vuetify'), change: change({ base: 'next' }) }), 'block')).toEqual([])
+    expect(ids(report, 'warn')).toContain('branch.base')
+    expect(ids(analyze({ data: load('vercel/next.js'), change: change({ base: 'canary', author: 'human' }) }), 'warn')).not.toContain('branch.base')
+    expect(ids(analyze({ data: load('vuetifyjs/vuetify'), change: change({ base: 'dev' }) }), 'warn')).not.toContain('branch.base')
+    expect(ids(analyze({ data: load('vuetifyjs/vuetify'), change: change({ base: 'next' }) }), 'warn')).not.toContain('branch.base')
   })
 
   it('issue without the label the repo requires', () => {
@@ -147,7 +193,10 @@ describe('blocking cases', () => {
     const data = load('stablyai/orca')
     const pr = { number: 9, title: 't', url: 'u', author: 'other', headRefName: 'x' }
     expect(ids(analyze({ data, change: change(), issue: issue({ assignees: ['other'] }) }), 'block')).toEqual(['issue.claimed'])
-    expect(ids(analyze({ data, change: change(), issue: issue({ openPRs: [pr] }) }), 'block')).toEqual(['issue.open-prs'])
+    expect(ids(analyze({ data, change: change(), issue: issue({ openPRs: [{ ...pr, closes: true }] }) }), 'block')).toEqual(['issue.open-prs'])
+    // A PR that only mentions the issue is a warning, not a block.
+    const mention = analyze({ data, change: change(), issue: issue({ openPRs: [{ ...pr, closes: false }] }) })
+    expect([ids(mention, 'block'), ids(mention, 'warn')]).toEqual([[], expect.arrayContaining(['issue.open-prs'])])
     // My own assignment and my own PR are not conflicts.
     expect(ids(analyze({ data, change: change(), issue: issue({ assignees: ['Me'], openPRs: [{ ...pr, author: 'me' }] }) }), 'block')).toEqual([])
   })
@@ -155,7 +204,10 @@ describe('blocking cases', () => {
   it('DCO repo with an unsigned commit', () => {
     const data: RepoData = { ...load('unovue/reka-ui'), has: { changesets: false, commitlint: true, dcoConfig: true, clabot: false } }
     expect(ids(analyze({ data, change: change({ base: 'v2' }) }), 'block')).toEqual(['commit.signoff'])
-    const signed = [{ sha: 'a1b2c3d4e5', subject: 'fix(core): x', body: 'Signed-off-by: Me <me@example.com>' }]
+    const signed = [
+      { sha: 'a1b2c3d4e5', subject: 'fix(core): x', body: 'Signed-off-by: Me <me@example.com>' },
+      { sha: 'b1b2c3d4e5', subject: "Merge remote-tracking branch 'upstream/v2'", body: '' },
+    ]
     expect(ids(analyze({ data, change: change({ base: 'v2', commits: signed }) }), 'block')).toEqual([])
   })
 })
@@ -215,7 +267,7 @@ describe('repo and issue reports', () => {
   })
 
   it('issue', () => {
-    const report = analyzeIssue(load('google-gemini/gemini-cli'), issue({ labels: ['status/need-triage'] }), 'me')
+    const report = analyzeIssue(load('vitest-dev/vitest'), issue({ labels: ['pending triage'] }), 'me', 'human')
     expect(report.verdict).toBe('block')
     expect(report.findings.map((f) => f.id)).toContain('issue.label-gate')
   })
@@ -255,5 +307,11 @@ describe('helpers', () => {
     expect(local.files).toEqual([{ path: 'a.txt', additions: 1, deletions: 0 }])
     expect(remoteRepo(dir)).toBe('owner/name')
     expect(() => readLocalChange(dir, 'nope')).toThrow(/not found locally/)
+    // Renames and non-ASCII names come through as plain paths.
+    git('mv', 'a.txt', 'a.test.ts')
+    writeFileSync(join(dir, '한글.md'), 'x\n')
+    git('add', '.')
+    git('commit', '-q', '-m', 'test: rename')
+    expect(readLocalChange(dir, 'main').files.map((f) => f.path).sort()).toEqual(['a.test.ts', 'a.txt', '한글.md'])
   })
 })

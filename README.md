@@ -18,7 +18,7 @@ pr-preflight  expo/expo  (base: main)
          https://github.com/expo/expo/blob/main/CONTRIBUTING.md#L66
 
 ✗ BLOCK  issue.open-prs
-         Issue #54342 already has 1 open PR: #54969 by @imssurya.
+         Issue #54342 already has 1 open PR that will close it: #54969 by @imssurya.
 
 ! WARN   body.template
          The body does not use the PR template (.github/PULL_REQUEST_TEMPLATE).
@@ -88,7 +88,7 @@ npx -y github:bbabi0901/pr-preflight --title "fix(css): keep url() in imports" -
 | `policy.ai-level` | the repo bans AI contributions, or requires human-written PR text and an agent is submitting | CONTRIBUTING, AI_POLICY, PR template |
 | `policy.agent-trap` | your title follows an instruction aimed at unattended agents ("add 🤖🤖🤖 to the title") | CONTRIBUTING |
 | `commit.ai-trailer` | a commit has an AI `Co-authored-by` / "Generated with" line and the repo forbids it | commits, CONTRIBUTING |
-| `commit.signoff` | the repo uses the DCO and a commit has no `Signed-off-by` | commits, DCO config |
+| `commit.signoff` | the repo enforces the DCO and a commit has no `Signed-off-by` | commits, DCO config |
 | `commit.convention` | the repo uses Conventional Commits and a subject does not | commits, commitlint |
 | `title.pattern` | your title differs from the form most merged outside PRs use | merged PRs |
 | `body.template` | sections of the PR template are missing | PR template |
@@ -101,12 +101,12 @@ npx -y github:bbabi0901/pr-preflight --title "fix(css): keep url() in imports" -
 | `files.unusual-paths` | you touch a lockfile, CI config or generated file and outside PRs almost never do | merged PRs |
 | `issue.label-gate` | the repo only takes PRs for issues with a certain label and yours lacks it | CONTRIBUTING, issue |
 | `issue.claimed` | the issue is assigned to, or was recently claimed by, someone else | issue |
-| `issue.open-prs` | the issue already has an open PR, linked or only mentioned | issue timeline |
+| `issue.open-prs` | the issue already has an open PR that closes it (block) or mentions it (warn) | issue timeline |
 | `overlap.files` | another open PR changes the same files | open PRs |
 
 It also lists the commands the repo's CI runs on pull requests (`pnpm lint`, `npm run preflight`, ...) so you can run them first. It does not run them.
 
-**How rules are read.** Facts are computed: commits, diff, labels, assignees, merged-PR statistics. Rules written in prose are found by pattern-matching the repo's documents, and every such finding is marked `heuristic` and carries the quoted line and its URL, so the agent (or you) reads the actual sentence and decides. A rule the patterns miss is not reported, so a `pass` means "nothing found", not "guaranteed to merge".
+**How rules are read.** Facts are computed: commits, diff, labels, assignees, merged-PR statistics. Rules written in prose are found by pattern-matching the repo's documents. The patterns are tuned against the 25 recorded repos to prefer missing a rule over inventing one, and every such finding is marked `heuristic` and carries the quoted line and its URL, so the agent (or you) reads the actual sentence and decides. A rule the patterns miss is not reported, so a `pass` means "nothing found", not "guaranteed to merge".
 
 ## MCP tools
 

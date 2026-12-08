@@ -40,8 +40,8 @@ export async function preflight(options: PreflightOptions): Promise<Report> {
   const base = options.base ?? data.defaultBranch
   if (!/^[\w.][\w./-]*$/.test(base)) throw new Error(`Invalid base branch "${base}".`)
   if (options.issue !== undefined && !(Number.isInteger(options.issue) && options.issue > 0)) throw new Error('Issue must be a positive number.')
-  const local = readLocalChange(options.path, base)
-  const issueNumber = options.issue ?? findIssueRef(options.body)
+  const { baseRef, baseIsUpstream, ...local } = readLocalChange(options.path, base, repo)
+  const issueNumber = options.issue ?? findIssueRef(options.body, repo)
   const [issue, openPRs, me] = await Promise.all([
     issueNumber ? collectIssue(repo, issueNumber) : undefined,
     local.files.length ? collectOpenPRs(repo) : undefined,
@@ -54,6 +54,7 @@ export async function preflight(options: PreflightOptions): Promise<Report> {
     openPRs,
   })
   if (!local.commits.length) report.skipped.push('commit (no commits ahead of base)')
+  if (!baseIsUpstream) report.skipped.push(`an up-to-date base (no remote for ${repo}; compared against local ${baseRef}, which may be stale)`)
   return report
 }
 

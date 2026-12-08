@@ -10,7 +10,7 @@ const COMMITLINT = /^(commitlint\.config\.\w+|\.commitlintrc(\.\w+)?)$/
 
 function split(repo: string): { o: string; n: string } {
   const [o, n] = repo.split('/')
-  if (!o || !n) throw new Error(`Expected owner/name, got "${repo}"`)
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new Error(`Expected owner/name, got "${repo}"`)
   return { o, n }
 }
 
@@ -143,7 +143,7 @@ export function collectRepo(repo: string): Promise<RepoData> {
   })
 }
 
-type PRNode = { number: number; title: string; url: string; state: string; author: { login: string } | null; headRefName: string }
+type PRNode = { number: number; title: string; url: string; state: string; author: { login: string } | null; headRefName: string; repository?: { nameWithOwner: string } }
 
 function toLinked(pr: PRNode): LinkedPR {
   return { number: pr.number, title: pr.title, url: pr.url, author: pr.author?.login ?? 'ghost', headRefName: pr.headRefName }
@@ -152,7 +152,7 @@ function toLinked(pr: PRNode): LinkedPR {
 /** Returns null when the number is not an issue (for example a PR number). */
 export function collectIssue(repo: string, number: number): Promise<IssueData | null> {
   return cached(`issue:${repo}#${number}`, TTL.live, async () => {
-    const pr = 'number title url state author { login } headRefName'
+    const pr = 'number title url state author { login } headRefName repository { nameWithOwner }'
     const data = await gql<{
       repository: {
         issue: {
@@ -163,7 +163,7 @@ export function collectIssue(repo: string, number: number): Promise<IssueData | 
           labels: { nodes: { name: string }[] }
           assignees: { nodes: { login: string }[] }
           comments: { nodes: { author: { login: string } | null; body: string; createdAt: string; authorAssociation: string }[] }
-          timelineItems: { nodes: ({ source?: Partial<PRNode>; subject?: Partial<PRNode> } | null)[] }
+          timelineItems: { nodes: ({ willCloseTarget?: boolean; source?: Partial<PRNode>; subject?: Partial<PRNode> } | null)[] }
         } | null
       }
     }>(
@@ -173,7 +173,7 @@ export function collectIssue(repo: string, number: number): Promise<IssueData | 
         assignees(first: 10) { nodes { login } }
         comments(last: 50) { nodes { author { login } body createdAt authorAssociation } }
         timelineItems(itemTypes: [CROSS_REFERENCED_EVENT, CONNECTED_EVENT], first: 100) { nodes {
-          ... on CrossReferencedEvent { source { ... on PullRequest { ${pr} } } }
+          ... on CrossReferencedEvent { willCloseTarget source { ... on PullRequest { ${pr} } } }
           ... on ConnectedEvent { subject { ... on PullRequest { ${pr} } } }
         } }
       } } }`,
@@ -184,7 +184,9 @@ export function collectIssue(repo: string, number: number): Promise<IssueData | 
     const open = new Map<number, LinkedPR>()
     for (const item of issue.timelineItems.nodes) {
       const linked = item?.source ?? item?.subject
-      if (linked?.number && linked.state === 'OPEN') open.set(linked.number, toLinked(linked as PRNode))
+      if (!linked?.number || linked.state !== 'OPEN' || linked.repository?.nameWithOwner.toLowerCase() !== repo.toLowerCase()) continue
+      const closes = !!item?.subject || !!item?.willCloseTarget || !!open.get(linked.number)?.closes
+      open.set(linked.number, { ...toLinked(linked as PRNode), closes })
     }
     return {
       number: issue.number,

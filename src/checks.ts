@@ -2,10 +2,18 @@ import { CONVENTIONAL, DOC_FILE, readConventions, readGates, readRules, share, S
 import type { RepoRules } from './rules.ts'
 import type { Change, Evidence, Finding, IssueData, OpenPR, RepoData, Report } from './types.ts'
 
-const AI_TOOL = String.raw`claude|anthropic|copilot|cursor|codex|openai|chatgpt|gemini|devin|aider|windsurf|amp\b|opencode`
-const AI_TRAILER = new RegExp(String.raw`^co-authored-by:.*(?:${AI_TOOL})|generated with \[?(?:${AI_TOOL})`, 'im')
-const AI_NOTE = new RegExp(String.raw`\b(?:AI|LLM|${AI_TOOL})\b`, 'i')
-const ISSUE_REF = /\b(?:fix(?:es|ed)?|close[sd]?|resolve[sd]?)\b:?\s+(?:#(\d+)|https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/issues\/(\d+))/i
+const AI_NAME = String.raw`claude(?: code| opus| sonnet| haiku| fable)[\w .-]*|(?:github )?copilot|cursor agent|codex|chatgpt|gemini cli|devin(?: ai)?|aider[^<\n]*|opencode`
+const AI_EMAIL = String.raw`noreply@anthropic\.com|cursoragent@cursor\.com|noreply@openai\.com|[^>]*\bcopilot\b[^>]*@users\.noreply\.github\.com|[^>]*devin-ai-integration[^>]*|noreply@aider\.chat`
+// Matched on the tool's own name or bot address, so a human co-author called Claude is left alone.
+const AI_TRAILER = new RegExp(
+  String.raw`^co-authored-by:\s*(?:${AI_NAME})\s*<|^co-authored-by:[^<\n]*<(?:${AI_EMAIL})>|\bgenerated with \[?(?:claude code|cursor|codex|copilot|aider|gemini cli|opencode|devin)\b`,
+  'im',
+)
+const AI_NOTE = /\b(?:AI|LLM|claude|anthropic|copilot|cursor|codex|openai|chatgpt|gemini|devin|aider|windsurf|opencode)\b/i
+const ISSUE_TARGET = String.raw`\[?(?:([\w.-]+\/[\w.-]+))?(?:#|GH-)(\d+)|https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/issues\/(\d+)`
+const ISSUE_REF = new RegExp(String.raw`\b(?:fix(?:es|ed)?|close[sd]?|resolve[sd]?)\b(?: for)?:?\s+(?:${ISSUE_TARGET})`, 'i')
+const ISSUE_MENTION = new RegExp(String.raw`\b(?:refs?|related to|part of|issue|see)\b:?\s+(?:${ISSUE_TARGET})`, 'i')
+const ISSUE_ANY = new RegExp(ISSUE_TARGET, 'i')
 const CLAIM = [
   /\b(?:i'?ll|i will|i'?d (?:like|love) to|i can|can i|may i|let me|happy to|i'?m going to|i am going to|i want to)\b[^.\n]{0,40}\b(?:take|work on|fix|pick|tackle|submit|open|send|handle|look into)\b/i,
   /\b(?:working on|looking into) (?:this|it|a fix)\b/i,
@@ -22,13 +30,17 @@ const UNUSUAL: [string, RegExp][] = [
   ['generated or built files', /(^|\/)(dist|build)\/|\.generated\.|\.min\.js$/],
 ]
 
-const ISSUE_MENTION = /\b(?:refs?|related to|part of|issue)\b:?\s+#(\d+)/i
-
-/** The issue a PR body points at: a closing keyword first, a plain "Refs #n" otherwise. */
-export function findIssueRef(body: string | undefined): number | undefined {
+/** The issue a PR body points at: a closing keyword first, then "Refs #n", then any issue reference. Other repos' issues are ignored. */
+export function findIssueRef(body: string | undefined, repo?: string): number | undefined {
   if (!body) return undefined
-  const m = ISSUE_REF.exec(body) ?? ISSUE_MENTION.exec(body)
-  return m ? Number(m[1] ?? m[2]) : undefined
+  for (const re of [ISSUE_REF, ISSUE_MENTION, ISSUE_ANY]) {
+    const m = re.exec(body)
+    if (!m) continue
+    const owner = m[1] ?? m[3]
+    if (owner && repo && owner.toLowerCase() !== repo.toLowerCase()) continue
+    return Number(m[2] ?? m[4])
+  }
+  return undefined
 }
 
 const pct = (n: number) => `${Math.round(n * 100)}%`
@@ -100,15 +112,16 @@ function commitFindings(rules: RepoRules, change: Change): Finding[] {
     })
   }
   if (rules.dco) {
-    const unsigned = change.commits.filter((c) => !/^signed-off-by: /im.test(c.body))
+    const unsigned = change.commits.filter((c) => !/^signed-off-by: /im.test(c.body) && !/^Merge /.test(c.subject))
     if (unsigned.length) {
       out.push({
         id: 'commit.signoff',
-        severity: 'block',
+        // A dco.yml is a fact; a mention of the DCO in prose may be saying anything.
+        severity: rules.dco === true ? 'block' : 'warn',
         category: 'commit',
         confidence: rules.dco === true ? 'certain' : 'heuristic',
         evidence: rules.dco === true ? undefined : rules.dco,
-        message: `${unsigned.length} commit${unsigned.length > 1 ? 's lack' : ' lacks'} a Signed-off-by line; this repo uses the DCO.`,
+        message: `${unsigned.length} commit${unsigned.length > 1 ? 's lack' : ' lacks'} a Signed-off-by line; this repo ${rules.dco === true ? 'enforces' : 'mentions'} the DCO.`,
         fix: { kind: 'command', value: `git rebase --signoff ${change.base}` },
       })
     }
@@ -131,6 +144,7 @@ function commitFindings(rules: RepoRules, change: Change): Finding[] {
 }
 
 function textFindings(data: RepoData, rules: RepoRules, change: Change, skipped: string[]): Finding[] {
+  const docsOnly = change.files.length > 0 && change.files.every((f) => DOC_FILE.test(f.path))
   const out: Finding[] = []
   const conventions = readConventions(data.sample)
 
@@ -167,10 +181,11 @@ function textFindings(data: RepoData, rules: RepoRules, change: Change, skipped:
       fix: { kind: 'text', value: missing.map((section) => `## ${section}\n`).join('\n') },
     })
   }
-  if (rules.issueLink && findIssueRef(body) === undefined) {
+  if (rules.issueLink && !ISSUE_ANY.test(body)) {
     out.push({
       id: 'body.issue-link',
-      severity: rules.issueLink.required ? 'block' : 'warn',
+      // Guides that require an issue usually exempt documentation changes.
+      severity: rules.issueLink.required && !docsOnly ? 'block' : 'warn',
       category: 'body',
       confidence: 'heuristic',
       evidence: rules.issueLink.evidence,
@@ -202,11 +217,10 @@ function branchFindings(data: RepoData, rules: RepoRules, change: Change): Findi
   if (change.base !== data.defaultBranch && !alt && !mentioned) {
     out.push({
       id: 'branch.base',
-      severity: 'block',
+      severity: 'warn',
       category: 'branch',
-      confidence: 'certain',
-      message: `The PR targets \`${change.base}\`, but this repo's default branch is \`${data.defaultBranch}\` and its guide names no \`${change.base}\` branch.`,
-      fix: { kind: 'command', value: `git rebase --onto upstream/${data.defaultBranch} upstream/${change.base}   # then open the PR against ${data.defaultBranch}` },
+      confidence: 'heuristic',
+      message: `The PR targets \`${change.base}\`, but this repo's default branch is \`${data.defaultBranch}\` and its guide does not mention \`${change.base}\`. Unless this is a deliberate backport, target \`${data.defaultBranch}\`.`,
     })
   } else if (rules.altBranches.length) {
     const others = [data.defaultBranch, ...rules.altBranches.map((b) => b.name)].filter((name) => name !== change.base)
@@ -306,7 +320,7 @@ function issueFindings(rules: RepoRules, change: Change, issue: IssueData, now: 
     // ponytail: a claim older than 30 days is treated as abandoned.
     const claim = issue.comments.findLast((c) => other(c.author) && now - Date.parse(c.createdAt) < 30 * 86_400_000 && CLAIM.some((re) => re.test(c.body)))
     if (claim) {
-      const quote = claim.body.replace(/\s+/g, ' ').trim().slice(0, 160)
+      const quote = claim.body.replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160)
       out.push({
         id: 'issue.claimed',
         severity: 'warn',
@@ -317,13 +331,25 @@ function issueFindings(rules: RepoRules, change: Change, issue: IssueData, now: 
     }
   }
   const prs = issue.openPRs.filter((pr) => other(pr.author) && pr.headRefName !== change.branch)
-  if (prs.length) {
+  const list = (items: typeof prs) => items.slice(0, 4).map((pr) => `#${pr.number} by @${pr.author}`).join(', ')
+  // `closes` is absent on data recorded before it existed; treat that as closing.
+  const closing = prs.filter((pr) => pr.closes !== false)
+  const mentioning = prs.filter((pr) => pr.closes === false)
+  if (closing.length) {
     out.push({
       id: 'issue.open-prs',
       severity: 'block',
       category: 'issue',
       confidence: 'certain',
-      message: `Issue ${ref} already has ${prs.length} open PR${prs.length > 1 ? 's' : ''}: ${prs.slice(0, 4).map((pr) => `#${pr.number} by @${pr.author}`).join(', ')}.`,
+      message: `Issue ${ref} already has ${closing.length} open PR${closing.length > 1 ? 's' : ''} that will close it: ${list(closing)}.`,
+    })
+  } else if (mentioning.length) {
+    out.push({
+      id: 'issue.open-prs',
+      severity: 'warn',
+      category: 'issue',
+      confidence: 'heuristic',
+      message: `${mentioning.length} open PR${mentioning.length > 1 ? 's mention' : ' mentions'} issue ${ref}: ${list(mentioning)}. Check whether ${mentioning.length > 1 ? 'one of them' : 'it'} already fixes it.`,
     })
   }
   return out
