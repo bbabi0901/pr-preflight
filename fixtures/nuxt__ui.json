@@ -1,0 +1,429 @@
+{
+ "repo": "nuxt/ui",
+ "defaultBranch": "v4",
+ "docs": [
+  {
+   "path": "AGENTS.md",
+   "text": "# AGENTS.md\n\nThis file provides guidance for AI coding agents working on the Nuxt UI repository.\n\n## Project Overview\n\nNuxt UI is a component library built on [Reka UI](https://reka-ui.com/), [Tailwind CSS](https://tailwindcss.com/), and [Tailwind Variants](https://www.tailwind-variants.org/). It provides accessible, themeable components for both Nuxt and Vue applications.\n\n## Project Structure\n\n```\nsrc/\n├── runtime/\n│   ├── components/     # Vue components (PascalCase.vue)\n│   ├── composables/    # Composables (use*.ts)\n│   ├── types/          # TypeScript types\n│   └── utils/          # Utility functions\n├── theme/              # Tailwind Variants themes (kebab-case.ts)\n└── module.ts\ntest/\n├── bundle/             # Bundle size fixtures (`pnpm run size`)\n├── components/         # Component tests (*.spec.ts)\n│   └── __snapshots__/  # Auto-generated snapshots\n└── component-render.ts\ndocs/\n└── content/docs/2.components/  # Documentation (*.md)\nplaygrounds/\n└── nuxt/app/pages/components/  # Playground pages\n```\n\n## Commands\n\n```bash\npnpm run dev:prepare  # Generate type stubs (run after install)\npnpm run dev          # Nuxt playground\npnpm run dev:vue      # Vue playground\npnpm run repl         # REPL playground\npnpm run docs         # Documentation site\npnpm run lint         # Check linting\npnpm run lint:fix     # Fix linting\npnpm run typecheck    # Type checking\npnpm run test         # Run tests\npnpm run size         # Build test/bundle apps and print their JS/CSS sizes\n```\n\n## CLI for Scaffolding\n\nUse the CLI to create new components:\n\n```bash\npnpm cli make component <name> [options]\n```\n\nOptions:\n- `--primitive` - Primitive component (uses Reka UI Primitive)\n- `--prose` - Prose/typography component\n- `--content` - Content component\n- `--template` - Generate specific template only (`playground`, `docs`, `test`, `theme`, `component`)\n\n## Key Conventions\n\n- **Conventional commits**: All commit messages must follow [conventional commits](https://conventionalcommits.org) (e.g. `fix(Button): resolve hover state`, `feat(Modal): add fullscreen prop`).\n- **Semantic colors**: Use `text-default`, `bg-elevated`, etc. — never raw Tailwind palette colors like `text-gray-500`.\n- **`Soon` badge on docs headings**: PRs that introduce a new feature or fix often add `:badge{label=\"Soon\" class=\"align-text-top\"}` to the relevant docs heading. This is intentional: the docs site redeploys on merge, but the feature only ships on the next npm release — the badge bridges that gap. Do NOT flag this as inconsistent in reviews. See [documentation.md](.github/contributing/documentation.md) for details.\n- **Two build adapters**: Build-side changes (templates, auto-imports, icons, component detection, build plugins) must be checked against both adapters: `src/module.ts` for Nuxt, `src/unplugin.ts` and `src/plugins/*` for Vue. Shared logic belongs in `src/utils/`. In code that runs from the published build, only the two entry files may resolve paths from `import.meta.url`, since bundled files can land in any output chunk. Everything else anchors on `runtimeDir`.\n\n## Library Source (`src/` and `test/`)\n\nThe following conventions and references apply **only** when working on files in `src/` or `test/`. They do not apply to `docs/`, `playgrounds/`, or other directories.\n\n### References\n\nLoad these based on your task. **Do not load all files at once** — only load what's relevant.\n\n| File | Topics |\n|------|--------|\n| **[.github/contributing/component-structure.md](.github/contributing/component-structure.md)** | Vue component file patterns, props/slots/emits interfaces, script setup |\n| **[.github/contributing/theme-structure.md](.github/contributing/theme-structure.md)** | Tailwind Variants theme files, slots, variants, compoundVariants |\n| **[.github/contributing/testing.md](.github/contributing/testing.md)** | Vitest patterns, snapshot testing, accessibility testing |\n| **[.github/contributing/documentation.md](.github/contributing/documentation.md)** | Component docs structure, MDC syntax, examples |\n\n### Code Conventions\n\n| Convention | Description |\n|------------|-------------|\n| Type imports | Always separate: `import type { X }` on its own line |\n| Props defaults | Use `withDefaults()` for runtime, JSDoc `@defaultValue` for docs |\n| Template slots | Add `data-slot=\"name\"` attributes on all elements |\n| `data-slot` on root | A caller-supplied `data-slot` must win on the component's **root** (component's own value as fallback); inner elements keep theirs. Single-root components with default `inheritAttrs` get this free via Vue fallthrough. For `inheritAttrs: false`, place the default before the root's `v-bind` (`data-slot=\"root\" v-bind=\"$attrs\"`), or read `($attrs['data-slot'] as string \\| undefined) ?? 'root'` on the root when `$attrs` is forwarded to an inner element. See [component-structure.md](.github/contributing/component-structure.md#data-slot-on-the-root). |\n| Computed ui | Always use `computed(() => tv(...))` for reactive theming |\n| Theme defaults | Wrap raw props with `useComponentProps(name, _props)` to resolve the priority chain (explicit prop > `<UTheme :props>` > `withDefaults` > `app.config.ui.<name>.defaultVariants`). The proxy deep-merges `ui` automatically — read `props.ui?.<slot>` in templates. `theme.defaultVariants` is **not** read by the proxy — it only feeds `tv()` class resolution. Pass the **raw** `_props` (not the proxy) to `useFormField` / `useFieldGroup` / `useAvatarGroup` so their injection precedence (closer context wins) stays correct. |\n| Form/group fallback | When consuming `size` / `color` / `highlight` from `useFormField`, `useFieldGroup`, or `useAvatarGroup`, always fall back to the proxy in `tv()` calls: `size: size.value ?? props.size`, `color: color.value ?? props.color`, `highlight: highlight.value ?? props.highlight`. This gives the full precedence `explicit > group/formField > <UTheme :props> > undefined`. Without the `?? props.X` fallback, `<UTheme :props>` is silently dropped when the closer context (FormField/FieldGroup/AvatarGroup) is absent. |\n| Semantic colors | Use `text-default`, `bg-elevated`, etc. - never Tailwind palette |\n| Logical properties (RTL) | Use logical utilities (`ms/me`, `ps/pe`, `start/end`, `text-start/end`, `border-s/e`, `rounded-s/e`) not physical (`ml/mr`, `left/right`, `text-left/right`) so components work in RTL by default. `transform`/`cursor`/gradients/transitions need explicit `rtl:` counterparts. See [theme-structure.md](.github/contributing/theme-structure.md#logical-properties-rtl). |\n| Reka UI props | Use `useForwardProps(props, keys, emits?)` from `composables/useForwardProps` to forward props (proxy-aware; reka-ui's `useForwardProps` / `useForwardPropsEmits` filter out `<UTheme :props>` defaults) |\n| Form components | Use `useFormField` and `useFieldGroup` composables |\n\n## Component Creation Workflow\n\nCopy this checklist and track progress when creating a new component:\n\n```\nComponent: [name]\nProgress:\n- [ ] 1. Scaffold with CLI: pnpm cli make component <name>\n- [ ] 2. Implement component in src/runtime/components/\n- [ ] 3. Create theme in src/theme/\n- [ ] 4. Export types from src/runtime/types/index.ts\n- [ ] 5. Register in ThemeDefaults interface (src/runtime/types/theme.ts)\n- [ ] 6. Write tests in test/components/\n- [ ] 7. Create docs in docs/content/docs/2.components/\n- [ ] 8. Add playground page\n- [ ] 9. Run pnpm run lint\n- [ ] 10. Run pnpm run typecheck\n- [ ] 11. Run pnpm run test\n```\n\n### PR Review Checklist\n\nWhen reviewing PRs that touch `src/` or `test/`, verify:\n\n```\nPR Review:\n- [ ] Component follows existing patterns (see .github/contributing/)\n- [ ] Theme uses semantic colors, not Tailwind palette\n- [ ] Tests cover props, slots, and accessibility\n- [ ] Documentation includes Usage, Examples, and API sections\n- [ ] Conventional commit message format\n- [ ] All checks pass (lint, typecheck, test)\n```\n\n**Do NOT flag as issues:**\n- `:badge{label=\"Soon\"}` on docs headings in PRs adding new features/fixes (intentional — bridges the gap between docs deploy on merge and feature shipping on next npm release).\n\n## Before Submitting\n\n- [ ] `pnpm run lint` passes\n- [ ] `pnpm run typecheck` passes\n- [ ] `pnpm run test` passes\n- [ ] Documentation is updated if applicable\n- [ ] Commit message follows conventional commits\n- [ ] PR description follows [.github/PULL_REQUEST_TEMPLATE.md](.github/PULL_REQUEST_TEMPLATE.md) (linked issue, type of change, description, checklist)\n\nMultiple commits are fine — PRs are squash merged, so no need to rebase or force push.\n\n## Resources\n\n- [Contribution Guide](https://ui.nuxt.com/getting-started/contribution)\n- [Nuxt UI GitHub](https://github.com/nuxt/ui)\n"
+  },
+  {
+   "path": "CONTRIBUTING.md",
+   "text": "# Contributing to Nuxt UI\n\nThanks for your interest in contributing to Nuxt UI! ❤️\n\nThe contribution guide lives in the documentation: https://ui.nuxt.com/docs/getting-started/contribution\n\nIt covers the project structure, the CLI, local development, linting, testing, commit conventions and how to submit a pull request.\n\n- For questions and help, use [GitHub Discussions](https://github.com/nuxt/ui/discussions/categories/q-a).\n- To report a bug or request a feature, check the existing [issues](https://github.com/nuxt/ui/issues) first.\n- If you use an AI coding agent, [`AGENTS.md`](./AGENTS.md) is picked up automatically.\n"
+  }
+ ],
+ "prTemplates": [
+  {
+   "path": ".github/PULL_REQUEST_TEMPLATE.md",
+   "text": "<!---\n☝️ PR title should follow conventional commits (https://conventionalcommits.org)\n-->\n\n### 🔗 Linked issue\n\n<!-- If it resolves an open issue, please link the issue here. For example \"Resolves #123\" -->\n\n### ❓ Type of change\n\n<!-- What types of changes does your code introduce? Put an `x` in all the boxes that apply. -->\n\n- [ ] 📖 Documentation (updates to the documentation or readme)\n- [ ] 🐞 Bug fix (a non-breaking change that fixes an issue)\n- [ ] 👌 Enhancement (improving an existing functionality)\n- [ ] ✨ New feature (a non-breaking change that adds functionality)\n- [ ] 🧹 Chore (updates to the build process or auxiliary tools and libraries)\n- [ ] ⚠️ Breaking change (fix or feature that would cause existing functionality to change)\n\n### 📚 Description\n\n<!-- Describe your changes in detail -->\n<!-- Why is this change required? What problem does it solve? -->\n\n### 📝 Checklist\n\n<!-- Put an `x` in all the boxes that apply. -->\n<!-- If your change requires a documentation PR, please link it appropriately -->\n<!-- If you're unsure about any of these, don't hesitate to ask. We're here to help! -->\n\n- [ ] I have linked an issue or discussion.\n- [ ] I have updated the documentation accordingly.\n"
+  }
+ ],
+ "workflows": [
+  {
+   "path": ".github/workflows/bundle-size-comment.yml",
+   "text": "name: bundle-size-comment\n\non:\n  workflow_run:\n    workflows:\n      - bundle-size\n    types:\n      - completed\n\npermissions:\n  actions: read\n  contents: read\n  pull-requests: write\n\njobs:\n  comment:\n    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request'\n\n    runs-on: ubuntu-latest\n\n    strategy:\n      matrix:\n        node: [24]\n\n    steps:\n      - name: Resolve report artifact\n        id: artifact\n        uses: actions/github-script@v9\n        with:\n          script: |\n            const run = context.payload.workflow_run\n\n            const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {\n              owner: context.repo.owner,\n              repo: context.repo.repo,\n              run_id: run.id,\n              per_page: 100\n            })\n            const matches = artifacts.filter(artifact => artifact.name === 'bundle-size-report' && !artifact.expired)\n\n            if (matches.length !== 1 || matches[0].size_in_bytes > 1024 * 1024) {\n              core.setFailed('Expected exactly one bundle size report under 1 MB.')\n              return\n            }\n\n            core.setOutput('id', String(matches[0].id))\n\n      # Everything in this artifact comes from the untrusted pull request and is validated before use\n      - name: Download report\n        uses: actions/download-artifact@v8\n        with:\n          artifact-ids: ${{ steps.artifact.outputs.id }}\n          path: ${{ runner.temp }}/bundle-size\n          github-token: ${{ secrets.GITHUB_TOKEN }}\n          run-id: ${{ github.event.workflow_run.id }}\n\n      - name: Resolve pull request\n        id: pull\n        uses: actions/github-script@v9\n        env:\n          REPORT_DIR: ${{ runner.temp }}/bundle-size\n        with:\n          script: |\n            const fs = require('node:fs')\n            const path = require('node:path')\n            const run = context.payload.workflow_run\n            const dir = process.env.REPORT_DIR\n\n            core.setOutput('should-comment', 'false')\n\n            const files = fs.readdirSync(dir).sort()\n            if (files.join() !== 'base.json,context.json,pr.json' || files.some(file => !fs.lstatSync(path.join(dir, file)).isFile())) {\n              core.setFailed('The report artifact contains unexpected files.')\n              return\n            }\n\n            const { prNumber, ...rest } = JSON.parse(fs.readFileSync(path.join(dir, 'context.json'), 'utf8'))\n            if (Object.keys(rest).length || !Number.isSafeInteger(prNumber) || prNumber <= 0) {\n              core.setFailed('The report context contains an invalid pull request number.')\n              return\n            }\n\n            const candidates = run.pull_requests || []\n            if (candidates.length > 1 || (candidates.length === 1 && candidates[0].number !== prNumber)) {\n              core.setFailed('The report context does not match the workflow payload.')\n              return\n            }\n\n            const { data: pull } = await github.rest.pulls.get({\n              owner: context.repo.owner,\n              repo: context.repo.repo,\n              pull_number: prNumber\n            })\n\n            if (pull.state !== 'open' || pull.head.sha !== run.head_sha) {\n              core.info(`Skipping stale or closed PR #${prNumber}.`)\n              return\n            }\n\n            if (pull.head.repo?.id !== run.head_repository.id) {\n              core.setFailed('The pull request head repository does not match the triggering workflow.')\n              return\n            }\n\n            if (pull.base.repo.id !== context.payload.repository.id) {\n              core.setFailed('The pull request does not target this repository.')\n              return\n            }\n\n            core.setOutput('should-comment', 'true')\n            core.setOutput('number', String(prNumber))\n\n      - name: Checkout\n        if: steps.pull.outputs.should-comment == 'true'\n        uses: actions/checkout@v7\n        with:\n          persist-credentials: false\n          ref: ${{ github.sha }}\n\n      - name: Install node\n        if: steps.pull.outputs.should-comment == 'true'\n        uses: actions/setup-node@v7\n        with:\n          node-version: ${{ matrix.node }}\n\n      - name: Render report\n        if: steps.pull.outputs.should-comment == 'true'\n        id: report\n        run: node test/bundle/compare.mjs --base \"$RUNNER_TEMP/bundle-size/base.json\" --head \"$RUNNER_TEMP/bundle-size/pr.json\" --output \"$RUNNER_TEMP/bundle-size.md\"\n\n      - name: Update comment\n        if: steps.pull.outputs.should-comment == 'true'\n        uses: actions/github-script@v9\n        env:\n          CHANGED: ${{ steps.report.outputs.changed }}\n          PR_NUMBER: ${{ steps.pull.outputs.number }}\n        with:\n          script: |\n            const fs = require('node:fs')\n            const marker = '<!-- bundle-size -->'\n            const issue_number = Number(process.env.PR_NUMBER)\n            const body = `${marker}\\n${fs.readFileSync(`${process.env.RUNNER_TEMP}/bundle-size.md`, 'utf8')}`\n\n            const comments = await github.paginate(github.rest.issues.listComments, {\n              owner: context.repo.owner,\n              repo: context.repo.repo,\n              issue_number,\n              per_page: 100\n            })\n            const previous = comments.find(comment => comment.user?.login === 'github-actions[bot]' && comment.body?.includes(marker))\n\n            if (previous) {\n              await github.rest.issues.updateComment({\n                owner: context.repo.owner,\n                repo: context.repo.repo,\n                comment_id: previous.id,\n                body\n              })\n            } else if (process.env.CHANGED === 'true') {\n              // Only start commenting once a pull request changes the bundle size\n              await github.rest.issues.createComment({\n                owner: context.repo.owner,\n                repo: context.repo.repo,\n                issue_number,\n                body\n              })\n            }\n"
+  },
+  {
+   "path": ".github/workflows/bundle-size.yml",
+   "text": "name: bundle-size\n\non:\n  # Any base branch, stacked pull requests are compared to the branch below them\n  pull_request:\n    paths:\n      - 'src/**'\n      - 'package.json'\n      - 'pnpm-lock.yaml'\n      - 'pnpm-workspace.yaml'\n      - 'test/bundle/**'\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: ${{ github.workflow }}-${{ github.event.number }}\n  cancel-in-progress: true\n\njobs:\n  analyze:\n    runs-on: ubuntu-latest\n\n    strategy:\n      matrix:\n        node: [24]\n        target: [base, pr]\n        include:\n          - target: base\n            dir: .bundle-base\n          - target: pr\n            dir: .\n\n    steps:\n      - name: Checkout\n        uses: actions/checkout@v7\n        with:\n          persist-credentials: false\n\n      - name: Checkout base\n        if: matrix.target == 'base'\n        uses: actions/checkout@v7\n        with:\n          persist-credentials: false\n          ref: ${{ github.event.pull_request.base.sha }}\n          path: .bundle-base\n\n      # Build the base with the fixtures of the PR so both sides are measured the same way\n      - name: Copy fixtures to base\n        if: matrix.target == 'base'\n        run: |\n          rm -rf .bundle-base/test/bundle\n          cp -r test/bundle .bundle-base/test/bundle\n          grep -q 'test/bundle/\\*' .bundle-base/pnpm-workspace.yaml || sed -i 's|^packages:$|packages:\\n  - test/bundle/*|' .bundle-base/pnpm-workspace.yaml\n\n      - name: Install pnpm\n        uses: pnpm/action-setup@v6\n\n      - name: Install node\n        uses: actions/setup-node@v7\n        with:\n          node-version: ${{ matrix.node }}\n          cache: pnpm\n          cache-dependency-path: ${{ matrix.dir }}/pnpm-lock.yaml\n\n      # The base lockfile doesn't know about the fixtures of the PR\n      - name: Install dependencies\n        working-directory: ${{ matrix.dir }}\n        run: pnpm install ${{ matrix.target == 'base' && '--no-frozen-lockfile' || '' }}\n\n      - name: Build\n        working-directory: ${{ matrix.dir }}\n        run: |\n          pnpm nuxt-module-build prepare\n          pnpm run build\n\n      - name: Measure bundle size\n        working-directory: ${{ matrix.dir }}\n        run: node test/bundle/size.mjs --json \"$RUNNER_TEMP/${{ matrix.target }}.json\"\n\n      - name: Upload sizes\n        uses: actions/upload-artifact@v7\n        with:\n          name: bundle-size-${{ matrix.target }}\n          path: ${{ runner.temp }}/${{ matrix.target }}.json\n          if-no-files-found: error\n          retention-days: 1\n\n  # The comment is posted by `bundle-size-comment.yml`, which has the write access this workflow lacks on forks\n  report:\n    needs: analyze\n\n    runs-on: ubuntu-latest\n\n    steps:\n      - name: Download sizes\n        uses: actions/download-artifact@v8\n        with:\n          pattern: bundle-size-*\n          path: ${{ runner.temp }}/bundle-size\n          merge-multiple: true\n\n      - name: Store pull request number\n        env:\n          PR_NUMBER: ${{ github.event.number }}\n        run: printf '{\"prNumber\":%s}\\n' \"$PR_NUMBER\" > \"$RUNNER_TEMP/bundle-size/context.json\"\n\n      - name: Upload report\n        uses: actions/upload-artifact@v7\n        with:\n          name: bundle-size-report\n          path: ${{ runner.temp }}/bundle-size\n          if-no-files-found: error\n          retention-days: 7\n"
+  },
+  {
+   "path": ".github/workflows/issue-opened.yml",
+   "text": "name: issue-opened\n\non:\n  issues:\n    types: [opened]\n\npermissions: {}\n\njobs:\n  triage:\n    runs-on: ubuntu-slim\n    if: ${{ !contains(fromJSON('[\"OWNER\",\"MEMBER\",\"COLLABORATOR\"]'), github.event.issue.author_association) }}\n\n    permissions:\n      issues: write\n\n    steps:\n      # Issues created through the API skip the issue forms, so they get no type and no `triage` label\n      - uses: actions/github-script@v9\n        with:\n          script: |\n            const issue = context.payload.issue\n            const body = issue.body || ''\n            const params = { ...context.repo, issue_number: issue.number }\n\n            if (!issue.type) {\n              const type = /^###\\s+(Environment|Reproduction)\\s*$/m.test(body)\n                ? 'Bug'\n                : /^###\\s+Package\\s*$/m.test(body) ? 'Enhancement' : null\n\n              if (type) {\n                await github.rest.issues.update({ ...params, type })\n              }\n            }\n\n            if (!issue.labels.some(label => label.name === 'triage')) {\n              await github.rest.issues.addLabels({ ...params, labels: ['triage'] })\n            }\n"
+  },
+  {
+   "path": ".github/workflows/module.yml",
+   "text": "name: module\n\non:\n  push:\n    branches:\n      - v4\n  pull_request:\n    branches:\n      - v4\n\nconcurrency:\n  # Group pull request runs per number so a new push cancels the previous one, and give every push on v4\n  # its own group since each of them also covers windows and publishes its own preview package\n  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.number || github.run_id }}\n  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n\njobs:\n  build:\n    runs-on: ${{ matrix.os }}\n\n    permissions:\n      contents: read\n      pull-requests: read\n\n    strategy:\n      matrix:\n        os: ${{ github.event_name == 'pull_request' && fromJSON('[\"ubuntu-latest\"]') || fromJSON('[\"ubuntu-latest\", \"windows-latest\"]') }} # macos-latest\n        node: [24]\n\n    steps:\n      - name: Checkout\n        uses: actions/checkout@v7\n        with:\n          persist-credentials: false\n\n      - name: Install pnpm\n        uses: pnpm/action-setup@v6\n\n      - name: Install node\n        uses: actions/setup-node@v7\n        with:\n          node-version: ${{ matrix.node }}\n          cache: pnpm\n\n      - name: Install dependencies\n        run: pnpm install\n\n      - name: Prepare\n        run: pnpm run dev:prepare\n\n      - parallel:\n          - name: Lint\n            run: pnpm run lint\n          - name: Typecheck\n            run: pnpm run typecheck\n          - name: Test\n            run: pnpm run test run\n\n      - name: Build\n        run: pnpm run build\n\n      - parallel:\n          - name: Build Nuxt playground\n            run: pnpm run dev:build\n          - name: Build Vue playground\n            run: pnpm run dev:vue:build\n\n      # Runs against the built package: with the stub from `dev:prepare`, the playground\n      # would typecheck all of `src/` outside of Nuxt instead of the published declarations.\n      # Only on ubuntu: types don't depend on the OS, and on Windows `app.vue` loses its auto-imports\n      - name: Typecheck Vue playground\n        if: matrix.os == 'ubuntu-latest'\n        run: pnpm --filter './playgrounds/vue' typecheck\n\n      - name: Publish\n        # Only publish preview package on ubuntu, and skip forks of the repo (pkg-pr-new still runs on fork PRs against nuxt/ui)\n        if: matrix.os == 'ubuntu-latest' && github.repository_owner == 'nuxt'\n        run: pnpx pkg-pr-new publish --compact --no-template --pnpm\n\n  consumer:\n    needs: build\n\n    runs-on: ${{ matrix.os }}\n\n    permissions:\n      contents: read\n      pull-requests: read\n\n    env:\n      pnpm_config_strict_dep_builds: false\n      pnpm_config_verify_deps_before_run: false\n\n    strategy:\n      # Keep validating every fixture when one of them breaks\n      fail-fast: false\n      matrix:\n        os: [ubuntu-latest] # macos-latest, windows-latest\n        node: [24]\n        fixture:\n          - full\n          - minimal\n\n    steps:\n      - name: Checkout\n        uses: actions/checkout@v7\n        with:\n          persist-credentials: false\n\n      - name: Store commit SHA\n        run: |\n          echo \"COMMIT_SHA=$(echo ${{ github.event.pull_request.head.sha || github.sha }} | cut -c1-7)\" >> $GITHUB_ENV\n\n      - name: Install pnpm\n        uses: pnpm/action-setup@v6\n\n      - name: Install node\n        uses: actions/setup-node@v7\n        with:\n          node-version: ${{ matrix.node }}\n\n      # Copy the fixture outside the checkout so the root `node_modules` and workspace can't leak into resolution\n      - name: Copy fixture\n        run: cp -r test/fixtures/consumer/${{ matrix.fixture }} $RUNNER_TEMP/consumer\n\n      # No lockfile and no `@nuxt/ui` entry in the fixtures on purpose: a fresh resolve is the only setup that catches\n      # missing optional peers. With `@nuxt/ui` already declared, pnpm resolves the published release first and\n      # satisfies the optional peers from its dependencies.\n      - name: Install latest nuxt/ui\n        working-directory: ${{ runner.temp }}/consumer\n        run: pnpm install https://pkg.pr.new/@nuxt/ui@${{ env.COMMIT_SHA }}\n\n      - name: Prepare\n        working-directory: ${{ runner.temp }}/consumer\n        run: pnpm nuxt prepare\n\n      - name: Typecheck\n        working-directory: ${{ runner.temp }}/consumer\n        run: pnpm run typecheck\n\n      - name: Build\n        working-directory: ${{ runner.temp }}/consumer\n        run: pnpm run build\n\n  templates:\n    needs: build\n\n    runs-on: ${{ matrix.os }}\n\n    permissions:\n      contents: read\n      pull-requests: read\n\n    strategy:\n      # Keep validating every template when one of them breaks\n      fail-fast: false\n      matrix:\n        os: [ubuntu-latest] # macos-latest, windows-latest\n        node: [24]\n        template:\n          - starter\n          - starter-vue\n          - landing\n          - docs\n          - saas\n          - dashboard\n          - dashboard-vue\n          - chat\n          - chat-vue\n          - portfolio\n          - changelog\n          - editor\n          - calendar\n          - shop\n        include:\n          # Build with vite directly since the `build` script also runs the database migrations\n          - template: chat-vue\n            build: pnpm vite build\n\n    steps:\n      - name: Checkout\n        uses: actions/checkout@v7\n        with:\n          persist-credentials: false\n          repository: nuxt-ui-templates/${{ matrix.template }}\n\n      - name: Store commit SHA\n        run: |\n          echo \"COMMIT_SHA=$(echo ${{ github.event.pull_request.head.sha || github.sha }} | cut -c1-7)\" >> $GITHUB_ENV\n\n      - name: Install pnpm\n        uses: pnpm/action-setup@v6\n\n      - name: Install node\n        uses: actions/setup-node@v7\n        with:\n          node-version: ${{ matrix.node }}\n          cache: pnpm\n\n      - name: Install latest nuxt/ui\n        run: pnpm install https://pkg.pr.new/@nuxt/ui@${{ env.COMMIT_SHA }} --lockfile-only\n\n      - name: Install dependencies\n        run: pnpm install\n\n      - name: Build\n        run: ${{ matrix.build || 'pnpm run build' }}\n\n      - name: Typecheck\n        run: pnpm run typecheck\n\n  benchmarks:\n    # Skip forks of the repo, they can't authenticate with CodSpeed\n    if: github.repository_owner == 'nuxt'\n\n    runs-on: ${{ matrix.os }}\n\n    permissions:\n      contents: read\n      id-token: write # for OpenID Connect authentication with CodSpeed\n\n    strategy:\n      matrix:\n        os: [ubuntu-latest]\n        node: [24]\n\n    steps:\n      - name: Checkout\n        uses: actions/checkout@v7\n        with:\n          persist-credentials: false\n\n      - name: Install pnpm\n        uses: pnpm/action-setup@v6\n\n      - name: Install node\n        uses: actions/setup-node@v7\n        with:\n          node-version: ${{ matrix.node }}\n          cache: pnpm\n\n      - name: Install dependencies\n        run: pnpm install\n\n      - name: Prepare\n        run: pnpm run dev:prepare\n\n      - name: Run benchmarks\n        uses: CodSpeedHQ/action@v5\n        with:\n          mode: simulation\n          run: pnpm run bench\n"
+  },
+  {
+   "path": ".github/workflows/pr-labeler.yml",
+   "text": "name: pr-labeler\n\non:\n  - pull_request_target\n\njobs:\n  labeler:\n    runs-on: ubuntu-slim\n\n    permissions:\n      contents: read\n      pull-requests: write\n\n    steps:\n      - name: Label PRs based on base branch\n        uses: actions/labeler@v7\n        with:\n          repo-token: \"${{ secrets.GITHUB_TOKEN }}\"\n          configuration-path: .github/labeler.yml\n          sync-labels: false\n"
+  },
+  {
+   "path": ".github/workflows/release.yml",
+   "text": "name: release\n\non:\n  push:\n    branches: [v4]\n  pull_request:\n    types: [closed]\n    branches: [v4, v5]\n  # merged release PRs, publish reruns, and prereleases all arrive here\n  workflow_dispatch:\n    inputs:\n      prerelease:\n        description: 'Cut a prerelease instead of a normal release, e.g. `beta` or `rc`. Defaults to `beta` on `v5`'\n        required: false\n        default: ''\n      npm-tag:\n        description: 'npm dist-tag to publish to. Set by uppt/release for maintenance lines, leave blank otherwise'\n        required: false\n        default: ''\n\npermissions: {}\n\njobs:\n  # open or update a draft release PR from conventional commits\n  pr:\n    if: |\n      github.repository == 'nuxt/ui'\n      && (\n        (\n          github.event_name == 'push'\n          && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)\n        ) || (\n          github.event_name == 'workflow_dispatch'\n          && (github.ref == 'refs/heads/v4' || github.ref == 'refs/heads/v5')\n        )\n      )\n    runs-on: ubuntu-latest\n    # one updater at a time per branch, so an older run can't finish last and overwrite the release branch\n    concurrency:\n      group: release-pr-${{ github.ref_name }}\n      cancel-in-progress: false\n    permissions:\n      contents: write\n      pull-requests: write\n    steps:\n      - name: Checkout\n        uses: actions/checkout@v7\n        with:\n          fetch-depth: 0\n          persist-credentials: false\n\n      # uppt starts the changelog at the newest tag by date on any branch, so a tag\n      # cut elsewhere (4.12.1 and 4.12.2 from a side branch, v5 betas for v4)\n      # would drop every commit older than it\n      - name: Keep only tags reachable from the branch\n        run: git tag --no-merged HEAD | xargs -r git tag -d\n\n      - uses: danielroe/uppt/pr@2c9a289359311b9661cc99886a71121209b89d17 # v0.6.14\n        with:\n          token: ${{ secrets.GITHUB_TOKEN }}\n          checkout: false\n          # a dispatch from `v5` opens the release PR against `v5`\n          base-branch: ${{ github.ref_name }}\n          # `v5` stays on the beta line until 5.0.0\n          prerelease: ${{ inputs.prerelease || (github.ref_name == 'v5' && 'beta' || '') }}\n          # same subject as past releases, and a valid conventional PR title\n          title: 'chore(release): v{version}'\n          # the headings of past releases, listed types render first in this order\n          sections: |\n            feat: :rocket: Features\n            fix: :bug: Bug Fixes\n            perf: :fire: Performances\n            revert: :rewind: Reverts\n            refactor: :nail_care: Refactors\n            docs: :book: Documentation\n            build: :package: Build\n            types: :ocean: Types\n            chore: :house_with_garden: Chore\n            examples: :basketball: Examples\n            test: :white_check_mark: Tests\n            style: :art: Styles\n            ci: :robot: CI\n            new-contributors: :tada: New Contributors\n            contributors: :green_heart: Contributors\n\n  # release PR merged: tag it, cut a GitHub release, dispatch the publish run\n  release:\n    if: |\n      github.event_name == 'pull_request'\n      && github.event.pull_request.merged == true\n      && startsWith(github.event.pull_request.head.ref, 'release/v')\n      && github.event.pull_request.head.repo.full_name == github.repository\n      && github.repository == 'nuxt/ui'\n    runs-on: ubuntu-latest\n    concurrency:\n      group: release-${{ github.event.pull_request.number }}\n      cancel-in-progress: false\n    permissions:\n      contents: write\n      actions: write\n    steps:\n      - uses: danielroe/uppt/release@2c9a289359311b9661cc99886a71121209b89d17 # v0.6.14\n        with:\n          token: ${{ secrets.GITHUB_TOKEN }}\n\n  # the chained dispatch lands here on the vX.Y.Z tag, build the tarball\n  pack:\n    if: github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v')\n    runs-on: ubuntu-latest\n    concurrency:\n      group: pack-${{ github.ref }}\n      cancel-in-progress: false\n    permissions: {}\n    outputs:\n      files: ${{ steps.pack.outputs.files }}\n    steps:\n      - id: pack\n        uses: danielroe/uppt/pack@2c9a289359311b9661cc99886a71121209b89d17 # v0.6.14\n\n  # lint, typecheck and test the tag before anything reaches npm\n  check:\n    if: github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v')\n    runs-on: ubuntu-latest\n    permissions:\n      contents: read\n    steps:\n      - name: Checkout\n        uses: actions/checkout@v7\n        with:\n          persist-credentials: false\n\n      - name: Install pnpm\n        uses: pnpm/action-setup@v6\n\n      - name: Install node\n        uses: actions/setup-node@v7\n        with:\n          node-version: 24\n          cache: pnpm\n\n      - name: Install dependencies\n        run: pnpm install\n\n      - name: Prepare\n        run: pnpm run dev:prepare\n\n      - parallel:\n          - name: Lint\n            run: pnpm run lint\n          - name: Typecheck\n            run: pnpm run typecheck\n          - name: Test\n            run: pnpm run test run\n\n  # stage the prebuilt tarball to npm via OIDC\n  publish:\n    if: |\n      github.event_name == 'workflow_dispatch'\n      && startsWith(github.ref, 'refs/tags/v')\n      && needs.pack.outputs.files != '[]'\n    needs: [pack, check]\n    runs-on: ubuntu-latest\n    concurrency:\n      group: publish-${{ github.ref }}\n      cancel-in-progress: false\n    permissions:\n      id-token: write\n    environment: npm\n    steps:\n      - uses: danielroe/uppt/publish@2c9a289359311b9661cc99886a71121209b89d17 # v0.6.14\n        with:\n          files: ${{ needs.pack.outputs.files }}\n          # v5 prereleases go to `next` rather than `beta`\n          npm-tag: ${{ inputs.npm-tag || (startsWith(github.ref_name, 'v5.') && contains(github.ref_name, '-') && 'next' || '') }}\n"
+  },
+  {
+   "path": ".github/workflows/repl-links.yml",
+   "text": "name: repl-links\n\non:\n  # Never checks out or runs code from the pull request, it only reads its body and the linked issues\n  pull_request_target:\n    types:\n      - opened\n      - edited\n      - reopened\n      - synchronize\n\npermissions:\n  contents: read\n  deployments: read\n  issues: read\n  pull-requests: write\n  statuses: read\n\nconcurrency:\n  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}\n  cancel-in-progress: true\n\njobs:\n  comment:\n    if: github.event.action != 'edited' || github.event.changes.body\n\n    runs-on: ubuntu-latest\n\n    timeout-minutes: 20\n\n    steps:\n      - name: Update comment\n        uses: actions/github-script@v9\n        with:\n          script: |\n            const { owner, repo } = context.repo\n            const pull = context.payload.pull_request\n            const marker = '<!-- repl-links -->'\n            const environment = 'Preview – ui-repl'\n            const reproRegex = /https:\\/\\/play\\.ui\\.nuxt\\.com\\/?#([A-Za-z0-9+/=]+)/g\n\n            // Linked issues: closing references first, then plain references in the body\n            const { repository } = await github.graphql(`\n              query ($owner: String!, $repo: String!, $number: Int!) {\n                repository(owner: $owner, name: $repo) {\n                  pullRequest(number: $number) {\n                    closingIssuesReferences(first: 10) {\n                      nodes { number repository { nameWithOwner } }\n                    }\n                  }\n                }\n              }\n            `, { owner, repo, number: pull.number })\n\n            const numbers = new Set(repository.pullRequest.closingIssuesReferences.nodes\n              .filter(node => node.repository.nameWithOwner === `${owner}/${repo}`)\n              .map(node => node.number))\n\n            // Only read the template's \"Linked issue\" section, without its HTML comment that contains an example \"Resolves #123\"\n            const body = (pull.body || '').replace(/<!--[\\s\\S]*?-->/g, '').match(/#+[^\\n]*Linked issue[^\\n]*\\n([\\s\\S]*?)(?=\\n#+ |$)/i)?.[1] || ''\n            const refRegex = new RegExp(`(?:^|[\\\\s(])(?:${owner}/${repo})?#(\\\\d+)\\\\b|github\\\\.com/${owner}/${repo}/issues/(\\\\d+)`, 'g')\n            for (const match of body.matchAll(refRegex)) {\n              numbers.add(Number(match[1] || match[2]))\n            }\n\n            const sections = []\n            const seen = new Set()\n            for (const issue_number of [...numbers].slice(0, 5)) {\n              let issue\n              try {\n                ({ data: issue } = await github.rest.issues.get({ owner, repo, issue_number }))\n              } catch (error) {\n                if (error.status === 404 || error.status === 410) {\n                  continue\n                }\n                throw error\n              }\n              if (issue.pull_request) {\n                continue\n              }\n\n              const comments = await github.paginate(github.rest.issues.listComments, {\n                owner,\n                repo,\n                issue_number,\n                per_page: 100\n              })\n              const sources = [\n                { label: 'Open', body: issue.body },\n                ...comments.map(comment => ({ label: `Open (comment by ${comment.user?.login})`, body: comment.body }))\n              ]\n\n              const links = []\n              for (const source of sources) {\n                for (const [, hash] of (source.body || '').matchAll(reproRegex)) {\n                  if (!seen.has(hash)) {\n                    seen.add(hash)\n                    links.push({ label: source.label, hash })\n                  }\n                }\n              }\n              if (links.length) {\n                sections.push({ number: issue_number, links })\n              }\n            }\n\n            const comments = await github.paginate(github.rest.issues.listComments, {\n              owner,\n              repo,\n              issue_number: pull.number,\n              per_page: 100\n            })\n            const previous = comments.find(comment => comment.user?.login === 'github-actions[bot]' && comment.body?.includes(marker))\n\n            if (!sections.length) {\n              if (previous) {\n                await github.rest.issues.deleteComment({ owner, repo, comment_id: previous.id })\n              }\n              return\n            }\n\n            // Wait for Vercel to build or skip the playground for the head commit. Its status shows up within seconds,\n            // or never on fork pull requests it isn't authorized to build\n            const start = Date.now()\n            let status\n            while (true) {\n              const { data: statuses } = await github.rest.repos.listCommitStatusesForRef({\n                owner,\n                repo,\n                ref: pull.head.sha,\n                per_page: 100\n              })\n              status = statuses.find(status => status.context === 'Vercel – ui-repl')\n              if (status && status.state !== 'pending') {\n                break\n              }\n              if (Date.now() - start > (status ? 15 : 5) * 60 * 1000) {\n                core.info(`Vercel did not build the playground for ${pull.head.sha}.`)\n                return\n              }\n              await new Promise(resolve => setTimeout(resolve, 30 * 1000))\n            }\n\n            async function getDeploymentUrl(sha) {\n              const { data: deployments } = await github.rest.repos.listDeployments({ owner, repo, sha, environment, per_page: 1 })\n              if (!deployments.length) {\n                return\n              }\n              const { data: statuses } = await github.rest.repos.listDeploymentStatuses({\n                owner,\n                repo,\n                deployment_id: deployments[0].id,\n                per_page: 10\n              })\n              return statuses.find(status => status.state === 'success')?.environment_url\n            }\n\n            // The deployment status can land a few seconds after the commit status\n            let url\n            if (status.state === 'success' && !status.description?.includes('Ignored Build Step')) {\n              for (let attempt = 0; !url && attempt < 6; attempt++) {\n                url = await getDeploymentUrl(pull.head.sha)\n                if (!url) {\n                  await new Promise(resolve => setTimeout(resolve, 10 * 1000))\n                }\n              }\n            }\n\n            // The Ignored Build Step skips commits that don't touch the library, fall back to the latest deployed one\n            if (!url) {\n              const commits = await github.paginate(github.rest.pulls.listCommits, {\n                owner,\n                repo,\n                pull_number: pull.number,\n                per_page: 100\n              })\n              for (const commit of commits.reverse().slice(0, 20)) {\n                url = await getDeploymentUrl(commit.sha)\n                if (url) {\n                  break\n                }\n              }\n            }\n\n            if (!url) {\n              core.info(`No successful ${environment} deployment for #${pull.number}.`)\n              return\n            }\n\n            let text = `${marker}\\nLinked issue reproductions on this pull request playground.\\n\\n| Issue | Reproduction |\\n| --- | --- |\\n`\n            for (const { number, links } of sections) {\n              const line = `| #${number} | ${links.map(({ label, hash }) => `[${label}](${url}/#${hash})`).join(' · ')} |\\n`\n              if (text.length + line.length > 60000) {\n                break\n              }\n              text += line\n            }\n\n            if (previous) {\n              await github.rest.issues.updateComment({ owner, repo, comment_id: previous.id, body: text })\n            } else {\n              await github.rest.issues.createComment({ owner, repo, issue_number: pull.number, body: text })\n            }\n"
+  },
+  {
+   "path": ".github/workflows/reproduire.yml",
+   "text": "name: reproduire\n\non:\n  issues:\n    types: [labeled]\n\npermissions:\n  contents: read\n  issues: write\n\njobs:\n  reproduire:\n    runs-on: ubuntu-slim\n    steps:\n      - uses: actions/checkout@v7\n        with:\n          persist-credentials: false\n      - uses: Hebilicious/reproduire@4b686ae9cbb72dad60f001d278b6e3b2ce40a9ac # v0.0.9\n        with:\n          label: needs reproduction\n"
+  },
+  {
+   "path": ".github/workflows/semantic-pull-request.yml",
+   "text": "name: Validate PR title\n\non:\n  pull_request_target:\n    types:\n      - opened\n      - reopened\n      - edited\n      - synchronize\n\npermissions:\n  pull-requests: write\n\njobs:\n  validate-pr:\n    name: Validate PR title\n    if: ${{ !contains(github.actor, 'renovate') }}\n    runs-on: ubuntu-latest\n    steps:\n      - uses: amannn/action-semantic-pull-request@v6\n        id: lint_pr_title\n        with:\n          types: |\n            breaking\n            feat\n            fix\n            build\n            ci\n            docs\n            enhancement\n            chore\n            perf\n            style\n            test\n            refactor\n            revert\n          subjectPattern: ^(?![A-Z]).+$\n          subjectPatternError: |\n            The subject \"{subject}\" found in the pull request title \"{title}\"\n            didn't match the configured pattern. Please ensure that the subject\n            doesn't start with an uppercase character.\n        env:\n          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n\n      - uses: marocchino/sticky-pull-request-comment@v3\n        if: always() && (steps.lint_pr_title.outputs.error_message != null)\n        with:\n          header: pr-title-lint-error\n          message: |\n            We require pull request titles to follow the [Conventional Commits specification](https://www.conventionalcommits.org/en/v1.0.0/).\n\n            Details:\n\n            ```\n            ${{ steps.lint_pr_title.outputs.error_message }}\n            ```\n\n      - if: ${{ steps.lint_pr_title.outputs.error_message == null }}\n        uses: marocchino/sticky-pull-request-comment@v3\n        with:\n          header: pr-title-lint-error\n          delete: true\n"
+  },
+  {
+   "path": ".github/workflows/stale.yml",
+   "text": "name: stale\n\non:\n  workflow_dispatch:\n  schedule:\n    - cron: '0 2 * * *'\n\npermissions: {}\n\njobs:\n  reproduction:\n    runs-on: ubuntu-slim\n\n    permissions:\n      issues: write\n\n    steps:\n      - uses: actions/stale@v10\n        with:\n          days-before-stale: -1\n          stale-issue-label: 'needs reproduction'\n          only-labels: 'needs reproduction'\n          days-before-issue-close: 7\n          ignore-updates: true\n          remove-stale-when-updated: false\n          close-issue-message: |\n            Hi! 👋 This issue was closed because it was open for 7 days without a reproduction.\n          close-issue-label: 'closed-by-bot'\n          operations-per-run: 300\n\n"
+  }
+ ],
+ "packageJson": "{\n  \"name\": \"@nuxt/ui\",\n  \"description\": \"A UI Library for Modern Web Apps, powered by Vue & Tailwind CSS.\",\n  \"version\": \"4.13.1\",\n  \"packageManager\": \"pnpm@12.23.0\",\n  \"repository\": {\n    \"type\": \"git\",\n    \"url\": \"git+https://github.com/nuxt/ui.git\"\n  },\n  \"homepage\": \"https://ui.nuxt.com\",\n  \"type\": \"module\",\n  \"engines\": {\n    \"node\": \"^20.19.0 || >=22.12.0\"\n  },\n  \"license\": \"MIT\",\n  \"exports\": {\n    \".\": {\n      \"types\": \"./dist/module.d.mts\",\n      \"style\": \"./dist/runtime/index.css\",\n      \"import\": \"./dist/module.mjs\"\n    },\n    \"./unplugin\": {\n      \"types\": \"./dist/unplugin.d.mts\",\n      \"import\": \"./dist/unplugin.mjs\"\n    },\n    \"./vite\": {\n      \"types\": \"./dist/vite.d.mts\",\n      \"import\": \"./dist/vite.mjs\"\n    },\n    \"./eslint\": {\n      \"types\": \"./dist/eslint.d.mts\",\n      \"import\": \"./dist/eslint.mjs\"\n    },\n    \"./vue-plugin\": {\n      \"types\": \"./vue-plugin.d.ts\"\n    },\n    \"./runtime/*\": \"./dist/runtime/*\",\n    \"./components/prose\": {\n      \"types\": \"./dist/runtime/components/prose/index.d.ts\",\n      \"import\": \"./dist/runtime/components/prose/index.js\"\n    },\n    \"./components/*\": \"./dist/runtime/components/*\",\n    \"./composables\": {\n      \"types\": \"./dist/runtime/composables/index.d.ts\",\n      \"import\": \"./dist/runtime/composables/index.js\"\n    },\n    \"./composables/*\": {\n      \"types\": \"./dist/runtime/composables/*.d.ts\",\n      \"import\": \"./dist/runtime/composables/*.js\"\n    },\n    \"./utils\": {\n      \"types\": \"./dist/runtime/utils/index.d.ts\",\n      \"import\": \"./dist/runtime/utils/index.js\"\n    },\n    \"./utils/*\": {\n      \"types\": \"./dist/runtime/utils/*.d.ts\",\n      \"import\": \"./dist/runtime/utils/*.js\"\n    },\n    \"./locale\": {\n      \"types\": \"./dist/runtime/locale/index.d.ts\",\n      \"import\": \"./dist/runtime/locale/index.js\"\n    }\n  },\n  \"typesVersions\": {\n    \"*\": {\n      \".\": [\n        \"./dist/module.d.mts\"\n      ],\n      \"unplugin\": [\n        \"./dist/unplugin.d.mts\"\n      ],\n      \"vite\": [\n        \"./dist/vite.d.mts\"\n      ],\n      \"eslint\": [\n        \"./dist/eslint.d.mts\"\n      ],\n      \"vue-plugin\": [\n        \"./vue-plugin.d.ts\"\n      ],\n      \"runtime/*\": [\n        \"./dist/runtime/*\"\n      ],\n      \"components/prose\": [\n        \"./dist/runtime/components/prose/index.d.ts\"\n      ],\n      \"components/*\": [\n        \"./dist/runtime/components/*\"\n      ],\n      \"composables\": [\n        \"./dist/runtime/composables/index.d.ts\"\n      ],\n      \"composables/*\": [\n        \"./dist/runtime/composables/*.d.ts\"\n      ],\n      \"utils\": [\n        \"./dist/runtime/utils/index.d.ts\"\n      ],\n      \"utils/*\": [\n        \"./dist/runtime/utils/*.d.ts\"\n      ],\n      \"locale\": [\n        \"./dist/runtime/locale/index.d.ts\"\n      ]\n    }\n  },\n  \"imports\": {\n    \"#build/ui.css\": \"./.nuxt/ui.static.css\"\n  },\n  \"style\": \"./dist/runtime/index.css\",\n  \"main\": \"./dist/module.mjs\",\n  \"sideEffects\": [\n    \"**/*.css\"\n  ],\n  \"files\": [\n    \".nuxt/ui.static.css\",\n    \"dist\",\n    \"vue-plugin.d.ts\"\n  ],\n  \"scripts\": {\n    \"build\": \"nuxt-module-build build\",\n    \"prepack\": \"nuxt-module-build prepare && pnpm build\",\n    \"cli\": \"node ./cli/index.mjs\",\n    \"dev\": \"nuxt dev playgrounds/nuxt --uiDev\",\n    \"dev:build\": \"nuxt build playgrounds/nuxt\",\n    \"dev:vue\": \"pnpm --filter './playgrounds/vue' dev -- --uiDev\",\n    \"dev:vue:build\": \"pnpm --filter './playgrounds/vue' build\",\n    \"dev:prepare\": \"nuxt-module-build build --stub && nuxt-module-build prepare && nuxt prepare playgrounds/nuxt && nuxt prepare docs && pnpm dev:vue:build\",\n    \"repl\": \"pnpm --filter './playgrounds/repl' dev\",\n    \"repl:bundle\": \"pnpm --filter './playgrounds/repl' bundle\",\n    \"repl:build\": \"pnpm --filter './playgrounds/repl' build\",\n    \"repl:prepare\": \"nuxt-module-build build --stub && mkdir -p .nuxt && echo '{\\\"compilerOptions\\\":{}}' > .nuxt/tsconfig.json\",\n    \"docs\": \"nuxt dev docs --uiDev\",\n    \"docs:build\": \"nuxt build docs\",\n    \"lint\": \"eslint .\",\n    \"lint:fix\": \"eslint . --fix\",\n    \"typecheck\": \"vue-tsc --noEmit && nuxt typecheck playgrounds/nuxt && nuxt typecheck docs\",\n    \"test\": \"vitest\",\n    \"test:vue\": \"vitest --project vue\",\n    \"test:nuxt\": \"vitest --project nuxt\",\n    \"bench\": \"vitest bench --project 'vue (bench)'\",\n    \"size\": \"node test/bundle/size.mjs\"\n  },\n  \"dependencies\": {\n    \"@floating-ui/dom\": \"catalog:\",\n    \"@iconify/vue\": \"catalog:\",\n    \"@internationalized/date\": \"catalog:\",\n    \"@internationalized/number\": \"catalog:\",\n    \"@nuxt/fonts\": \"catalog:\",\n    \"@nuxt/icon\": \"catalog:\",\n    \"@nuxt/kit\": \"catalog:\",\n    \"@nuxt/schema\": \"catalog:\",\n    \"@nuxtjs/color-mode\": \"catalog:\",\n    \"@standard-schema/spec\": \"catalog:\",\n    \"@tailwindcss/postcss\": \"catalog:\",\n    \"@tailwindcss/vite\": \"catalog:\",\n    \"@tanstack/table-core\": \"catalog:\",\n    \"@tanstack/vue-table\": \"catalog:\",\n    \"@tanstack/vue-virtual\": \"catalog:\",\n    \"@tiptap/core\": \"catalog:\",\n    \"@tiptap/extension-bubble-menu\": \"catalog:\",\n    \"@tiptap/extension-code\": \"catalog:\",\n    \"@tiptap/extension-collaboration\": \"catalog:\",\n    \"@tiptap/extension-drag-handle\": \"catalog:\",\n    \"@tiptap/extension-drag-handle-vue-3\": \"catalog:\",\n    \"@tiptap/extension-floating-menu\": \"catalog:\",\n    \"@tiptap/extension-horizontal-rule\": \"catalog:\",\n    \"@tiptap/extension-image\": \"catalog:\",\n    \"@tiptap/extension-mention\": \"catalog:\",\n    \"@tiptap/extension-node-range\": \"catalog:\",\n    \"@tiptap/extension-placeholder\": \"catalog:\",\n    \"@tiptap/markdown\": \"catalog:\",\n    \"@tiptap/pm\": \"catalog:\",\n    \"@tiptap/starter-kit\": \"catalog:\",\n    \"@tiptap/suggestion\": \"catalog:\",\n    \"@tiptap/vue-3\": \"catalog:\",\n    \"@unhead/vue\": \"catalog:\",\n    \"@vueuse/core\": \"catalog:\",\n    \"@vueuse/integrations\": \"catalog:\",\n    \"@vueuse/shared\": \"catalog:\",\n    \"colortranslator\": \"catalog:\",\n    \"consola\": \"catalog:\",\n    \"defu\": \"catalog:\",\n    \"embla-carousel\": \"catalog:\",\n    \"embla-carousel-auto-height\": \"catalog:\",\n    \"embla-carousel-auto-scroll\": \"catalog:\",\n    \"embla-carousel-autoplay\": \"catalog:\",\n    \"embla-carousel-class-names\": \"catalog:\",\n    \"embla-carousel-fade\": \"catalog:\",\n    \"embla-carousel-vue\": \"catalog:\",\n    \"embla-carousel-wheel-gestures\": \"catalog:\",\n    \"fuse.js\": \"catalog:\",\n    \"hookable\": \"catalog:\",\n    \"knitwork\": \"catalog:\",\n    \"magic-string\": \"catalog:\",\n    \"mlly\": \"catalog:\",\n    \"motion-v\": \"catalog:\",\n    \"ohash\": \"catalog:\",\n    \"pathe\": \"catalog:\",\n    \"reka-ui\": \"catalog:\",\n    \"scule\": \"catalog:\",\n    \"tailwind-merge\": \"catalog:\",\n    \"tailwind-variants\": \"catalog:\",\n    \"tailwindcss\": \"catalog:\",\n    \"tinyglobby\": \"catalog:\",\n    \"ufo\": \"catalog:\",\n    \"unplugin\": \"catalog:\",\n    \"unplugin-auto-import\": \"catalog:\",\n    \"unplugin-vue-components\": \"catalog:\",\n    \"vaul-vue\": \"catalog:\",\n    \"vue-component-type-helpers\": \"catalog:\"\n  },\n  \"devDependencies\": {\n    \"@codspeed/vitest-plugin\": \"catalog:\",\n    \"@nuxt/eslint-config\": \"catalog:\",\n    \"@nuxt/image\": \"catalog:\",\n    \"@nuxt/module-builder\": \"catalog:\",\n    \"@nuxt/test-utils\": \"catalog:\",\n    \"@tanstack/charts\": \"catalog:\",\n    \"@vitejs/plugin-vue\": \"catalog:\",\n    \"@vue/test-utils\": \"catalog:\",\n    \"ai\": \"catalog:\",\n    \"eslint\": \"catalog:\",\n    \"eslint-plugin-better-tailwindcss\": \"catalog:\",\n    \"happy-dom\": \"catalog:\",\n    \"jiti\": \"catalog:\",\n    \"nuxt\": \"catalog:\",\n    \"unbuild\": \"catalog:\",\n    \"vitest\": \"catalog:\",\n    \"vitest-axe\": \"catalog:\",\n    \"vitest-environment-nuxt\": \"catalog:\",\n    \"vue\": \"catalog:\",\n    \"vue-tsc\": \"catalog:\"\n  },\n  \"peerDependencies\": {\n    \"@inertiajs/vue3\": \"^2.0.7 || ^3\",\n    \"@internationalized/date\": \"^3\",\n    \"@internationalized/number\": \"^3\",\n    \"@nuxt/content\": \"^3\",\n    \"@tanstack/charts\": \"^1\",\n    \"@tiptap/core\": \"^3\",\n    \"@tiptap/extension-bubble-menu\": \"^3\",\n    \"@tiptap/extension-code\": \"^3\",\n    \"@tiptap/extension-collaboration\": \"^3\",\n    \"@tiptap/extension-drag-handle\": \"^3\",\n    \"@tiptap/extension-drag-handle-vue-3\": \"^3\",\n    \"@tiptap/extension-floating-menu\": \"^3\",\n    \"@tiptap/extension-horizontal-rule\": \"^3\",\n    \"@tiptap/extension-image\": \"^3\",\n    \"@tiptap/extension-mention\": \"^3\",\n    \"@tiptap/extension-node-range\": \"^3\",\n    \"@tiptap/extension-placeholder\": \"^3\",\n    \"@tiptap/markdown\": \"^3\",\n    \"@tiptap/pm\": \"^3\",\n    \"@tiptap/starter-kit\": \"^3\",\n    \"@tiptap/suggestion\": \"^3\",\n    \"@tiptap/vue-3\": \"^3\",\n    \"ai\": \"^6 || ^7\",\n    \"eslint-plugin-better-tailwindcss\": \"^4.10\",\n    \"joi\": \"^18\",\n    \"superstruct\": \"^2\",\n    \"tailwindcss\": \"^4\",\n    \"typescript\": \"^5.6.3 || ^6 || ^7\",\n    \"valibot\": \"^1\",\n    \"vue\": \"^3.5.0\",\n    \"vue-router\": \"^4.5.0 || ^5\",\n    \"yup\": \"^1.7.0\",\n    \"zod\": \"^3.24.0 || ^4\"\n  },\n  \"peerDependenciesMeta\": {\n    \"@inertiajs/vue3\": {\n      \"optional\": true\n    },\n    \"@internationalized/date\": {\n      \"optional\": true\n    },\n    \"@internationalized/number\": {\n      \"optional\": true\n    },\n    \"@nuxt/content\": {\n      \"optional\": true\n    },\n    \"@tanstack/charts\": {\n      \"optional\": true\n    },\n    \"ai\": {\n      \"optional\": true\n    },\n    \"eslint-plugin-better-tailwindcss\": {\n      \"optional\": true\n    },\n    \"joi\": {\n      \"optional\": true\n    },\n    \"valibot\": {\n      \"optional\": true\n    },\n    \"superstruct\": {\n      \"optional\": true\n    },\n    \"vue-router\": {\n      \"optional\": true\n    },\n    \"yup\": {\n      \"optional\": true\n    },\n    \"zod\": {\n      \"optional\": true\n    }\n  },\n  \"keywords\": [\n    \"nuxt-ui\",\n    \"nuxt\",\n    \"vue3\",\n    \"tailwindcss\",\n    \"component library\",\n    \"vue\",\n    \"vuejs\",\n    \"vue.js\",\n    \"typescript\",\n    \"vue-components\",\n    \"ui\",\n    \"tailwind\",\n    \"framework\",\n    \"ui-framework\"\n  ]\n}\n",
+ "has": {
+  "changesets": false,
+  "commitlint": false,
+  "dcoConfig": false,
+  "clabot": false
+ },
+ "sample": [
+  {
+   "number": 7559,
+   "title": "fix(theme): apply the color scheme to the document root",
+   "additions": 18,
+   "deletions": 4,
+   "files": [
+    "docs/content/docs/1.getting-started/5.theme/2.css-variables.md",
+    "src/templates.ts"
+   ]
+  },
+  {
+   "number": 7472,
+   "title": "docs(file-upload): show file names in grid layout",
+   "additions": 8,
+   "deletions": 0,
+   "files": [
+    "docs/content/docs/2.components/file-upload.md"
+   ]
+  },
+  {
+   "number": 7547,
+   "title": "fix(ChatAttachment): reduce gap between icon and text",
+   "additions": 50,
+   "deletions": 50,
+   "files": [
+    "src/theme/chat-attachment.ts",
+    "test/components/__snapshots__/ChatAttachment-vue.spec.ts.snap",
+    "test/components/__snapshots__/ChatAttachment.spec.ts.snap",
+    "test/components/__snapshots__/ChatPrompt-vue.spec.ts.snap",
+    "test/components/__snapshots__/ChatPrompt.spec.ts.snap"
+   ]
+  },
+  {
+   "number": 7538,
+   "title": "fix(SelectMenu/InputMenu): keep the empty option inside the listbox",
+   "additions": 315,
+   "deletions": 260,
+   "files": [
+    "src/runtime/components/InputMenu.vue",
+    "src/runtime/components/SelectMenu.vue",
+    "src/theme/input-menu.ts",
+    "src/theme/select-menu.ts",
+    "test/components/SelectMenu.spec.ts",
+    "test/components/__snapshots__/InputMenu-vue.spec.ts.snap",
+    "test/components/__snapshots__/InputMenu.spec.ts.snap",
+    "test/components/__snapshots__/SelectMenu-vue.spec.ts.snap",
+    "test/components/__snapshots__/SelectMenu.spec.ts.snap"
+   ]
+  },
+  {
+   "number": 7513,
+   "title": "fix(CommandPalette/Listbox): keep empty and loading states outside the listbox",
+   "additions": 89,
+   "deletions": 23,
+   "files": [
+    "src/runtime/components/CommandPalette.vue",
+    "src/runtime/components/Listbox.vue",
+    "test/components/CommandPalette.spec.ts",
+    "test/components/Listbox.spec.ts",
+    "test/components/__snapshots__/CommandPalette-vue.spec.ts.snap",
+    "test/components/__snapshots__/CommandPalette.spec.ts.snap",
+    "test/components/__snapshots__/Listbox-vue.spec.ts.snap",
+    "test/components/__snapshots__/Listbox.spec.ts.snap",
+    "test/composables/useLocale.spec.ts"
+   ]
+  },
+  {
+   "number": 7516,
+   "title": "fix(eslint): preserve important centering utilities",
+   "additions": 16,
+   "deletions": 2,
+   "files": [
+    "src/eslint.ts",
+    "test/utils/eslint.spec.ts"
+   ]
+  },
+  {
+   "number": 7535,
+   "title": "fix(Table): prevent hydration mismatch with empty header or footer",
+   "additions": 26,
+   "deletions": 3,
+   "files": [
+    "src/runtime/components/Table.vue",
+    "test/components/Table.spec.ts"
+   ]
+  },
+  {
+   "number": 7529,
+   "title": "fix(deps): declare `vue` as a peer dependency",
+   "additions": 1,
+   "deletions": 0,
+   "files": [
+    "package.json"
+   ]
+  },
+  {
+   "number": 7462,
+   "title": "fix(EditorToolbar): expose pressed state for formatting buttons",
+   "additions": 104,
+   "deletions": 51,
+   "files": [
+    "src/runtime/components/EditorToolbar.vue",
+    "test/components/EditorToolbar.spec.ts",
+    "test/components/__snapshots__/EditorToolbar-vue.spec.ts.snap",
+    "test/components/__snapshots__/EditorToolbar.spec.ts.snap"
+   ]
+  },
+  {
+   "number": 7429,
+   "title": "fix(module): resolve `@nuxtjs/i18n` locales with a script subtag",
+   "additions": 10,
+   "deletions": 1,
+   "files": [
+    "src/utils/locales.ts",
+    "test/utils/locales.spec.ts"
+   ]
+  },
+  {
+   "number": 7456,
+   "title": "fix(eslint): flag classes of custom palettes",
+   "additions": 129,
+   "deletions": 15,
+   "files": [
+    "docs/content/docs/1.getting-started/6.integrations/8.eslint/1.nuxt.md",
+    "docs/content/docs/1.getting-started/6.integrations/8.eslint/2.vue.md",
+    "src/eslint.ts",
+    "test/utils/eslint.spec.ts"
+   ]
+  },
+  {
+   "number": 7455,
+   "title": "fix(eslint): load config on Windows and read hyphenated palette names",
+   "additions": 97,
+   "deletions": 4,
+   "files": [
+    "src/module.ts",
+    "src/utils/eslint.ts",
+    "test/nuxt/module-eslint.spec.ts",
+    "test/utils/app-config-colors.spec.ts",
+    "vitest.config.ts"
+   ]
+  },
+  {
+   "number": 7445,
+   "title": "docs(team): stop page from overflowing at tablet width",
+   "additions": 1,
+   "deletions": 1,
+   "files": [
+    "docs/app/pages/team.vue"
+   ]
+  },
+  {
+   "number": 7437,
+   "title": "feat(Select/SelectMenu/InputMenu): add `item` to trigger slots",
+   "additions": 358,
+   "deletions": 70,
+   "files": [
+    "docs/app/components/content/examples/select/SelectFetchExample.vue",
+    "docs/app/components/content/examples/select/SelectItemsChipExample.vue",
+    "docs/content/docs/2.components/input-menu.md",
+    "docs/content/docs/2.components/select-menu.md",
+    "docs/content/docs/2.components/select.md",
+    "playgrounds/nuxt/app/pages/components/input-menu.vue",
+    "playgrounds/nuxt/app/pages/components/select-menu.vue",
+    "playgrounds/nuxt/app/pages/components/select.vue",
+    "src/runtime/components/InputMenu.vue",
+    "src/runtime/components/Select.vue",
+    "src/runtime/components/SelectMenu.vue",
+    "src/runtime/types/utils.ts",
+    "src/runtime/utils/index.ts",
+    "test/components/InputMenu.spec.ts",
+    "test/components/Select.spec.ts",
+    "test/components/SelectMenu.spec.ts",
+    "test/utils/index.spec.ts"
+   ]
+  },
+  {
+   "number": 7424,
+   "title": "feat(locale): add Serbian (Cyrillic and Latin)",
+   "additions": 492,
+   "deletions": 20,
+   "files": [
+    "cli/utils.mjs",
+    "docs/app/components/content/SupportedLanguages.vue",
+    "src/runtime/components/locale/LocaleSelect.vue",
+    "src/runtime/locale/index.ts",
+    "src/runtime/locale/sr.ts",
+    "src/runtime/locale/sr_latn.ts",
+    "test/locale.spec.ts"
+   ]
+  },
+  {
+   "number": 7418,
+   "title": "perf(PageCard): share one pointer tracker between `spotlight` cards",
+   "additions": 321,
+   "deletions": 43,
+   "files": [
+    "src/runtime/components/PageCard.vue",
+    "src/runtime/composables/useSpotlight.ts",
+    "test/components/PageCard.spec.ts",
+    "test/composables/useSpotlight.spec.ts"
+   ]
+  },
+  {
+   "number": 7412,
+   "title": "fix(Table): accept readonly arrays in `data` prop",
+   "additions": 11,
+   "deletions": 3,
+   "files": [
+    "src/runtime/components/Table.vue",
+    "test/components/Table.spec.ts"
+   ]
+  },
+  {
+   "number": 7416,
+   "title": "fix(locale): improve Uzbek translation accuracy and consistency",
+   "additions": 21,
+   "deletions": 21,
+   "files": [
+    "src/runtime/locale/uz.ts"
+   ]
+  },
+  {
+   "number": 7409,
+   "title": "fix(ContentToc): hold the highlight indicator still on its far edge",
+   "additions": 6,
+   "deletions": 6,
+   "files": [
+    "src/theme/content/content-toc.ts",
+    "test/components/content/__snapshots__/ContentToc.spec.ts.snap"
+   ]
+  },
+  {
+   "number": 7390,
+   "title": "docs(showcase): add citrusmail and faivelo",
+   "additions": 6,
+   "deletions": 0,
+   "files": [
+    "docs/content/showcase.yml",
+    "docs/public/assets/showcase/citrusmail.png",
+    "docs/public/assets/showcase/faivelo.png"
+   ]
+  },
+  {
+   "number": 7384,
+   "title": "perf(Link): forward props without `reactiveOmit`",
+   "additions": 28,
+   "deletions": 9,
+   "files": [
+    "src/runtime/components/Link.vue",
+    "src/runtime/vue/overrides/inertia/Link.vue",
+    "src/runtime/vue/overrides/vue-router/Link.vue",
+    "test/components/Link.spec.ts"
+   ]
+  },
+  {
+   "number": 6691,
+   "title": "feat(Drawer)!: replace `vaul-vue` with `reka-ui` primitives",
+   "additions": 1262,
+   "deletions": 907,
+   "files": [
+    "docs/app/assets/css/main.css",
+    "docs/app/components/content/ComponentCode.vue",
+    "docs/app/components/content/examples/drawer/DrawerDismissibleExample.vue",
+    "docs/app/components/content/examples/drawer/DrawerExample.vue",
+    "docs/app/components/content/examples/drawer/DrawerFooterSlotExample.vue",
+    "docs/app/components/content/examples/drawer/DrawerNestedExample.vue",
+    "docs/app/components/content/examples/drawer/DrawerOpenExample.vue",
+    "docs/app/components/content/examples/drawer/DrawerResponsiveExample.vue",
+    "docs/app/components/content/examples/drawer/DrawerSnapPointsExample.vue",
+    "docs/app/components/content/examples/modal/ModalExample.vue",
+    "docs/app/components/content/examples/modal/ModalOpenExample.vue",
+    "docs/app/components/content/examples/modal/ModalProgrammaticComponentExample.vue",
+    "docs/app/components/content/examples/modal/ModalProgrammaticExample.vue",
+    "docs/app/components/content/examples/slideover/SlideoverExample.vue",
+    "docs/app/components/content/examples/slideover/SlideoverOpenExample.vue",
+    "docs/app/components/content/examples/slideover/SlideoverProgrammaticComponentExample.vue",
+    "docs/app/components/content/examples/slideover/SlideoverProgrammaticExample.vue",
+    "docs/content/docs/1.getting-started/3.migration.md",
+    "docs/content/docs/2.components/drawer.md",
+    "docs/content/docs/2.components/modal.md",
+    "docs/content/docs/2.components/slideover.md",
+    "docs/nuxt.config.ts",
+    "package.json",
+    "playgrounds/nuxt/app/pages/components/command-palette.vue",
+    "playgrounds/nuxt/app/pages/components/drawer.vue",
+    "playgrounds/nuxt/app/pages/components/slideover.vue",
+    "playgrounds/nuxt/nuxt.config.ts",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    "renovate.json",
+    "src/runtime/components/Drawer.vue",
+    "src/runtime/css/keyframes.css",
+    "src/runtime/theme/drawer.ts",
+    "test/components/Drawer.spec.ts",
+    "test/components/__snapshots__/DashboardSidebar-vue.spec.ts.snap",
+    "test/components/__snapshots__/DashboardSidebar.spec.ts.snap",
+    "test/components/__snapshots__/Drawer-vue.spec.ts.snap",
+    "test/components/__snapshots__/Drawer.spec.ts.snap",
+    "test/components/__snapshots__/Header-vue.spec.ts.snap",
+    "test/components/__snapshots__/Header.spec.ts.snap"
+   ]
+  },
+  {
+   "number": 7342,
+   "title": "fix(Stepper): announce current step from 1",
+   "additions": 91,
+   "deletions": 56,
+   "files": [
+    "src/runtime/components/Stepper.vue",
+    "test/components/Stepper.spec.ts",
+    "test/components/__snapshots__/Stepper-vue.spec.ts.snap",
+    "test/components/__snapshots__/Stepper.spec.ts.snap"
+   ]
+  },
+  {
+   "number": 7360,
+   "title": "fix(Table): hide the empty state while loading",
+   "additions": 148,
+   "deletions": 1,
+   "files": [
+    "docs/content/docs/2.components/table.md",
+    "src/runtime/components/Table.vue",
+    "test/components/Table.spec.ts",
+    "test/components/__snapshots__/Table-vue.spec.ts.snap",
+    "test/components/__snapshots__/Table.spec.ts.snap"
+   ]
+  },
+  {
+   "number": 7356,
+   "title": "fix(ProseTh): add `scope=\"col\"` to header cells",
+   "additions": 26,
+   "deletions": 1,
+   "files": [
+    "src/runtime/components/prose/Th.vue",
+    "test/components/prose/Th.spec.ts"
+   ]
+  },
+  {
+   "number": 7355,
+   "title": "fix(ContentSearchButton): use valid HTML structure for trailing slot",
+   "additions": 7,
+   "deletions": 27,
+   "files": [
+    "src/runtime/components/content/ContentSearchButton.vue",
+    "test/components/content/__snapshots__/ContentSearchButton.spec.ts.snap"
+   ]
+  },
+  {
+   "number": 7321,
+   "title": "docs(showcase): add virtualrh.fr",
+   "additions": 4,
+   "deletions": 0,
+   "files": [
+    "docs/content/showcase.yml",
+    "docs/public/assets/showcase/virtual-rh.png"
+   ]
+  }
+ ]
+}

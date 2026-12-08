@@ -1,0 +1,51 @@
+{
+  "name": "pr-preflight",
+  "version": "0.1.0",
+  "description": "Check your PR against the repo's contribution rules, merged-PR conventions and issue state before you open it. MCP server and CLI.",
+  "type": "module",
+  "bin": {
+    "pr-preflight": "dist/cli.js"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc",
+    "prepare": "tsc",
+    "test": "vitest run",
+    "record": "node --experimental-strip-types scripts/record-fixtures.ts",
+    "prepublishOnly": "npm run build && npm test"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "pull-request",
+    "github",
+    "open-source",
+    "contributing",
+    "ai-agent",
+    "lint"
+  ],
+  "license": "MIT",
+  "author": "Yoonsoo Kim <bbabi0901@gmail.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bbabi0901/pr-preflight.git"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

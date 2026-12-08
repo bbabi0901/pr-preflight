@@ -1,0 +1,37 @@
+{
+ "branch": "fix/terminal-menu-continue-in-chat",
+ "base": "main",
+ "title": "fix(terminal): offer Continue in chat in the terminal menu for adopting-only agents",
+ "body": "## ELI5\n\nRight-clicking inside an Antigravity (`agy`) terminal didn't offer **Continue in chat**, even though the tab menu and the pane header button already do. Now the terminal menu offers it too.\n\n## What Changed\n\n- Before: the terminal body context menu showed **Continue in chat** only when the pane can toggle between TUI and native chat in place (`canToggleNativeChat`). `agy` can't toggle in place, so the item was missing.\n- After: when the in-place toggle isn't available but the pane's conversation can be resumed in a new chat, the menu shows **Continue in chat** and runs the same `runCliChatResume` action the pane header button uses.\n- The gate is the same `resolvePaneResumeInNewChatOffer` check the header and tab menu use, limited to `'available'` (a host that needs an update shows nothing, like the tab menu). The `\u2318\u21e7J` hint is not shown on this item, since that shortcut only toggles in place.\n\n## Why\n\nThe tab menu (`CliChatResumeMenuItems`) and the pane header (`TerminalPaneResumeInChatButton`) already fall back to resume-in-new-chat for adopting-only agents; the terminal body menu was the one entry point that didn't. Reusing the existing action keeps all three consistent and adds no new behavior. If the in-place toggle for Antigravity (#40201) lands, `canToggleNativeChat` becomes true for `agy` and the menu uses the toggle instead; this fallback still covers the other adopting-only agents.\n\n## Linked Issue\n\nFixes #53656\n\n## Visual Proof\n\nScreenshot of the `agy` terminal context menu to be attached.\n\n## Testing\n\n- `pnpm typecheck:web` and `pnpm check:changed --base=upstream/main` (31 checks) pass.\n- Verified with a throwaway render test of `TerminalContextMenu` (not committed, per AGENTS.md): with the toggle unavailable and resume available, **Continue in chat** appears and calls the resume handler; with neither, it's hidden; with both, only the in-place toggle item shows.\n- macOS only.\n\n- [ ] I manually tested these changes locally\n- [x] Automated tests added/updated, or explained why not below\n- [ ] Every added test fails without this change and avoids the [test anti-patterns](https://github.com/stablyai/orca/blob/main/docs/agents-md-refs/test-antipatterns.md)\n\nNo committed test: this is menu wiring, which AGENTS.md asks not to cover with UI/wiring tests.\n\n## Performance\n\nNone, because the extra check runs inside the existing store selector only while the context menu is open.\n\n## Risk\n\nLow. Only adds a menu item for panes whose in-place toggle is unavailable; the action is the existing resume-in-new-chat path. Plain revert.\n\n**Level:** Low\n\n## AI Disclosure\n\nPrepared with an AI coding agent (Claude Code, Claude Opus 5.5) and reviewed before submission.\n\n## Review\n\n## Agent skill upstream boundary\n\n- [x] Not applicable, or this change copies or mechanically translates no upstream skill-installer source, tests, fixtures, registry entries, path tables, comments, or documentation.\n\n## Notes\n\nEnsure no issues in: Security, Cross-platform support (Linux, Windows, Mac), Remote SSH, Mobile, general backwards compatibility, performance\n\n## Checklist\n\n- [x] This PR is small and focused\n- [x] I explained what changed and why (ELI5, the user-facing before/after, the mechanism, and why over the alternatives)\n- [x] I stated the risk: what could break, for whom, and how to back it out\n- [ ] Before/after screenshots or videos attached for UI changes, or `N/A` with reason\n- [x] Self-reviewed for correctness, security, and performance\n- [x] Cross-platform, SSH/remote, and path/shortcut impact considered (or N/A)\n- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm build` pass (or CI will cover; local preferred)\n",
+ "author": "agent",
+ "login": "bbabi0901",
+ "commits": [
+  {
+   "sha": "01de7d5e94cecc2faf84cd1ac94fba6742ebf745",
+   "subject": "fix(terminal): offer Continue in chat in the terminal menu for adopti\u2026",
+   "body": "\u2026ng-only agents\n\nThe terminal body context menu only showed Continue in chat for agents that\ncan toggle in place, so agy (and other adopting-only agents) had no entry there\neven though the tab menu and pane header already offer resume-in-chat.\nFall back to the same resume-in-new-chat action when the toggle is unavailable.\n\nFixes #53656"
+  }
+ ],
+ "files": [
+  {
+   "path": "src/renderer/src/components/terminal-pane/chat/use-terminal-pane-chat-projection.ts",
+   "additions": 61,
+   "deletions": 26
+  },
+  {
+   "path": "src/renderer/src/components/terminal-pane/context-menu/TerminalContextMenu.tsx",
+   "additions": 10,
+   "deletions": 0
+  },
+  {
+   "path": "src/renderer/src/components/terminal-pane/controller/TerminalPaneSurface.tsx",
+   "additions": 4,
+   "deletions": 0
+  },
+  {
+   "path": "src/renderer/src/components/terminal-pane/controller/use-terminal-pane-projection.ts",
+   "additions": 6,
+   "deletions": 2
+  }
+ ]
+}

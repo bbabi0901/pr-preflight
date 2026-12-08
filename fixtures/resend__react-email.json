@@ -1,0 +1,441 @@
+{
+ "repo": "resend/react-email",
+ "defaultBranch": "canary",
+ "docs": [
+  {
+   "path": "AGENTS.md",
+   "text": "# AGENTS.md\n\nInstructions for AI coding agents working in this repository.\n\n## Rules for everyone\n\nAI tools are welcome for exploring the codebase, drafting changes, and writing tests. The person you're working for is responsible for the result.\n\n- **Add tests** for bug fixes and new behavior, and run them before handing the change back.\n- **Add a short changeset** (`pnpm changeset`) when a published package changes.\n- **Do not add comments explaining the code**.\n\n## Rules for external contributors\n\nThese apply to external contributors working from a fork.\n\n- **The person must understand and review everything** before it is submitted, including pull requests, issues, and discussions.\n- **The person must understand and review the pull request description** and make sure it accurately describes the change.\n- **Keep the change scoped** to the problem being solved. No drive-by refactors, formatting changes, or unrelated fixes.\n- **Make sure there is an issue or discussion first.** Bug fixes need an open issue, and features need an agreed-upon RFC in [Discussions](https://github.com/resend/react-email/discussions/categories/ideas). If neither exists, tell the person to open one before writing code.\n\n## Before handing the change back\n\nRun these from the repository root and fix what fails:\n\n```sh\npnpm lint\npnpm typecheck\npnpm test\n```\n\n## Pull request title\n\nTitles follow `<type>(<scope>): <message>`, where type is `feat`, `fix`, `chore`, or `refactor`, the scope is optional, and the message starts lowercase. For example: `fix(tailwind): flatten nested @media rules`. CI checks this.\n"
+  },
+  {
+   "path": "CONTRIBUTING.md",
+   "text": "Thank you for considering contributing to React Email.\n\nWe've created this guide to help you better understand how to contribute to the project, even if you've never contributed to an open source project before.\n\n## How to report bugs\n\nTo report a bug, please first read our guide on [opening issues](https://react.email/docs/contributing/opening-issues).\n\n## How to contribute code\n\nTo open a pull request, please first read our guide on [opening pull requests](https://react.email/docs/contributing/opening-pull-requests), which outlines our process for RFCs and pull requests.\n\n### Codebase overview\nIf you need help getting familiar with our codebase, we recommend reading our [Codebase overview guide](https://react.email/docs/contributing/codebase-overview).\n\n### Development workflow guide\nWe have also created a Development workflow guide to help you get familiar with the development workflow for React Email. It includes instructions for:\n1. [Setting up your development environment](https://react.email/docs/contributing/development-workflow/1-setup)\n2. [Running tests](https://react.email/docs/contributing/development-workflow/2-running-tests)\n3. [Linting](https://react.email/docs/contributing/development-workflow/3-linting)\n4. [Building](https://react.email/docs/contributing/development-workflow/4-building)\n5. [Writing documentation](https://react.email/docs/contributing/development-workflow/5-writing-docs)\n\n\n## AI-assisted contributions\n\nYou're welcome to use AI tools to explore the codebase, draft changes, and write tests. You are still responsible for everything you submit.\n\n- Don't mass-submit low-quality pull requests. We treat that as spam and may close them and block the account.\n\nCoding agents should read rules from [AGENTS.md](https://github.com/resend/react-email/blob/canary/AGENTS.md).\n"
+  }
+ ],
+ "prTemplates": [
+  {
+   "path": ".github/pull_request_template.md",
+   "text": "<!-- Thanks for opening a PR! Your contribution is much appreciated.\n\nThe PR title should follow `<type>(<scope>): <message>`, where type is feat, fix, chore, or refactor.\n\nExamples:\n- New feature: `feat(button): add new thing`\n- Fix: `fix(react-email): dev command`\n- Misc/Chore: `chore(root): update readme.md`\n\nSee our AI policy: https://github.com/resend/react-email/blob/canary/CONTRIBUTING.md#ai-assisted-contributions\n-->\n\n## Related issue or discussion\n\n<!-- Bug fixes need an issue and features need an agreed-upon RFC. Link it here. -->\n\n## What this changes\n\n## Checklist\n\n- [ ] I understand the code in this PR and the problem it solves.\n- [ ] I read this description, and it accurately describes the change.\n- [ ] I added a changeset, or this change doesn't affect a published package.\n"
+  }
+ ],
+ "workflows": [
+  {
+   "path": ".github/workflows/bump.yml",
+   "text": "name: Bump\non:\n  push:\n    branches:\n      - canary\nconcurrency: ${{ github.workflow }}-${{ github.ref }}\njobs:\n  bump:\n    timeout-minutes: 30\n    runs-on: depot-ubuntu-22.04-2\n    permissions: \n      contents: write\n      pull-requests: write\n    container:\n      image: node:24@sha256:9d266751ca3d7fdbe651c878ffd5ad0a42fed49a18c283509267c97f025b7496\n    steps:\n      - name: Generate GitHub App token\n        id: app-token\n        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349\n        with:\n          app-id: ${{ secrets.BOT_APP_ID }}\n          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}\n          permission-contents: write\n          permission-pull-requests: write\n      - name: Checkout Repo\n        uses: actions/checkout@0c366fd6a839edf440554fa01a7085ccba70ac98\n        with:\n          fetch-depth: 1\n          token: ${{ steps.app-token.outputs.token }}\n      - run: git config --global --add safe.directory $GITHUB_WORKSPACE\n      - name: pnpm setup\n        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115\n      - name: Install packages\n        run: pnpm install --frozen-lockfile --prefer-offline\n      - name: Configure version bump git user\n        run: |\n          git config user.name \"resend-version-bump[bot]\"\n          git config user.email \"277115511+resend-version-bump[bot]@users.noreply.github.com\"\n      - name: Create \"version packages\" pull request\n        uses: changesets/action@6a0a831ff30acef54f2c6aa1cbbc1096b066edaf\n        with:\n          version: pnpm run version\n          title: \"chore(root): version packages\"\n          commitMode: git-cli\n          setupGitUser: false\n        env:\n          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}\n"
+  },
+  {
+   "path": ".github/workflows/e2e.yml",
+   "text": "name: E2E Tests\non:\n  push:\n    branches:\n      - main\n      - canary\n  pull_request:\npermissions:\n  contents: read\n  pull-requests: read\nconcurrency:\n  group: ${{ github.workflow }}-${{ github.ref }}\n  cancel-in-progress: true\njobs:\n  e2e:\n    # Org secrets in step env: push + same-repo PRs only; fork PRs evaluate to empty (explicit for review).\n    timeout-minutes: 45\n    runs-on: depot-ubuntu-22.04-8\n    container:\n      image: mcr.microsoft.com/playwright:v1.59.1-noble@sha256:b0ab6f3cb99aa7803adbc14d9027ec1785fc6e433b97e134e0f8fe61683b6b53\n    steps:\n      - name: Checkout Repo\n        uses: actions/checkout@0c366fd6a839edf440554fa01a7085ccba70ac98\n        with:\n          fetch-depth: 1\n      - run: git config --global --add safe.directory $GITHUB_WORKSPACE\n      - name: Setup Node.js\n        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e\n        with:\n          node-version: 24\n      - name: pnpm setup\n        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115\n      - name: Install packages\n        run: pnpm install --frozen-lockfile --prefer-offline\n      - name: Install Playwright browsers\n        run: pnpm exec playwright install chromium --with-deps\n      - name: Run Build\n        run: pnpm build\n        env:\n          REDIS_URL: redis://localhost:6379\n          SPAM_ASSASSIN_HOST: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.SPAM_ASSASSIN_HOST || '' }}\n          SPAM_ASSASSIN_PORT: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.SPAM_ASSASSIN_PORT || '' }}\n          TURBO_TOKEN: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.TURBO_TOKEN || '' }}\n          TURBO_TEAM: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.TURBO_TEAM || '' }}\n      - name: Run Tailwind integration tests\n        run: pnpm turbo test:e2e\n        env:\n          REDIS_URL: redis://localhost:6379\n          SPAM_ASSASSIN_HOST: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.SPAM_ASSASSIN_HOST || '' }}\n          SPAM_ASSASSIN_PORT: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.SPAM_ASSASSIN_PORT || '' }}\n          TURBO_TOKEN: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.TURBO_TOKEN || '' }}\n          TURBO_TEAM: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.TURBO_TEAM || '' }}\n"
+  },
+  {
+   "path": ".github/workflows/lint.yml",
+   "text": "name: Lint\non:\n  push:\n    branches:\n      - main\n      - canary\n  pull_request:\npermissions:\n  contents: read\n  pull-requests: read\nconcurrency:\n  group: ${{ github.workflow }}-${{ github.ref }}\n  cancel-in-progress: true\njobs:\n  lint:\n    timeout-minutes: 20\n    runs-on: depot-ubuntu-22.04-2\n    container:\n      image: node:24-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54\n    steps:\n      - name: Checkout Repo\n        uses: actions/checkout@0c366fd6a839edf440554fa01a7085ccba70ac98\n        with:\n          fetch-depth: 1\n      - name: pnpm setup\n        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115\n      - name: Install packages\n        run: pnpm install --frozen-lockfile --prefer-offline\n      - name: Run Lint\n        run: pnpm lint\n        env:\n          SKIP_ENV_VALIDATION: true\n"
+  },
+  {
+   "path": ".github/workflows/pin-dependencies-check.yml",
+   "text": "name: Pin Dependencies Check\non:\n  push:\n    branches:\n      - main\n      - canary\n  pull_request:\npermissions:\n  contents: read\n  pull-requests: read\nconcurrency:\n  group: ${{ github.workflow }}-${{ github.ref }}\n  cancel-in-progress: true\njobs:\n  pin-dependencies-check:\n    timeout-minutes: 15\n    runs-on: depot-ubuntu-22.04-2\n    container:\n      image: node:24-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54\n    steps:\n      - name: Checkout Repo\n        uses: actions/checkout@0c366fd6a839edf440554fa01a7085ccba70ac98\n        with:\n          fetch-depth: 1\n      - name: pnpm setup\n        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115\n      - name: Install root dependencies only\n        run: pnpm install --frozen-lockfile --filter . --ignore-scripts\n      - name: Check for pinned dependencies\n        run: pnpm exec tsx ./scripts/check-dependency-versions.ts\n"
+  },
+  {
+   "path": ".github/workflows/preview-release.yml",
+   "text": "name: Preview Release\non: \n  pull_request:\npermissions:\n  contents: read\n  pull-requests: write\nconcurrency: ${{ github.workflow }}-${{ github.ref }}\njobs:\n  preview-release:\n    # Build secrets: same-repo PRs only; fork PRs evaluate to empty (explicit for review).\n    timeout-minutes: 45\n    runs-on: depot-ubuntu-22.04-8\n    permissions: \n      contents: write\n      pull-requests: write\n    container:\n      image: node:24@sha256:9d266751ca3d7fdbe651c878ffd5ad0a42fed49a18c283509267c97f025b7496\n    steps:\n      - name: Checkout Repo\n        uses: actions/checkout@0c366fd6a839edf440554fa01a7085ccba70ac98\n        with:\n          fetch-depth: 2\n      - run: git config --global --add safe.directory $GITHUB_WORKSPACE\n      - name: pnpm setup\n        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115\n      - name: Install packages\n        run: pnpm install --frozen-lockfile --prefer-offline\n      - name: Find changed packages\n        id: changed_packages\n        uses: tj-actions/changed-files@3c4bc6fa0ca4718d438e0a4bd3ea81fbb0e6e2be\n        with:\n          files: packages/**\n          dir_names: true\n          dir_names_max_depth: 2\n      - name: Run Build\n        if: steps.changed_packages.outputs.all_changed_and_modified_files != ''\n        run: pnpm build\n        env:\n          SPAM_ASSASSIN_HOST: ${{ github.event.pull_request.head.repo.full_name == github.repository && secrets.SPAM_ASSASSIN_HOST || '' }}\n          SPAM_ASSASSIN_PORT: ${{ github.event.pull_request.head.repo.full_name == github.repository && secrets.SPAM_ASSASSIN_PORT || '' }}\n          TURBO_TOKEN: ${{ github.event.pull_request.head.repo.full_name == github.repository && secrets.TURBO_TOKEN || '' }}\n          TURBO_TEAM: ${{ github.event.pull_request.head.repo.full_name == github.repository && secrets.TURBO_TEAM || '' }}\n          REDIS_URL: redis://localhost:6379\n      - name: Publish changed packages to pkg.pr.new\n        if: steps.changed_packages.outputs.all_changed_and_modified_files != '' && github.event.pull_request.head.repo.full_name == github.repository\n        env:\n          CHANGED_PACKAGES: ${{ steps.changed_packages.outputs.all_changed_and_modified_files }}\n        run: pnpm pkg-pr-new publish $CHANGED_PACKAGES --pnpm\n"
+  },
+  {
+   "path": ".github/workflows/pull-request-title-check.yml",
+   "text": "name: Pull Request Title Check\non:\n  pull_request:\n    types: [opened, edited, synchronize]\npermissions:\n  pull-requests: read\njobs:\n  pull-request-title-check:\n    timeout-minutes: 15\n    runs-on: depot-ubuntu-22.04-2\n    container:\n      image: node:24-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54\n    steps:\n      - name: Checkout Repo\n        uses: actions/checkout@0c366fd6a839edf440554fa01a7085ccba70ac98\n        with:\n          fetch-depth: 1\n      - name: Check pull request title\n        run: node ./scripts/pull-request-title-check.ts\n"
+  },
+  {
+   "path": ".github/workflows/release.yml",
+   "text": "name: Release\non:\n  push:\n    branches:\n      - main\n      - canary\npermissions:\n  contents: read\nconcurrency: ${{ github.workflow }}-${{ github.ref }}\njobs:\n  build:\n    runs-on: ubuntu-latest\n    timeout-minutes: 45\n    permissions:\n      contents: read\n    container:\n      image: node:24@sha256:9d266751ca3d7fdbe651c878ffd5ad0a42fed49a18c283509267c97f025b7496\n    outputs:\n      has_packages: ${{ steps.pack.outputs.has_packages }}\n    steps:\n      - name: Checkout Repo\n        uses: actions/checkout@0c366fd6a839edf440554fa01a7085ccba70ac98\n        with:\n          fetch-depth: 1\n          persist-credentials: false\n      - run: git config --global --add safe.directory $GITHUB_WORKSPACE\n      - name: pnpm setup\n        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115\n      - name: Install packages\n        run: pnpm install --frozen-lockfile --prefer-offline\n      - name: Build and pack\n        id: pack\n        run: pnpm release:pack release-artifacts\n      - name: Upload tarballs\n        if: steps.pack.outputs.has_packages == 'true'\n        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a\n        with:\n          name: release-tarballs\n          path: release-artifacts\n          if-no-files-found: error\n          retention-days: 1\n\n  publish:\n    needs: build\n    if: needs.build.outputs.has_packages == 'true'\n    # npm trusted publishing (OIDC) is only supported on GitHub-hosted `ubuntu-latest` runners.\n    runs-on: ubuntu-latest\n    timeout-minutes: 15\n    permissions:\n      contents: read\n      id-token: write\n    container:\n      image: node:24@sha256:9d266751ca3d7fdbe651c878ffd5ad0a42fed49a18c283509267c97f025b7496\n    steps:\n      - name: Checkout publish script\n        uses: actions/checkout@0c366fd6a839edf440554fa01a7085ccba70ac98\n        with:\n          fetch-depth: 1\n          persist-credentials: false\n          sparse-checkout: |\n            scripts/publish-tarballs.mjs\n            packages/*/package.json\n          sparse-checkout-cone-mode: false\n      - name: Download tarballs\n        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c\n        with:\n          name: release-tarballs\n          path: release-artifacts\n      - name: Publish to npm\n        run: node scripts/publish-tarballs.mjs release-artifacts\n      - name: Upload publish results\n        if: ${{ !cancelled() }}\n        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a\n        with:\n          name: release-results\n          path: release-artifacts/results.json\n          if-no-files-found: error\n          retention-days: 1\n\n  github-release:\n    needs: [build, publish]\n    if: ${{ !cancelled() && needs.build.outputs.has_packages == 'true' }}\n    runs-on: ubuntu-latest\n    timeout-minutes: 15\n    permissions:\n      contents: write\n    container:\n      image: node:24@sha256:9d266751ca3d7fdbe651c878ffd5ad0a42fed49a18c283509267c97f025b7496\n    steps:\n      - name: Checkout Repo\n        uses: actions/checkout@0c366fd6a839edf440554fa01a7085ccba70ac98\n        with:\n          fetch-depth: 1\n          persist-credentials: false\n      - run: git config --global --add safe.directory $GITHUB_WORKSPACE\n      - name: pnpm setup\n        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115\n      - name: Install packages\n        run: pnpm install --frozen-lockfile --prefer-offline\n      - name: Download publish results\n        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c\n        with:\n          name: release-results\n          path: release-results\n      - name: Create tags and GitHub releases\n        run: pnpm release:github --github-releases release-results/results.json\n        env:\n          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n"
+  },
+  {
+   "path": ".github/workflows/sync-prs-to-linear.yml",
+   "text": "name: Sync Open PRs to Linear\n\non:\n  schedule:\n    - cron: '0 10 * * *'\n  workflow_dispatch:\n\npermissions:\n  contents: none\n\njobs:\n  sync:\n    runs-on: ubuntu-latest\n    timeout-minutes: 15\n    permissions:\n      pull-requests: write\n      issues: write\n\n    steps:\n      - uses: resend/public-shared-workflows/.github/actions/sync_prs_to_linear@a54e4298f03be11600192b1004b021501545f4c5\n        with:\n          linear-api-key: ${{ secrets.LINEAR_API_KEY }}\n          linear-team-id: ${{ secrets.LINEAR_TEAM_ID }}\n          github-token: ${{ github.token }}"
+  },
+  {
+   "path": ".github/workflows/sync-skills.yml",
+   "text": "name: Sync Skills\n\non:\n  push:\n    branches: [main]\n    paths: ['skills/**']\n  workflow_dispatch:\n\npermissions:\n  contents: read\n\njobs:\n  sync:\n    timeout-minutes: 10\n    runs-on: depot-ubuntu-22.04-2\n    steps:\n      - name: Trigger sync on resend-skills\n        env:\n          GH_TOKEN: ${{ secrets.SYNC_SKILLS_TO_RESEND_SKILLS }}\n        run: |\n          gh workflow run sync-from-repo.yml \\\n            --repo resend/resend-skills \\\n            --field repo=react-email \\\n            --field skill-path=skills/react-email \\\n            --field skill-name=react-email \\\n            --field sha=${{ github.sha }} \\\n            --field reviewer=${{ github.actor }}\n"
+  },
+  {
+   "path": ".github/workflows/tests.yml",
+   "text": "name: Tests\non:\n  push:\n    branches:\n      - main\n      - canary\n  pull_request:\npermissions:\n  contents: read\n  pull-requests: read\nconcurrency:\n  group: ${{ github.workflow }}-${{ github.ref }}\n  cancel-in-progress: true\njobs:\n  tests:\n    # Org secrets in step env: push + same-repo PRs only; fork PRs evaluate to empty (explicit for review).\n    timeout-minutes: 45\n    runs-on: depot-ubuntu-22.04-8\n    container:\n      image: mcr.microsoft.com/playwright:v1.59.1-noble@sha256:b0ab6f3cb99aa7803adbc14d9027ec1785fc6e433b97e134e0f8fe61683b6b53\n    steps:\n      - name: Checkout Repo\n        uses: actions/checkout@0c366fd6a839edf440554fa01a7085ccba70ac98\n        with:\n          fetch-depth: 1\n      - run: git config --global --add safe.directory $GITHUB_WORKSPACE\n      - name: Setup Node.js\n        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e\n        with:\n          node-version: 24\n      - name: pnpm setup\n        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115\n      - name: Install packages\n        run: pnpm install --frozen-lockfile --prefer-offline\n      - name: Run Build\n        run: pnpm build\n        env:\n          REDIS_URL: redis://localhost:6379\n          SPAM_ASSASSIN_HOST: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.SPAM_ASSASSIN_HOST || '' }}\n          SPAM_ASSASSIN_PORT: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.SPAM_ASSASSIN_PORT || '' }}\n          TURBO_TOKEN: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.TURBO_TOKEN || '' }}\n          TURBO_TEAM: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.TURBO_TEAM || '' }}\n      - name: Run Tests\n        run: pnpm test\n        env:\n          PLAYWRIGHT_BROWSERS_PATH: /ms-playwright\n          REDIS_URL: redis://localhost:6379\n          SPAM_ASSASSIN_HOST: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.SPAM_ASSASSIN_HOST || '' }}\n          SPAM_ASSASSIN_PORT: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.SPAM_ASSASSIN_PORT || '' }}\n          TURBO_TOKEN: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.TURBO_TOKEN || '' }}\n          TURBO_TEAM: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.TURBO_TEAM || '' }}\n      # The release script lives outside the workspaces, so `turbo run test`\n      # doesn't cover it. Run its unit tests explicitly.\n      - name: Run release script tests\n        run: pnpm vitest run scripts/release.spec.mts scripts/publish-tarballs.spec.mts\n"
+  },
+  {
+   "path": ".github/workflows/typecheck.yml",
+   "text": "name: Typecheck\non:\n  push:\n    branches:\n      - main\n      - canary\n  pull_request:\npermissions:\n  contents: read\n  pull-requests: read\nconcurrency:\n  group: ${{ github.workflow }}-${{ github.ref }}\n  cancel-in-progress: true\njobs:\n  typecheck:\n    timeout-minutes: 20\n    runs-on: depot-ubuntu-22.04-2\n    container:\n      image: node:24-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54\n    steps:\n      - name: Checkout Repo\n        uses: actions/checkout@0c366fd6a839edf440554fa01a7085ccba70ac98\n        with:\n          fetch-depth: 1\n      - name: pnpm setup\n        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115\n      - name: Install packages\n        run: pnpm install --frozen-lockfile --prefer-offline\n      - name: Run Typecheck\n        run: pnpm typecheck\n        env:\n          TURBO_TOKEN: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.TURBO_TOKEN || '' }}\n          TURBO_TEAM: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.TURBO_TEAM || '' }}\n"
+  }
+ ],
+ "packageJson": "{\n  \"name\": \"react-email-monorepo\",\n  \"version\": \"0.0.0\",\n  \"private\": true,\n  \"scripts\": {\n    \"build\": \"turbo run build\",\n    \"canary:enter\": \"changeset pre enter canary\",\n    \"canary:exit\": \"changeset pre exit\",\n    \"lint\": \"biome check\",\n    \"lint:fix\": \"biome check --write .\",\n    \"release:build\": \"turbo run build --filter=./packages/*\",\n    \"release:dry-run\": \"node --import tsx/esm ./scripts/release.mts --dry-run\",\n    \"release:github\": \"node --import tsx/esm ./scripts/release.mts\",\n    \"release:pack\": \"node --import tsx/esm ./scripts/release.mts --pack\",\n    \"test\": \"turbo run test\",\n    \"test:watch\": \"turbo run test:watch\",\n    \"typecheck\": \"turbo run typecheck\",\n    \"version\": \"changeset version && pnpm install --no-frozen-lockfile && pnpm lint:fix\"\n  },\n  \"devDependencies\": {\n    \"@actions/core\": \"3.0.0\",\n    \"@actions/exec\": \"3.0.0\",\n    \"@actions/github\": \"9.1.0\",\n    \"@actions/http-client\": \"4.0.0\",\n    \"@biomejs/biome\": \"2.4.12\",\n    \"@changesets/cli\": \"2.31.0\",\n    \"@changesets/pre\": \"2.0.2\",\n    \"@manypkg/get-packages\": \"3.1.0\",\n    \"@octokit/core\": \"7.0.6\",\n    \"@tsdown/css\": \"catalog:\",\n    \"@types/node\": \"catalog:\",\n    \"@types/react\": \"catalog:\",\n    \"@types/react-dom\": \"catalog:\",\n    \"happy-dom\": \"21.0.4\",\n    \"mdast-util-to-string\": \"4.0.0\",\n    \"nypm\": \"catalog:\",\n    \"pkg-pr-new\": \"0.0.91\",\n    \"playwright\": \"1.59.1\",\n    \"remark\": \"15.0.1\",\n    \"rollup\": \"4.60.1\",\n    \"tsconfig\": \"workspace:*\",\n    \"tsdown\": \"catalog:\",\n    \"tsx\": \"catalog:\",\n    \"turbo\": \"2.9.14\",\n    \"typescript\": \"catalog:\",\n    \"vite\": \"catalog:\",\n    \"vitest\": \"4.1.12\"\n  },\n  \"packageManager\": \"pnpm@12.18.0\"\n}\n",
+ "has": {
+  "changesets": true,
+  "commitlint": false,
+  "dcoConfig": false,
+  "clabot": false
+ },
+ "sample": [
+  {
+   "number": 3928,
+   "title": "feat(integrations): add Sendora docs and example",
+   "additions": 171,
+   "deletions": 1,
+   "files": [
+    "apps/docs/docs.json",
+    "apps/docs/integrations/sendora.mdx",
+    "apps/docs/snippets/integrations.mdx",
+    "examples/sendora/package.json",
+    "examples/sendora/src/email.tsx",
+    "examples/sendora/src/index.tsx",
+    "examples/sendora/tsconfig.json"
+   ]
+  },
+  {
+   "number": 3922,
+   "title": "chore(editor): remove hast-util-from-html dependency",
+   "additions": 141,
+   "deletions": 173,
+   "files": [
+    ".changeset/editor-drop-hast-util-from-html.md",
+    "packages/editor/package.json",
+    "packages/editor/src/extensions/prism-plugin-highlighting.spec.ts",
+    "packages/editor/src/extensions/prism-plugin.ts",
+    "pnpm-lock.yaml"
+   ]
+  },
+  {
+   "number": 3932,
+   "title": "fix(heading): keep units and auto in margin shortcut props",
+   "additions": 96,
+   "deletions": 3,
+   "files": [
+    ".changeset/heading-margin-units.md",
+    "packages/react-email/src/components/heading/heading.spec.tsx",
+    "packages/react-email/src/components/heading/utils/spaces.ts",
+    "packages/react-email/src/components/heading/utils/utils.spec.ts"
+   ]
+  },
+  {
+   "number": 3930,
+   "title": "fix(button): keep calc and var padding instead of writing 0",
+   "additions": 188,
+   "deletions": 67,
+   "files": [
+    ".changeset/button-calc-var-padding.md",
+    "packages/react-email/src/components/button/button.spec.tsx",
+    "packages/react-email/src/components/button/button.tsx",
+    "packages/react-email/src/components/button/utils/parse-padding.ts",
+    "packages/react-email/src/components/button/utils/utils.spec.ts"
+   ]
+  },
+  {
+   "number": 3879,
+   "title": "fix(editor): even out nested list item spacing",
+   "additions": 38,
+   "deletions": 4,
+   "files": [
+    ".changeset/even-nested-list-spacing.md",
+    "packages/editor/src/plugins/email-theming/extension.spec.ts",
+    "packages/editor/src/plugins/email-theming/themes.ts"
+   ]
+  },
+  {
+   "number": 3927,
+   "title": "feat(integrations): add Rasket docs and example",
+   "additions": 162,
+   "deletions": 1,
+   "files": [
+    "apps/docs/docs.json",
+    "apps/docs/integrations/rasket.mdx",
+    "apps/docs/snippets/integrations.mdx",
+    "examples/rasket/package.json",
+    "examples/rasket/src/email.tsx",
+    "examples/rasket/src/index.tsx",
+    "examples/rasket/tsconfig.json"
+   ]
+  },
+  {
+   "number": 3782,
+   "title": "chore(deps): remove normalize-path dependency",
+   "additions": 28,
+   "deletions": 20,
+   "files": [
+    ".changeset/remove-normalize-path.md",
+    "packages/react-email/package.json",
+    "packages/react-email/src/cli/commands/export.ts",
+    "packages/react-email/src/cli/commands/testing/export.spec.ts",
+    "packages/ui/package.json",
+    "pnpm-lock.yaml"
+   ]
+  },
+  {
+   "number": 3887,
+   "title": "chore(react-email): remove glob dependency and update export logic",
+   "additions": 31,
+   "deletions": 43,
+   "files": [
+    ".changeset/remove-glob.md",
+    "packages/react-email/package.json",
+    "packages/react-email/src/cli/commands/export.ts",
+    "packages/react-email/src/cli/commands/testing/export.spec.ts",
+    "pnpm-lock.yaml"
+   ]
+  },
+  {
+   "number": 3918,
+   "title": "chore(ui): bump next to 16.4.6",
+   "additions": 284,
+   "deletions": 331,
+   "files": [
+    ".changeset/next-16-4-6-preview.md",
+    "examples/resend/package.json",
+    "examples/scaleway/next/package.json",
+    "packages/render/e2e/nextjs/package-lock.json",
+    "packages/render/e2e/nextjs/package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml"
+   ]
+  },
+  {
+   "number": 3891,
+   "title": "chore(create-email): replace ora with picospinner",
+   "additions": 23,
+   "deletions": 135,
+   "files": [
+    ".changeset/create-email-remove-ora.md",
+    "packages/create-email/package.json",
+    "packages/create-email/src/index.js",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml"
+   ]
+  },
+  {
+   "number": 3914,
+   "title": "chore(docs): link to eusend in the eusend setup step",
+   "additions": 2,
+   "deletions": 0,
+   "files": [
+    "apps/docs/integrations/eusend.mdx"
+   ]
+  },
+  {
+   "number": 3910,
+   "title": "fix(react-email): email export overwrites templates with the same filename across build batches",
+   "additions": 124,
+   "deletions": 1,
+   "files": [
+    ".changeset/export-batch-directory-root.md",
+    "packages/react-email/src/cli/commands/export.ts",
+    "packages/react-email/src/cli/commands/testing/export-directories.spec.ts"
+   ]
+  },
+  {
+   "number": 3846,
+   "title": "fix(react-email): convert border radius and max width to px in pixelBasedPreset",
+   "additions": 85,
+   "deletions": 5,
+   "files": [
+    ".changeset/pixel-based-preset-radius-max-width.md",
+    "packages/react-email/src/cli/commands/testing/export.spec.ts",
+    "packages/react-email/src/components/tailwind/tailwind.spec.tsx",
+    "packages/react-email/src/components/tailwind/tailwind.tsx",
+    "packages/ui/src/utils/get-email-component.spec.ts"
+   ]
+  },
+  {
+   "number": 3908,
+   "title": "chore(root): simplify external contributor section in AGENTS.md",
+   "additions": 1,
+   "deletions": 7,
+   "files": [
+    "AGENTS.md"
+   ]
+  },
+  {
+   "number": 3906,
+   "title": "chore(root): improving AI contribution guidelines",
+   "additions": 76,
+   "deletions": 7,
+   "files": [
+    ".github/pull_request_template.md",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "CONTRIBUTING.md",
+    "apps/docs/contributing/opening-pull-requests.mdx"
+   ]
+  },
+  {
+   "number": 3850,
+   "title": "fix(editor): add uppercase mark to inspector text panel",
+   "additions": 78,
+   "deletions": 1,
+   "files": [
+    ".changeset/inspector-uppercase-mark.md",
+    "packages/editor/src/ui/inspector/text.spec.tsx",
+    "packages/editor/src/ui/inspector/text.tsx"
+   ]
+  },
+  {
+   "number": 3901,
+   "title": "fix(react-email): nested CSS from <Tailwind> variants makes Gmail drop the whole <style>",
+   "additions": 444,
+   "deletions": 87,
+   "files": [
+    ".changeset/tailwind-flatten-nested-css.md",
+    "packages/react-email/src/components/tailwind/tailwind.spec.tsx",
+    "packages/react-email/src/components/tailwind/utils/css/downlevel-for-email-clients.ts"
+   ]
+  },
+  {
+   "number": 3893,
+   "title": "fix(react-email): media queries after the first dropped by Outlook.com in <Tailwind>",
+   "additions": 126,
+   "deletions": 15,
+   "files": [
+    ".changeset/tailwind-outlook-adjacent-braces.md",
+    "packages/react-email/src/components/tailwind/tailwind.spec.tsx",
+    "packages/react-email/src/components/tailwind/tailwind.tsx",
+    "packages/react-email/src/components/tailwind/utils/css/separate-adjacent-closing-braces.spec.ts",
+    "packages/react-email/src/components/tailwind/utils/css/separate-adjacent-closing-braces.ts"
+   ]
+  },
+  {
+   "number": 3813,
+   "title": "chore(deps): remove debounce dependency",
+   "additions": 14,
+   "deletions": 13,
+   "files": [
+    ".changeset/remove-debounce.md",
+    "packages/react-email/package.json",
+    "packages/react-email/src/cli/utils/preview/hot-reloading/setup-hot-reloading.ts",
+    "pnpm-lock.yaml"
+   ]
+  },
+  {
+   "number": 3873,
+   "title": "fix(render): skip HTML comments and dedupe link URLs in unstableTextConversion",
+   "additions": 28,
+   "deletions": 1,
+   "files": [
+    ".changeset/render-plain-text-comments-link-dedupe.md",
+    "packages/render/src/shared/utils/unstable-to-plain-text.spec.ts",
+    "packages/render/src/shared/utils/unstable-to-plain-text.ts"
+   ]
+  },
+  {
+   "number": 3877,
+   "title": "fix(render): match HTML attribute names case-insensitively",
+   "additions": 57,
+   "deletions": 8,
+   "files": [
+    ".changeset/plain-text-attribute-names.md",
+    "packages/render/src/node/render-node.spec.tsx",
+    "packages/render/src/shared/utils/unstable-to-plain-text.spec.ts",
+    "packages/render/src/shared/utils/unstable-to-plain-text.ts"
+   ]
+  },
+  {
+   "number": 3883,
+   "title": "fix(react-email): render CodeInline as a single code element",
+   "additions": 45,
+   "deletions": 52,
+   "files": [
+    ".changeset/code-inline-single-element.md",
+    "packages/react-email/src/components/code-inline/code-inline.spec.tsx",
+    "packages/react-email/src/components/code-inline/code-inline.tsx"
+   ]
+  },
+  {
+   "number": 3823,
+   "title": "fix(react-email): escape HTML in markdown code blocks and inline code",
+   "additions": 38,
+   "deletions": 3,
+   "files": [
+    ".changeset/markdown-escape-code.md",
+    "packages/react-email/src/components/markdown/markdown.spec.tsx",
+    "packages/react-email/src/components/markdown/markdown.tsx",
+    "packages/react-email/src/components/markdown/utils/escape-html.ts"
+   ]
+  },
+  {
+   "number": 3882,
+   "title": "fix(render): put each table cell on its own line in plain text",
+   "additions": 83,
+   "deletions": 9,
+   "files": [
+    ".changeset/render-separate-table-cells.md",
+    "packages/render/src/shared/utils/to-plain-text.spec.ts",
+    "packages/render/src/shared/utils/to-plain-text.ts",
+    "packages/render/src/shared/utils/unstable-to-plain-text.spec.ts",
+    "packages/render/src/shared/utils/unstable-to-plain-text.ts"
+   ]
+  },
+  {
+   "number": 3583,
+   "title": "fix(ui): atomically write jsx-dev-runtime to fix flaky `email build` on multi-core",
+   "additions": 19,
+   "deletions": 1,
+   "files": [
+    ".changeset/atomic-jsx-runtime-write.md",
+    "packages/ui/src/utils/create-jsx-runtime.ts"
+   ]
+  },
+  {
+   "number": 3812,
+   "title": "fix(react-email): don't leak a file handle when a static file can't be read",
+   "additions": 73,
+   "deletions": 31,
+   "files": [
+    ".changeset/calm-static-handles.md",
+    ".changeset/quiet-email-scan-handles.md",
+    "packages/react-email/src/cli/utils/preview/serve-static-file.spec.ts",
+    "packages/react-email/src/cli/utils/preview/serve-static-file.ts",
+    "packages/ui/src/utils/get-emails-directory-metadata.ts"
+   ]
+  },
+  {
+   "number": 3809,
+   "title": "fix(react-email): render block tokens in tight list items",
+   "additions": 63,
+   "deletions": 9,
+   "files": [
+    ".changeset/tight-list-blocks.md",
+    "packages/react-email/src/components/markdown/markdown.spec.tsx",
+    "packages/react-email/src/components/markdown/markdown.tsx"
+   ]
+  },
+  {
+   "number": 3807,
+   "title": "fix(editor): use logical CSS properties so the editor UI mirrors in RTL",
+   "additions": 14,
+   "deletions": 9,
+   "files": [
+    ".changeset/editor-logical-css.md",
+    "packages/editor/src/ui/bubble-menu/bubble-menu.css",
+    "packages/editor/src/ui/inspector/inspector.css",
+    "packages/editor/src/ui/slash-command/slash-command.css",
+    "packages/editor/src/ui/themes/default.css"
+   ]
+  },
+  {
+   "number": 3804,
+   "title": "fix(react-email): convert pt padding on Button instead of zeroing it",
+   "additions": 23,
+   "deletions": 1,
+   "files": [
+    ".changeset/button-pt-padding.md",
+    "packages/react-email/src/components/button/button.spec.tsx",
+    "packages/react-email/src/components/button/utils/parse-padding.ts",
+    "packages/react-email/src/components/button/utils/utils.spec.ts"
+   ]
+  },
+  {
+   "number": 3803,
+   "title": "fix(react-email): resolve theme variables used inside Tailwind utility variables",
+   "additions": 99,
+   "deletions": 36,
+   "files": [
+    ".changeset/tailwind-theme-vars-in-utility-variables.md",
+    "packages/react-email/src/components/tailwind/tailwind.spec.tsx",
+    "packages/react-email/src/components/tailwind/utils/css/resolve-all-css-variables.spec.ts",
+    "packages/react-email/src/components/tailwind/utils/css/resolve-all-css-variables.ts"
+   ]
+  }
+ ]
+}

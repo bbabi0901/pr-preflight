@@ -1,0 +1,391 @@
+{
+ "repo": "vuejs/core",
+ "defaultBranch": "main",
+ "docs": [
+  {
+   "path": ".github/commit-convention.md",
+   "text": "## Git Commit Message Convention\n\n> This is adapted from [Angular's commit convention](https://github.com/conventional-changelog/conventional-changelog/tree/master/packages/conventional-changelog-angular).\n\n#### TL;DR:\n\nMessages must be matched by the following regex:\n\n```regexp\n/^(revert: )?(feat|fix|docs|dx|style|refactor|perf|test|workflow|build|ci|chore|types|wip)(\\(.+\\))?: .{1,50}/\n```\n\n#### Examples\n\nAppears under \"Features\" header, `compiler` subheader:\n\n```\nfeat(compiler): add 'comments' option\n```\n\nAppears under \"Bug Fixes\" header, `v-model` subheader, with a link to issue #28:\n\n```\nfix(v-model): handle events on blur\n\nclose #28\n```\n\nAppears under \"Performance Improvements\" header, and under \"Breaking Changes\" with the breaking change explanation:\n\n```\nperf(core): improve vdom diffing by removing 'foo' option\n\nBREAKING CHANGE: The 'foo' option has been removed.\n```\n\nThe following commit and commit `667ecc1` do not appear in the changelog if they are under the same release. If not, the revert commit appears under the \"Reverts\" header.\n\n```\nrevert: feat(compiler): add 'comments' option\n\nThis reverts commit 667ecc1654a317a13331b17617d973392f415f02.\n```\n\n### Full Message Format\n\nA commit message consists of a **header**, **body** and **footer**. The header has a **type**, **scope** and **subject**:\n\n```\n<type>(<scope>): <subject>\n<BLANK LINE>\n<body>\n<BLANK LINE>\n<footer>\n```\n\nThe **header** is mandatory and the **scope** of the header is optional.\n\n### Revert\n\nIf the commit reverts a previous commit, it should begin with `revert: `, followed by the header of the reverted commit. In the body, it should say: `This reverts commit <hash>.`, where the hash is the SHA of the commit being reverted.\n\n### Type\n\nIf the prefix is `feat`, `fix` or `perf`, it will appear in the changelog. However, if there is any [BREAKING CHANGE](#footer), the commit will always appear in the changelog.\n\nOther prefixes are up to your discretion. Suggested prefixes are `docs`, `chore`, `style`, `refactor`, and `test` for non-changelog related tasks.\n\n### Scope\n\nThe scope could be anything specifying the place of the commit change. For example `core`, `compiler`, `ssr`, `v-model`, `transition` etc...\n\n### Subject\n\nThe subject contains a succinct description of the change:\n\n- use the imperative, present tense: \"change\" not \"changed\" nor \"changes\"\n- don't capitalize the first letter\n- no dot (.) at the end\n\n### Body\n\nJust as in the **subject**, use the imperative, present tense: \"change\" not \"changed\" nor \"changes\".\nThe body should include the motivation for the change and contrast this with previous behavior.\n\n### Footer\n\nThe footer should contain any information about **Breaking Changes** and is also the place to\nreference GitHub issues that this commit **Closes**.\n\n**Breaking Changes** should start with the word `BREAKING CHANGE:` with a space or two newlines. The rest of the commit message is then used for this.\n"
+  },
+  {
+   "path": ".github/contributing.md",
+   "text": "# Vue.js Contributing Guide\n\nHi! I'm really excited that you are interested in contributing to Vue.js. Before submitting your contribution, please make sure to take a moment and read through the following guidelines:\n\n- [Code of Conduct](https://vuejs.org/about/coc.html)\n- [Issue Reporting Guidelines](#issue-reporting-guidelines)\n- [Pull Request Guidelines](#pull-request-guidelines)\n- [Development Setup](#development-setup)\n- [Scripts](#scripts)\n- [Project Structure](#project-structure)\n- [Contributing Tests](#contributing-tests)\n- [Financial Contribution](#financial-contribution)\n\n## Issue Reporting Guidelines\n\n- Always use [https://new-issue.vuejs.org/](https://new-issue.vuejs.org/) to create new issues.\n\n## Pull Request Guidelines\n\n### What kinds of Pull Requests are accepted?\n\n- Bug fix that addresses a clearly identified bug. **\"Clearly identified bug\"** means the bug has a proper reproduction either from a related open issue, or is included in the PR itself. Avoid submitting PRs that claim to fix something but do not sufficiently explain what is being fixed.\n\n- New feature that addresses a clearly explained and widely applicable use case. **\"Widely applicable\"** means the new feature should provide non-trivial improvements to the majority of the user base. Vue already has a large API surface so we are quite cautious about adding new features - if the use case is niche and can be addressed via userland implementations, it likely isn't suitable to go into core.\n\n  The feature implementation should also consider the trade-off between the added complexity vs. the benefits gained. For example, if a small feature requires significant changes that spread across the codebase, it is likely not worth it, or the approach should be reconsidered.\n\n  If the feature has a non-trivial API surface addition, or significantly affects the way a common use case is approached by the users, it should go through a discussion first in the [RFC repo](https://github.com/vuejs/rfcs/discussions). PRs of such features without prior discussion make it really difficult to steer / adjust the API design due to coupling with concrete implementations, and can lead to wasted work.\n\n- Chore: typos, comment improvements, build config, CI config, etc. For typos and comment changes, try to combine multiple of them into a single PR.\n\n- **It should be noted that we discourage contributors from submitting code refactors that are largely stylistic.** Code refactors are only accepted if they improve performance, or come with sufficient explanations on why they objectively improve the code quality (e.g. makes a related feature implementation easier).\n\n  The reason is that code readability is subjective. The maintainers of this project have chosen to write the code in its current style based on our preferences, and we do not want to spend time explaining our stylistic preferences. Contributors should just respect the established conventions when contributing code.\n\n  Another aspect of it is that large scale stylistic changes result in massive diffs that touch multiple files, adding noise to the git history and make tracing behavior changes across commits more cumbersome.\n\n### Pull Request Checklist\n\n- Vue core has two primary work branches: `main` and `minor`.\n  - If your pull request is a feature that adds new API surface, it should be submitted against the `minor` branch.\n\n  - Otherwise, it should be submitted against the `main` branch.\n\n- [Make sure to tick the \"Allow edits from maintainers\" box](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/allowing-changes-to-a-pull-request-branch-created-from-a-fork). This allows us to directly make minor edits / refactors and saves a lot of time.\n\n- If adding a new feature:\n  - Add accompanying test case.\n  - Provide a convincing reason to add this feature. Ideally, you should open a suggestion issue first and have it approved before working on it.\n\n- If fixing a bug:\n  - If you are resolving a special issue, add `(fix #xxxx[,#xxxx])` (#xxxx is the issue id) in your PR title for a better release log, e.g. `update entities encoding/decoding (fix #3899)`.\n  - Provide a detailed description of the bug in the PR. Live demo preferred.\n  - Add appropriate test coverage if applicable. You can check the coverage of your code addition by running `nr test-coverage`.\n\n- It's OK to have multiple small commits as you work on the PR - GitHub can automatically squash them before merging.\n\n- Make sure tests pass!\n\n- Commit messages must follow the [commit message convention](./commit-convention.md) so that changelogs can be automatically generated. Commit messages are automatically validated before commit (by invoking [Git Hooks](https://git-scm.com/docs/githooks) via [simple-git-hooks](https://github.com/toplenboren/simple-git-hooks)).\n\n- No need to worry about code style as long as you have installed the dev dependencies - modified files are automatically formatted with Prettier on commit (by invoking [Git Hooks](https://git-scm.com/docs/githooks) via [simple-git-hooks](https://github.com/toplenboren/simple-git-hooks)).\n\n### Advanced Pull Request Tips\n\n- The PR should fix the intended bug **only** and not introduce unrelated changes. This includes unnecessary refactors - a PR should focus on the fix and not code style, this makes it easier to trace changes in the future.\n\n- Consider the performance / size impact of the changes, and whether the bug being fixed justifies the cost. If the bug being fixed is a very niche edge case, we should try to minimize the size / perf cost to make it worthwhile.\n  - Is the code perf-sensitive (e.g. in \"hot paths\" like component updates or the vdom patch function?)\n    - If the branch is dev-only, performance is less of a concern.\n\n  - Check how much extra bundle size the change introduces.\n    - Make sure to put dev-only code in `__DEV__` branches so they are tree-shakable.\n    - Runtime code is more sensitive to size increase than compiler code.\n    - Make sure it doesn't accidentally cause dev-only or compiler-only code branches to be included in the runtime build. Notable case is that some functions in `@vue/shared` are compiler-only and should not be used in runtime code, e.g. `isHTMLTag` and `isSVGTag`.\n\n## Development Setup\n\nYou will need [Node.js](https://nodejs.org) with minimum version as specified in the [`.node-version`](https://github.com/vuejs/core/blob/main/.node-version) file, and [PNPM](https://pnpm.io) with minimum version as specified in the [`\"packageManager\"` field in `package.json`](https://github.com/vuejs/core/blob/main/package.json#L4).\n\nWe also recommend installing [@antfu/ni](https://github.com/antfu/ni) to help switching between repos using different package managers. `ni` also provides the handy `nr` command which makes running npm scripts easier.\n\nAfter cloning the repo, run:\n\n```bash\n$ pnpm i # install the dependencies of the project\n```\n\nA high level overview of tools used:\n\n- [TypeScript](https://www.typescriptlang.org/) as the development language\n- [Vite](https://vite.dev/) and [ESBuild](https://esbuild.github.io/) for development bundling\n- [Rollup](https://rollupjs.org) for production bundling\n- [Vitest](https://vitest.dev/) for unit testing\n- [Prettier](https://prettier.io/) for code formatting\n- [ESLint](https://eslint.org/) for static error prevention (outside of types)\n\n## Git Hooks\n\nThe project uses [simple-git-hooks](https://github.com/toplenboren/simple-git-hooks) to enforce the following on each commit:\n\n- Type check the entire project\n- Automatically format changed files using Prettier\n- Verify commit message format (logic in `scripts/verify-commit.js`)\n\n## Scripts\n\n**The examples below will be using the `nr` command from the [@antfu/ni](https://github.com/antfu/ni) package.** You can also use plain `npm run`, but you will need to pass all additional arguments after the command after an extra `--`. For example, `nr build runtime --all` is equivalent to `npm run build -- runtime --all`.\n\nThe `run-s` and `run-p` commands found in some scripts are from [npm-run-all](https://github.com/mysticatea/npm-run-all) for orchestrating multiple scripts. `run-s` means \"run in sequence\" while `run-p` means \"run in parallel\".\n\n- [`nr build`](#nr-build)\n- [`nr build-dts`](#nr-build-dts)\n- [`nr check`](#nr-check)\n- [`nr dev`](#nr-dev)\n- [`nr dev-sfc`](#nr-dev-sfc)\n- [`nr dev-esm`](#nr-dev-esm)\n- [`nr dev-compiler`](#nr-dev-compiler)\n- [`nr test`](#nr-test)\n- [`nr test-dts`](#nr-test-dts)\n\n### `nr build`\n\nThe `build` script builds all public packages (packages without `private: true` in their `package.json`).\n\nPackages to build can be specified with fuzzy matching:\n\n```bash\n# build runtime-core only\nnr build runtime-core\n\n# build all packages matching \"runtime\"\nnr build runtime --all\n```\n\nNote that `nr build` uses `rollup-plugin-esbuild` for transpiling typescript and **does not perform type checking**. To run type check on the entire codebase, run `nr check`. Type checks are also automatically run on each commit.\n\n#### Build Formats\n\nBy default, each package will be built in multiple distribution formats as specified in the `buildOptions.formats` field in its `package.json`. These can be overwritten via the `-f` flag. The following formats are supported:\n\n- **`global`**\n- **`esm-bundler`**\n- **`esm-browser`**\n- **`cjs`**\n\nAdditional formats that only apply to the main `vue` package:\n\n- **`global-runtime`**\n- **`esm-bundler-runtime`**\n- **`esm-browser-runtime`**\n\nMore details about each of these formats can be found in the [`vue` package README](https://github.com/vuejs/core/blob/main/packages/vue/README.md#which-dist-file-to-use) and the [Rollup config file](https://github.com/vuejs/core/blob/main/rollup.config.js).\n\nFor example, to build `runtime-core` with the global build only:\n\n```bash\nnr build runtime-core -f global\n```\n\nMultiple formats can be specified as a comma-separated list:\n\n```bash\nnr build runtime-core -f esm-browser,cjs\n```\n\n#### Build with Source Maps\n\nUse the `--sourcemap` or `-s` flag to build with source maps. Note this will make the build much slower.\n\n### `nr build-dts`\n\nThis command builds the type declarations for all packages. It first generates the raw `.d.ts` files in the `temp` directory, then uses [rollup-plugin-dts](https://github.com/Swatinem/rollup-plugin-dts) to roll the types into a single `.d.ts` file for each package.\n\n### `nr check`\n\n### `nr dev`\n\nThe `dev` script bundles a target package (default: `vue`) in a specified format (default: `global`) in dev mode and watches for changes. This is useful when you want to load up a build in an HTML page for quick debugging:\n\n```bash\n$ nr dev\n\n> built: packages/vue/dist/vue.global.js\n```\n\n- **Important:** output of the `dev` script is for development and debugging only. While it has the same runtime behavior, the generated code should never be published to npm.\n\n- The `dev` script does not support fuzzy match - you must specify the full package name, e.g. `nr dev runtime-core`.\n\n- The `dev` script supports specifying build format via the `-f` flag just like the `build` script.\n\n- The `dev` script also supports the `-s` flag for generating source maps, but it will make rebuilds slower.\n\n- The `dev` script supports the `-i` flag for inlining all deps. This is useful when debugging `esm-bundler` builds which externalize deps by default.\n\n### `nr dev-sfc`\n\nShortcut for starting the SFC Playground in local dev mode. This provides the fastest feedback loop when debugging issues that can be reproduced in the SFC Playground.\n\n### `nr dev-esm`\n\nBuilds and watches `vue/dist/vue-runtime.esm-bundler.js` with all deps inlined using esbuild. This is useful when debugging the ESM build in a reproduction that requires real build setups: link `packages/vue` globally, then link it into the project being debugged.\n\n### `nr dev-compiler`\n\nThe `dev-compiler` script builds, watches and serves the [Template Explorer](https://github.com/vuejs/core/tree/main/packages-private/template-explorer) at `http://localhost:3000`. This is useful when working on pure compiler issues.\n\n### `nr test`\n\nThe `test` script simply calls the `vitest` binary, so all [Vitest CLI Options](https://vitest.dev/guide/cli.html#options) can be used. Some examples:\n\n```bash\n# run all tests in watch mode\n$ nr test\n\n# run once and exit (equivalent to `vitest run`)\n$ nr test run\n\n# run all tests under the runtime-core package\n$ nr test runtime-core\n\n# run tests in files matching the pattern\n$ nr test <fileNamePattern>\n\n# run a specific test in specific files\n$ nr test <fileNamePattern> -t 'test name'\n```\n\nTests that test against source code are grouped under `nr test-unit`, while tests that test against built files that run in real browsers are grouped under `nr test-e2e`.\n\n### `nr test-dts`\n\nRuns `nr build-dts` first, then verify the type tests in `packages-private/dts-test` are working correctly against the actual built type declarations.\n\n## Project Structure\n\nThis repository employs a [monorepo](https://en.wikipedia.org/wiki/Monorepo) setup which hosts a number of associated packages under the `packages` directory:\n\n- `reactivity`: The reactivity system. It can be used standalone as a framework-agnostic package.\n\n- `runtime-core`: The platform-agnostic runtime core. Includes code for the virtual dom renderer, component implementation and JavaScript APIs. Higher-order runtimes (i.e. custom renderers) targeting specific platforms can be created using this package.\n\n- `runtime-dom`: The runtime targeting the browser. Includes handling of native DOM API, attributes, properties, event handlers etc.\n\n- `runtime-test`: The lightweight runtime for testing. Can be used in any JavaScript environment since it \"renders\" a tree of plain JavaScript objects. The tree can be used to assert correct render output. Also provides utilities for serializing the tree, triggering events, and recording actual node operations performed during an update.\n\n- `server-renderer`: Package for server-side rendering.\n\n- `compiler-core`: The platform-agnostic compiler core. Includes the extensible base of the compiler and all platform-agnostic plugins.\n\n- `compiler-dom`: Compiler with additional plugins specifically targeting the browser.\n\n- `compiler-sfc`: Lower level utilities for compiling Vue Single File Components.\n\n- `compiler-ssr`: Compiler that produces render functions optimized for server-side rendering.\n\n- `shared`: Internal utilities shared across multiple packages (especially environment-agnostic utils used by both runtime and compiler packages).\n\n- `vue`: The public facing \"full build\" which includes both the runtime AND the compiler.\n\n- Private utility packages:\n  - `dts-test`: Contains type-only tests against generated dts files.\n\n  - `sfc-playground`: The playground continuously deployed at https://play.vuejs.org. To run the playground locally, use [`nr dev-sfc`](#nr-dev-sfc).\n\n  - `template-explorer`: A development tool for debugging compiler output, continuously deployed at https://template-explorer.vuejs.org/. To run it locally, run [`nr dev-compiler`](#nr-dev-compiler).\n\n### Importing Packages\n\nThe packages can import each other directly using their package names. Note that when importing a package, the name listed in its `package.json` should be used. Most of the time the `@vue/` prefix is needed:\n\n```js\nimport { h } from '@vue/runtime-core'\n```\n\nThis is made possible via several configurations:\n\n- For TypeScript, `compilerOptions.paths` in `tsconfig.json`\n- Vitest and Rollup share the same set of aliases from `scripts/aliases.js`\n- For plain Node.js, they are linked using [PNPM Workspaces](https://pnpm.io/workspaces).\n\n### Package Dependencies\n\n```mermaid\n  flowchart LR\n    compiler-sfc[\"@vue/compiler-sfc\"]\n    compiler-dom[\"@vue/compiler-dom\"]\n    compiler-core[\"@vue/compiler-core\"]\n    vue[\"vue\"]\n    runtime-dom[\"@vue/runtime-dom\"]\n    runtime-core[\"@vue/runtime-core\"]\n    reactivity[\"@vue/reactivity\"]\n\n    subgraph \"Runtime Packages\"\n      runtime-dom --> runtime-core\n      runtime-core --> reactivity\n    end\n\n    subgraph \"Compiler Packages\"\n      compiler-sfc --> compiler-core\n      compiler-sfc --> compiler-dom\n      compiler-dom --> compiler-core\n    end\n\n    vue ---> compiler-dom\n    vue --> runtime-dom\n```\n\nThere are some rules to follow when importing across package boundaries:\n\n- Never use direct relative paths when importing items from another package - export it in the source package and import it at the package level.\n\n- Compiler packages should not import items from the runtime, and vice versa. If something needs to be shared between the compiler-side and runtime-side, it should be extracted into `@vue/shared` instead.\n\n- If a package (A) has a non-type import, or re-exports a type from another package (B), then (B) should be listed as a dependency in (A)'s `package.json`. This is because the packages are externalized in the ESM-bundler/CJS builds and type declaration files, so the dependency packages must be actually installed as a dependency when consumed from package registries.\n\n## Contributing Tests\n\nUnit tests are collocated with the code being tested in each package, inside directories named `__tests__`. Consult the [Vitest docs](https://vitest.dev/api/) and existing test cases for how to write new test specs. Here are some additional guidelines:\n\n- Use the minimal API needed for a test case. For example, if a test can be written without involving the reactivity system or a component, it should be written so. This limits the test's exposure to changes in unrelated parts and makes it more stable.\n\n- If testing platform agnostic behavior or asserting low-level virtual DOM operations, use `@vue/runtime-test`.\n\n- Only use platform-specific runtimes if the test is asserting platform-specific behavior.\n\nTest coverage is continuously deployed at https://coverage.vuejs.org. PRs that improve test coverage are welcome, but in general the test coverage should be used as a guidance for finding API use cases that are not covered by tests. We don't recommend adding tests that only improve coverage but not actually test a meaningful use case.\n\n### Testing Type Definition Correctness\n\nType tests are located in the `packages-private/dts-test` directory. To run the dts tests, run `nr test-dts`. Note that the type test requires all relevant `*.d.ts` files to be built first (and the script does it for you). Once the `d.ts` files are built and up-to-date, the tests can be re-run by running `nr test-dts-only`.\n\n## Financial Contribution\n\nAs a pure community-driven project without major corporate backing, we also welcome financial contributions via Patreon and OpenCollective.\n\n- [Become a backer or sponsor on Patreon](https://www.patreon.com/evanyou)\n- [Become a backer or sponsor on OpenCollective](https://opencollective.com/vuejs)\n\n### What's the difference between Patreon and OpenCollective funding?\n\nFunds donated via Patreon go directly to support Evan You's full-time work on Vue.js. Funds donated via OpenCollective are managed with transparent expenses and will be used for compensating work and expenses for core team members or sponsoring community events. Your name/logo will receive proper recognition and exposure by donating on either platform.\n\n## Credits\n\nThank you to all the people who have already contributed to Vue.js!\n\n<a href=\"https://github.com/vuejs/core/graphs/contributors\"><img src=\"https://opencollective.com/vuejs/contributors.svg?width=890\" /></a>\n"
+  }
+ ],
+ "prTemplates": [],
+ "workflows": [
+  {
+   "path": ".github/workflows/agentscan.yml",
+   "text": "name: AgentScan\n\non:\n  pull_request_target:\n    types: [opened, labeled]\n\npermissions:\n  contents: read\n  pull-requests: write\n\njobs:\n  agentscan:\n    if: github.repository == 'vuejs/core' && (github.event.action == 'opened' || github.event.label.name == 'agentscan')\n    runs-on: ubuntu-slim\n    steps:\n      - name: AgentScan\n        id: scan\n        uses: MatteoGabriele/agentscan-action@7ad606f1e21df2119da8be99b763f282a670a1c5 # v2.8.0\n        with:\n          mode: silent\n          trusted-author-associations: owner, member\n\n      - name: Comment and close\n        if: steps.scan.outputs.classification == 'automation' || steps.scan.outputs.community-flagged == 'true'\n        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0\n        with:\n          script: |\n            const { owner, repo } = context.repo\n            const issue_number = context.payload.pull_request.number\n            await github.rest.issues.createComment({\n              owner,\n              repo,\n              issue_number,\n              body: [\n                \"We've flagged this as a potential contribution without a human behind it. We welcome the thoughtful use of AI tools when contributing, but ask all contributors to follow [two core principles](https://roe.dev/blog/using-ai-in-open-source):\",\n                '',\n                '1. **Never let an LLM speak for you** - all comments, issues, and PR descriptions should be written in your own words, reflecting your own understanding.',\n                '2. **Never let an LLM think for you** - only submit contributions you fully understand and can explain.',\n                '',\n                'Please review these AI-assisted contribution guidelines and update this contribution if needed.',\n                '',\n                \"We're closing this for now as the account looks automated. If we got that wrong, please leave a comment and a maintainer will take another look.\",\n              ].join('\\n'),\n            })\n            await github.rest.pulls.update({\n              owner,\n              repo,\n              pull_number: issue_number,\n              state: 'closed',\n            })\n"
+  },
+  {
+   "path": ".github/workflows/autofix.yml",
+   "text": "name: autofix.ci\n\non:\n  pull_request:\n\nconcurrency:\n  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}\n  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n\npermissions:\n  contents: read\n\njobs:\n  autofix:\n    runs-on: ubuntu-latest\n    env:\n      PUPPETEER_SKIP_DOWNLOAD: 'true'\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          persist-credentials: false\n\n      - name: Install pnpm\n        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1\n\n      - name: Install Node.js\n        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version-file: '.node-version'\n          registry-url: 'https://registry.npmjs.org'\n          cache: 'pnpm'\n\n      - run: pnpm install\n\n      - name: Run eslint\n        run: pnpm run lint --fix\n\n      - name: Run prettier\n        run: pnpm run format\n\n      - uses: autofix-ci/action@7a166d7532b277f34e16238930461bf77f9d7ed8\n"
+  },
+  {
+   "path": ".github/workflows/ci.yml",
+   "text": "name: 'ci'\non:\n  push:\n    branches:\n      - '**'\n    tags:\n      - '!**'\n  pull_request:\n    branches:\n      - main\n      - minor\n\nconcurrency:\n  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}\n  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n\npermissions:\n  contents: read\n\njobs:\n  test:\n    if: ${{ ! startsWith(github.event.head_commit.message, 'release:') && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository) }}\n    uses: ./.github/workflows/test.yml\n\n  continuous-release:\n    if: github.repository == 'vuejs/core'\n    runs-on: ubuntu-latest\n    steps:\n      - name: Checkout\n        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          persist-credentials: false\n\n      - name: Install pnpm\n        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1\n\n      - name: Install Node.js\n        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version-file: '.node-version'\n          registry-url: 'https://registry.npmjs.org'\n          cache: 'pnpm'\n\n      - name: Install deps\n        run: pnpm install\n\n      - name: Build\n        run: pnpm build --withTypes\n\n      - name: Release\n        run: pnpx pkg-pr-new publish --compact --pnpm './packages/*' --packageManager=pnpm,npm,yarn\n"
+  },
+  {
+   "path": ".github/workflows/ecosystem-ci-trigger.yml",
+   "text": "name: ecosystem-ci trigger\n\non:\n  issue_comment:\n    types: [created]\n\npermissions:\n  contents: read\n  issues: write\n  pull-requests: write\n\njobs:\n  trigger:\n    runs-on: ubuntu-slim\n    if: github.repository == 'vuejs/core' && github.event.issue.pull_request && startsWith(github.event.comment.body, '/ecosystem-ci run')\n    steps:\n      - name: Check user permission\n        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0\n        with:\n          script: |\n            const user = context.payload.sender.login\n            console.log(`Validate user: ${user}`)\n\n            let isVuejsMember = false\n            try {\n              const { status } = await github.rest.orgs.checkMembershipForUser({\n                org: 'vuejs',\n                username: user\n              });\n\n              isVuejsMember = (status === 204)\n            } catch (e) {}\n\n            if (isVuejsMember) {\n              console.log('Allowed')\n              await github.rest.reactions.createForIssueComment({\n                owner: context.repo.owner,\n                repo: context.repo.repo,\n                comment_id: context.payload.comment.id,\n                content: '+1',\n              })\n            } else {\n              console.log('Not allowed')\n              await github.rest.reactions.createForIssueComment({\n                owner: context.repo.owner,\n                repo: context.repo.repo,\n                comment_id: context.payload.comment.id,\n                content: '-1',\n              })\n              throw new Error('not allowed')\n            }\n      - name: Get PR info\n        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0\n        id: get-pr-data\n        with:\n          script: |\n            console.log(`Get PR info: ${context.repo.owner}/${context.repo.repo}#${context.issue.number}`)\n            const { data: pr } = await github.rest.pulls.get({\n              owner: context.repo.owner,\n              repo: context.repo.repo,\n              pull_number: context.issue.number\n            })\n            return {\n              num: context.issue.number,\n              branchName: pr.head.ref,\n              repo: pr.head.repo.full_name,\n              commit: pr.head.sha\n            }\n      - name: Trigger run\n        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0\n        id: trigger\n        env:\n          COMMENT: ${{ github.event.comment.body }}\n        with:\n          github-token: ${{ secrets.ECOSYSTEM_CI_ACCESS_TOKEN }}\n          result-encoding: string\n          script: |\n            const comment = process.env.COMMENT.trim()\n            const prData = ${{ steps.get-pr-data.outputs.result }}\n\n            const suite = comment.replace(/^\\/ecosystem-ci run/, '').trim()\n\n            await github.rest.actions.createWorkflowDispatch({\n              owner: context.repo.owner,\n              repo: 'ecosystem-ci',\n              workflow_id: 'ecosystem-ci-from-pr.yml',\n              ref: 'main',\n              inputs: {\n                prNumber: '' + prData.num,\n                branchName: prData.branchName,\n                repo: prData.repo,\n                suite: suite === '' ? '-' : suite,\n                commit: prData.commit\n              }\n            })\n"
+  },
+  {
+   "path": ".github/workflows/lock-closed-issues.yml",
+   "text": "name: Lock Closed Issues\n\non:\n  schedule:\n    - cron: '0 0 * * *'\n\npermissions:\n  issues: write\n\njobs:\n  action:\n    if: github.repository == 'vuejs/core'\n    runs-on: ubuntu-slim\n    steps:\n      - uses: dessant/lock-threads@89ae32b08ed1a541efecbab17912962a5e38981c # v6.0.2\n        with:\n          github-token: ${{ secrets.GITHUB_TOKEN }}\n          issue-inactive-days: '14'\n          issue-lock-reason: ''\n          process-only: 'issues'\n"
+  },
+  {
+   "path": ".github/workflows/release.yml",
+   "text": "name: Release\n\non:\n  push:\n    tags:\n      - 'v*' # Push events to matching v*, i.e. v1.0, v20.15.10\n\njobs:\n  test:\n    uses: ./.github/workflows/test.yml\n\n  release:\n    # prevents this action from running on forks\n    if: github.repository == 'vuejs/core'\n    needs: [test]\n    runs-on: ubuntu-latest\n    permissions:\n      contents: write\n      id-token: write\n    # Use Release environment for deployment protection\n    environment: Release\n    steps:\n      - name: Checkout\n        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          persist-credentials: false\n\n      - name: Install pnpm\n        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1\n\n      - name: Install Node.js\n        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version-file: '.node-version'\n          registry-url: 'https://registry.npmjs.org'\n\n      - name: Install deps\n        run: pnpm install --frozen-lockfile\n\n      - name: Update npm\n        run: npm i -g npm@latest\n\n      - name: Build and publish\n        id: publish\n        run: |\n          pnpm release --publishOnly\n\n      - name: Create GitHub release\n        id: release_tag\n        uses: yyx990803/release-tag@8cccf7c5aa332d71d222df46677f70f77a8d2dc0 # v1.0.0\n        env:\n          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n        with:\n          tag_name: ${{ github.ref }}\n          body: |\n            For stable releases, please refer to [CHANGELOG.md](https://github.com/vuejs/core/blob/main/CHANGELOG.md) for details.\n            For pre-releases, please refer to [CHANGELOG.md](https://github.com/vuejs/core/blob/minor/CHANGELOG.md) of the `minor` branch.\n"
+  },
+  {
+   "path": ".github/workflows/size-data.yml",
+   "text": "name: size data\n\non:\n  push:\n    branches:\n      - main\n      - minor\n  pull_request:\n    branches:\n      - main\n      - minor\n\nconcurrency:\n  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}\n  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n\npermissions:\n  contents: read\n\nenv:\n  PUPPETEER_SKIP_DOWNLOAD: 'true'\n\njobs:\n  upload:\n    if: github.repository == 'vuejs/core'\n    runs-on: ubuntu-latest\n\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          persist-credentials: false\n\n      - name: Install pnpm\n        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1\n\n      - name: Install Node.js\n        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version-file: '.node-version'\n          cache: pnpm\n\n      - name: Install dependencies\n        run: pnpm install\n\n      - run: pnpm run size\n\n      - name: Save PR number & base branch\n        if: ${{github.event_name == 'pull_request'}}\n        run: |\n          echo ${{ github.event.number }} > ./temp/size/number.txt\n          echo ${{ github.base_ref }} > ./temp/size/base.txt\n\n      - name: Upload Size Data\n        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2\n        with:\n          name: size-data\n          path: temp/size\n"
+  },
+  {
+   "path": ".github/workflows/size-report.yml",
+   "text": "name: size report\n\non:\n  workflow_run:\n    workflows: ['size data']\n    types:\n      - completed\n\npermissions:\n  contents: read\n  pull-requests: write\n  issues: write\n\nenv:\n  PUPPETEER_SKIP_DOWNLOAD: 'true'\n\njobs:\n  size-report:\n    runs-on: ubuntu-slim\n    if: >\n      github.repository == 'vuejs/core' &&\n      github.event.workflow_run.event == 'pull_request' &&\n      github.event.workflow_run.conclusion == 'success'\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          persist-credentials: false\n\n      - name: Install pnpm\n        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1\n\n      - name: Install Node.js\n        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version-file: '.node-version'\n          cache: pnpm\n\n      - name: Install dependencies\n        run: pnpm install\n\n      - name: Download Size Data\n        uses: dawidd6/action-download-artifact@a92c7ae74cf1df8810783758581e485ac3aaa309 # v28\n        with:\n          name: size-data\n          run_id: ${{ github.event.workflow_run.id }}\n          path: temp/size\n\n      - parallel:\n          - name: Read PR Number\n            id: pr-number\n            uses: juliangruber/read-file-action@271ff311a4947af354c6abcd696a306553b9ec18 # v1.1.8\n            with:\n              path: temp/size/number.txt\n\n          - name: Read base branch\n            id: pr-base\n            uses: juliangruber/read-file-action@271ff311a4947af354c6abcd696a306553b9ec18 # v1.1.8\n            with:\n              path: temp/size/base.txt\n\n      - name: Download Previous Size Data\n        uses: dawidd6/action-download-artifact@a92c7ae74cf1df8810783758581e485ac3aaa309 # v28\n        with:\n          branch: ${{ steps.pr-base.outputs.content }}\n          workflow: size-data.yml\n          event: push\n          name: size-data\n          path: temp/size-prev\n          if_no_artifact_found: warn\n\n      - name: Prepare report\n        run: node scripts/size-report.js > size-report.md\n\n      - name: Read Size Report\n        id: size-report\n        uses: juliangruber/read-file-action@271ff311a4947af354c6abcd696a306553b9ec18 # v1.1.8\n        with:\n          path: ./size-report.md\n\n      - name: Create Comment\n        # The original action repository is blocked by GitHub, so use its backup pinned to a commit.\n        uses: actions-cool/maintain-one-comment-backup@fbbc22ad1809c1bcf46f19b58397b6254773588c # backup for v3.0.0\n        with:\n          token: ${{ secrets.GITHUB_TOKEN }}\n          number: ${{ steps.pr-number.outputs.content }}\n          body: |\n            ${{ steps.size-report.outputs.content }}\n            <!-- VUE_CORE_SIZE -->\n          body-include: '<!-- VUE_CORE_SIZE -->'\n"
+  },
+  {
+   "path": ".github/workflows/test.yml",
+   "text": "name: 'test'\n\non: workflow_call\n\npermissions:\n  contents: read # to fetch code (actions/checkout)\n\njobs:\n  unit-test:\n    runs-on: ubuntu-latest\n    env:\n      PUPPETEER_SKIP_DOWNLOAD: 'true'\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          persist-credentials: false\n\n      - name: Install pnpm\n        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1\n\n      - name: Install Node.js\n        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version-file: '.node-version'\n          cache: 'pnpm'\n\n      - run: pnpm install\n\n      - name: Run unit tests\n        run: pnpm run test-unit\n\n  unit-test-windows:\n    runs-on: windows-latest\n    env:\n      PUPPETEER_SKIP_DOWNLOAD: 'true'\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          persist-credentials: false\n\n      - name: Install pnpm\n        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1\n\n      - name: Install Node.js\n        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version-file: '.node-version'\n          cache: 'pnpm'\n\n      - run: pnpm install\n\n      - parallel:\n          - name: Run compiler unit tests\n            run: pnpm run test-unit compiler\n\n          - name: Run ssr unit tests\n            run: pnpm run test-unit server-renderer\n\n  e2e-test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          persist-credentials: false\n\n      - name: Setup cache for Chromium binary\n        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0\n        with:\n          path: ~/.cache/puppeteer\n          key: chromium-${{ hashFiles('pnpm-lock.yaml') }}\n\n      - name: Setup cache for Playwright browsers\n        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0\n        with:\n          path: ~/.cache/ms-playwright\n          key: playwright-${{ hashFiles('pnpm-lock.yaml') }}\n\n      - name: Install pnpm\n        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1\n\n      - name: Install Node.js\n        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version-file: '.node-version'\n          cache: 'pnpm'\n\n      - run: pnpm install\n      - run: node node_modules/puppeteer/install.mjs\n      - run: pnpm exec playwright install chromium\n\n      - name: Run e2e tests\n        run: pnpm run test-e2e\n\n      - name: verify treeshaking\n        run: node scripts/verify-treeshaking.js\n\n  lint-and-test-dts:\n    runs-on: ubuntu-latest\n    env:\n      PUPPETEER_SKIP_DOWNLOAD: 'true'\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          persist-credentials: false\n\n      - name: Install pnpm\n        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1\n\n      - name: Install Node.js\n        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version-file: '.node-version'\n          cache: 'pnpm'\n\n      - run: pnpm install\n\n      - parallel:\n          - name: Run eslint\n            run: pnpm run lint\n\n          - name: Run prettier\n            run: pnpm run format-check\n\n      - name: Run tsc\n        run: pnpm run check\n\n      - name: Run type declaration tests\n        run: pnpm run test-dts\n"
+  }
+ ],
+ "packageJson": "{\n  \"private\": true,\n  \"version\": \"3.5.47\",\n  \"packageManager\": \"pnpm@12.25.1\",\n  \"type\": \"module\",\n  \"scripts\": {\n    \"dev\": \"node scripts/dev.js\",\n    \"build\": \"node scripts/build.js\",\n    \"build-dts\": \"tsc -p tsconfig.build.json --noCheck && rollup -c rollup.dts.config.js\",\n    \"clean\": \"rimraf --glob packages/*/dist temp .eslintcache\",\n    \"size\": \"run-s \\\"size-*\\\" && node scripts/usage-size.js\",\n    \"size-global\": \"node scripts/build.js vue runtime-dom -f global -p --size\",\n    \"size-esm-runtime\": \"node scripts/build.js vue -f esm-bundler-runtime\",\n    \"size-esm\": \"node scripts/build.js runtime-dom runtime-core reactivity shared -f esm-bundler\",\n    \"check\": \"tsc --incremental --noEmit\",\n    \"lint\": \"eslint --cache .\",\n    \"format\": \"prettier --write --cache .\",\n    \"format-check\": \"prettier --check --cache .\",\n    \"test\": \"vitest\",\n    \"test-unit\": \"vitest --project unit*\",\n    \"test-e2e\": \"node scripts/build.js vue -f global -d && vitest --project e2e --project e2e-browser\",\n    \"test-dts\": \"run-s build-dts test-dts-only\",\n    \"test-dts-only\": \"tsc -p packages-private/dts-built-test/tsconfig.json && tsc -p ./packages-private/dts-test/tsconfig.test.json\",\n    \"test-coverage\": \"vitest run --project unit* --coverage\",\n    \"prebench\": \"node scripts/build.js -pf esm-browser reactivity\",\n    \"prebench-compare\": \"node scripts/build.js -pf esm-browser reactivity\",\n    \"bench\": \"vitest bench --project=unit --outputJson=temp/bench.json\",\n    \"bench-compare\": \"vitest bench --project=unit --compare=temp/bench.json\",\n    \"release\": \"node scripts/release.js\",\n    \"changelog\": \"conventional-changelog -p angular -i CHANGELOG.md -s\",\n    \"dev-esm\": \"node scripts/dev.js -if esm-bundler-runtime\",\n    \"dev-compiler\": \"run-p \\\"dev template-explorer\\\" serve\",\n    \"dev-sfc\": \"run-s dev-sfc-prepare dev-sfc-run\",\n    \"dev-sfc-prepare\": \"node scripts/pre-dev-sfc.js || npm run build-all-cjs\",\n    \"dev-sfc-serve\": \"vite packages-private/sfc-playground --host\",\n    \"dev-sfc-run\": \"run-p \\\"dev compiler-sfc -f esm-browser\\\" \\\"dev vue -if esm-bundler-runtime\\\" \\\"dev vue -ipf esm-browser-runtime\\\" \\\"dev server-renderer -if esm-bundler\\\" dev-sfc-serve\",\n    \"serve\": \"serve\",\n    \"open\": \"open http://localhost:3000/packages-private/template-explorer/local.html\",\n    \"build-sfc-playground\": \"run-s build-all-cjs build-runtime-esm build-browser-esm build-ssr-esm build-sfc-playground-self\",\n    \"build-all-cjs\": \"node scripts/build.js vue runtime compiler reactivity shared -af cjs\",\n    \"build-runtime-esm\": \"node scripts/build.js runtime reactivity shared -af esm-bundler && node scripts/build.js vue -f esm-bundler-runtime && node scripts/build.js vue -f esm-browser-runtime\",\n    \"build-browser-esm\": \"node scripts/build.js runtime reactivity shared -af esm-bundler && node scripts/build.js vue -f esm-bundler && node scripts/build.js vue -f esm-browser\",\n    \"build-ssr-esm\": \"node scripts/build.js compiler-sfc server-renderer -f esm-browser\",\n    \"build-sfc-playground-self\": \"cd packages-private/sfc-playground && npm run build\",\n    \"preinstall\": \"npx only-allow pnpm\",\n    \"postinstall\": \"simple-git-hooks\"\n  },\n  \"simple-git-hooks\": {\n    \"pre-commit\": \"pnpm lint-staged && pnpm check\",\n    \"commit-msg\": \"node scripts/verify-commit.js\"\n  },\n  \"lint-staged\": {\n    \"*.{js,json}\": [\n      \"prettier --write\"\n    ],\n    \"*.ts?(x)\": [\n      \"eslint --fix\",\n      \"prettier --parser=typescript --write\"\n    ]\n  },\n  \"engines\": {\n    \"node\": \">=20.0.0\"\n  },\n  \"devDependencies\": {\n    \"@babel/parser\": \"catalog:\",\n    \"@babel/types\": \"catalog:\",\n    \"@rollup/plugin-alias\": \"^6.0.1\",\n    \"@rollup/plugin-commonjs\": \"^29.0.3\",\n    \"@rollup/plugin-json\": \"^6.1.0\",\n    \"@rollup/plugin-node-resolve\": \"^16.0.3\",\n    \"@rollup/plugin-replace\": \"5.0.4\",\n    \"@swc/core\": \"^1.16.22\",\n    \"@types/hash-sum\": \"^1.0.2\",\n    \"@types/node\": \"^26.6.11\",\n    \"@types/serve-handler\": \"^6.1.4\",\n    \"@vitest/browser-playwright\": \"4.1.12\",\n    \"@vitest/coverage-v8\": \"^4.1.12\",\n    \"@vitest/eslint-plugin\": \"^1.6.28\",\n    \"@vue/consolidate\": \"1.0.0\",\n    \"conventional-changelog\": \"^8.1.3\",\n    \"conventional-changelog-angular\": \"^9.4.0\",\n    \"enquirer\": \"^2.4.1\",\n    \"esbuild\": \"^0.28.2\",\n    \"esbuild-plugin-polyfill-node\": \"^0.3.0\",\n    \"eslint\": \"^10.16.0\",\n    \"eslint-plugin-import-x\": \"^4.18.1\",\n    \"estree-walker\": \"catalog:\",\n    \"jsdom\": \"^30.1.3\",\n    \"lint-staged\": \"^17.6.3\",\n    \"lodash\": \"^4.18.1\",\n    \"magic-string\": \"^0.30.21\",\n    \"markdown-table\": \"^3.1.0\",\n    \"marked\": \"13.0.3\",\n    \"npm-run-all2\": \"^9.1.0\",\n    \"picocolors\": \"^1.1.1\",\n    \"playwright\": \"^1.65.2\",\n    \"prettier\": \"^3.10.1\",\n    \"pretty-bytes\": \"^7.2.0\",\n    \"pug\": \"^3.0.4\",\n    \"puppeteer\": \"~25.12.0\",\n    \"rimraf\": \"^6.1.4\",\n    \"rollup\": \"^4.69.2\",\n    \"rollup-plugin-dts\": \"^6.5.1\",\n    \"rollup-plugin-esbuild\": \"^6.2.1\",\n    \"rollup-plugin-polyfill-node\": \"^0.13.0\",\n    \"serve\": \"^14.2.8\",\n    \"serve-handler\": \"^6.1.8\",\n    \"simple-git-hooks\": \"^2.14.0\",\n    \"todomvc-app-css\": \"^2.4.3\",\n    \"tslib\": \"^2.9.1\",\n    \"typescript\": \"~6.0.3\",\n    \"typescript-eslint\": \"^8.74.0\",\n    \"verkit\": \"^0.5.0\",\n    \"vite\": \"catalog:\",\n    \"vitest\": \"^4.1.12\"\n  }\n}\n",
+ "has": {
+  "changesets": false,
+  "commitlint": false,
+  "dcoConfig": false,
+  "clabot": false
+ },
+ "sample": [
+  {
+   "number": 16562,
+   "title": "perf(compiler-core): hoist lowercase tag name out of close-tag stack scan",
+   "additions": 3,
+   "deletions": 2,
+   "files": [
+    "packages/compiler-core/src/parser.ts"
+   ]
+  },
+  {
+   "number": 16568,
+   "title": "types(runtime-core): export OnCleanup from vue",
+   "additions": 3,
+   "deletions": 2,
+   "files": [
+    "packages-private/dts-test/watch.test-d.ts",
+    "packages/runtime-core/src/index.ts"
+   ]
+  },
+  {
+   "number": 16561,
+   "title": "fix(runtime-vapor): do not skip initial undefined write in setAttr",
+   "additions": 78,
+   "deletions": 1,
+   "files": [
+    "packages/runtime-vapor/__tests__/dom/prop.spec.ts",
+    "packages/runtime-vapor/__tests__/hydration/basic.spec.ts",
+    "packages/runtime-vapor/src/dom/prop.ts"
+   ]
+  },
+  {
+   "number": 16560,
+   "title": "fix(compiler-vapor): avoid inlining foster-parented literal text into templates",
+   "additions": 112,
+   "deletions": 9,
+   "files": [
+    "packages/compiler-vapor/__tests__/transforms/transformText.spec.ts",
+    "packages/compiler-vapor/__tests__/transforms/vText.spec.ts",
+    "packages/compiler-vapor/src/transforms/transformText.ts",
+    "packages/compiler-vapor/src/transforms/vText.ts",
+    "packages/runtime-vapor/__tests__/dom/template.spec.ts"
+   ]
+  },
+  {
+   "number": 16559,
+   "title": "fix(compiler-vapor): do not lift dynamic event bindings in v-for",
+   "additions": 112,
+   "deletions": 2,
+   "files": [
+    "packages/compiler-vapor/__tests__/transforms/vFor.spec.ts",
+    "packages/compiler-vapor/src/generators/for.ts",
+    "packages/runtime-vapor/__tests__/for.spec.ts"
+   ]
+  },
+  {
+   "number": 16558,
+   "title": "fix(runtime-vapor): treat post-empty fragment updates as updates",
+   "additions": 141,
+   "deletions": 1,
+   "files": [
+    "packages/runtime-vapor/__tests__/componentSlots.spec.ts",
+    "packages/runtime-vapor/src/fragment.ts"
+   ]
+  },
+  {
+   "number": 16557,
+   "title": "fix(runtime-vapor): only register function directive cleanups",
+   "additions": 30,
+   "deletions": 1,
+   "files": [
+    "packages/runtime-vapor/__tests__/directives/customDirective.spec.ts",
+    "packages/runtime-vapor/src/directives/custom.ts"
+   ]
+  },
+  {
+   "number": 16556,
+   "title": "fix(runtime-vapor): start teleport hydration cursor after targetStart",
+   "additions": 141,
+   "deletions": 4,
+   "files": [
+    "packages/runtime-vapor/__tests__/hydration/teleport.spec.ts",
+    "packages/runtime-vapor/src/components/Teleport.ts"
+   ]
+  },
+  {
+   "number": 16555,
+   "title": "fix(server-renderer): call getSSRProps of a function directive",
+   "additions": 21,
+   "deletions": 1,
+   "files": [
+    "packages/server-renderer/__tests__/ssrDirectives.spec.ts",
+    "packages/server-renderer/src/helpers/ssrGetDirectiveProps.ts"
+   ]
+  },
+  {
+   "number": 16552,
+   "title": "fix(runtime-vapor): hand transition hooks to a vdom child after hydration",
+   "additions": 396,
+   "deletions": 5,
+   "files": [
+    "packages/runtime-vapor/__tests__/components/Transition.spec.ts",
+    "packages/runtime-vapor/__tests__/hydration/interopSlots.spec.ts",
+    "packages/runtime-vapor/__tests__/hydration/interopTransition.spec.ts",
+    "packages/runtime-vapor/src/components/Transition.ts",
+    "packages/runtime-vapor/src/components/TransitionGroup.ts",
+    "packages/runtime-vapor/src/fragment.ts",
+    "packages/runtime-vapor/src/vdomInterop.ts"
+   ]
+  },
+  {
+   "number": 16546,
+   "title": "fix(runtime-vapor): keep the bound style when hydrating a hidden v-show",
+   "additions": 557,
+   "deletions": 14,
+   "files": [
+    "packages/runtime-vapor/__tests__/hydration/interopBasic.spec.ts",
+    "packages/runtime-vapor/__tests__/hydration/mismatch.spec.ts",
+    "packages/runtime-vapor/src/directives/vShow.ts",
+    "packages/runtime-vapor/src/dom/prop.ts",
+    "packages/runtime-vapor/src/vdomInterop.ts"
+   ]
+  },
+  {
+   "number": 16547,
+   "title": "fix(compiler-vapor): ignore ref on <template> v-if, v-for and slots",
+   "additions": 17,
+   "deletions": 1,
+   "files": [
+    "packages/compiler-vapor/__tests__/transforms/transformTemplateRef.spec.ts",
+    "packages/compiler-vapor/src/transforms/transformTemplateRef.ts"
+   ]
+  },
+  {
+   "number": 16545,
+   "title": "fix(runtime-vapor): apply the initial v-model value before mounted hooks",
+   "additions": 215,
+   "deletions": 16,
+   "files": [
+    "packages/runtime-vapor/__tests__/directives/vModel.spec.ts",
+    "packages/runtime-vapor/src/directives/vModel.ts"
+   ]
+  },
+  {
+   "number": 16536,
+   "title": "fix(compiler-vapor): resolve namespaced component tags from props and refs",
+   "additions": 79,
+   "deletions": 12,
+   "files": [
+    "packages/compiler-vapor/__tests__/transforms/__snapshots__/transformElement.spec.ts.snap",
+    "packages/compiler-vapor/__tests__/transforms/transformElement.spec.ts",
+    "packages/compiler-vapor/src/generators/component.ts",
+    "packages/compiler-vapor/src/generators/expression.ts",
+    "packages/runtime-vapor/__tests__/componentProps.spec.ts"
+   ]
+  },
+  {
+   "number": 16104,
+   "title": "fix(compiler-sfc): skip factory for destructured function defaults of union-typed props",
+   "additions": 53,
+   "deletions": 5,
+   "files": [
+    "packages/compiler-sfc/__tests__/compileScript/__snapshots__/definePropsDestructure.spec.ts.snap",
+    "packages/compiler-sfc/__tests__/compileScript/definePropsDestructure.spec.ts",
+    "packages/compiler-sfc/src/script/defineProps.ts"
+   ]
+  },
+  {
+   "number": 16535,
+   "title": "fix(compiler-sfc): return an empty block for vapor script setup without template",
+   "additions": 19,
+   "deletions": 1,
+   "files": [
+    "packages/compiler-sfc/__tests__/compileScript.spec.ts",
+    "packages/compiler-sfc/src/compileScript.ts"
+   ]
+  },
+  {
+   "number": 16165,
+   "title": "fix(compiler-core): reset pre and v-pre state when parsing starts",
+   "additions": 23,
+   "deletions": 0,
+   "files": [
+    "packages/compiler-core/__tests__/parse.spec.ts",
+    "packages/compiler-core/src/parser.ts",
+    "packages/compiler-core/src/tokenizer.ts"
+   ]
+  },
+  {
+   "number": 16183,
+   "title": "fix(runtime-dom): support .left/.right modifiers on dynamic event names",
+   "additions": 112,
+   "deletions": 35,
+   "files": [
+    "packages/runtime-dom/__tests__/directives/vOn.spec.ts",
+    "packages/runtime-dom/src/directives/vOn.ts"
+   ]
+  },
+  {
+   "number": 16480,
+   "title": "fix(compiler-ssr): support v-model on custom elements",
+   "additions": 180,
+   "deletions": 19,
+   "files": [
+    "packages/compiler-ssr/__tests__/ssrVModel.spec.ts",
+    "packages/compiler-ssr/src/transforms/ssrTransformElement.ts",
+    "packages/compiler-ssr/src/transforms/ssrVModel.ts",
+    "packages/server-renderer/__tests__/ssrCompilerOptions.spec.ts"
+   ]
+  },
+  {
+   "number": 16533,
+   "title": "fix(compiler-vapor): handle empty interpolation in slot content",
+   "additions": 66,
+   "deletions": 10,
+   "files": [
+    "packages/compiler-vapor/__tests__/transforms/__snapshots__/expression.spec.ts.snap",
+    "packages/compiler-vapor/__tests__/transforms/__snapshots__/transformText.spec.ts.snap",
+    "packages/compiler-vapor/__tests__/transforms/transformText.spec.ts",
+    "packages/compiler-vapor/src/transforms/transformText.ts",
+    "packages/runtime-vapor/__tests__/componentSlots.spec.ts"
+   ]
+  },
+  {
+   "number": 16400,
+   "title": "perf(reactivity): read array flags once per instrumented method call",
+   "additions": 118,
+   "deletions": 13,
+   "files": [
+    "packages/reactivity/__benchmarks__/reactiveArray.bench.ts",
+    "packages/reactivity/__tests__/readonly.spec.ts",
+    "packages/reactivity/src/arrayInstrumentations.ts"
+   ]
+  },
+  {
+   "number": 16079,
+   "title": "fix(ssr): treat webkitdirectory as a boolean attribute",
+   "additions": 7,
+   "deletions": 1,
+   "files": [
+    "packages/server-renderer/__tests__/ssrRenderAttrs.spec.ts",
+    "packages/shared/src/domAttrConfig.ts"
+   ]
+  },
+  {
+   "number": 16185,
+   "title": "fix(ssr): render attributes with bigint values",
+   "additions": 36,
+   "deletions": 1,
+   "files": [
+    "packages/runtime-core/__tests__/hydration.spec.ts",
+    "packages/server-renderer/__tests__/ssrRenderAttrs.spec.ts",
+    "packages/shared/src/domAttrConfig.ts"
+   ]
+  },
+  {
+   "number": 16452,
+   "title": "fix(compiler-sfc): keep defineModel type for custom elements in prod",
+   "additions": 43,
+   "deletions": 2,
+   "files": [
+    "packages/compiler-sfc/__tests__/compileScript/__snapshots__/defineModel.spec.ts.snap",
+    "packages/compiler-sfc/__tests__/compileScript/defineModel.spec.ts",
+    "packages/compiler-sfc/src/script/defineModel.ts"
+   ]
+  },
+  {
+   "number": 16416,
+   "title": "fix(suspense): invalidate the discarded pending cycle on toggle back",
+   "additions": 86,
+   "deletions": 0,
+   "files": [
+    "packages/runtime-core/__tests__/components/Suspense.spec.ts",
+    "packages/runtime-core/src/components/Suspense.ts"
+   ]
+  },
+  {
+   "number": 16397,
+   "title": "perf(reactivity): track reactive arrays once in traverse",
+   "additions": 176,
+   "deletions": 6,
+   "files": [
+    "packages/reactivity/__benchmarks__/reactiveArray.bench.ts",
+    "packages/reactivity/__tests__/watch.spec.ts",
+    "packages/reactivity/src/watch.ts"
+   ]
+  },
+  {
+   "number": 16063,
+   "title": "fix(compiler-sfc): preserve full base URLs in srcset",
+   "additions": 173,
+   "deletions": 14,
+   "files": [
+    "packages/compiler-sfc/__tests__/templateTransformAssetUrl.spec.ts",
+    "packages/compiler-sfc/__tests__/templateTransformSrcset.spec.ts",
+    "packages/compiler-sfc/src/template/templateUtils.ts",
+    "packages/compiler-sfc/src/template/transformAssetUrl.ts",
+    "packages/compiler-sfc/src/template/transformSrcset.ts"
+   ]
+  },
+  {
+   "number": 15958,
+   "title": "fix(hydration): continue from the node after a static vnode mismatch",
+   "additions": 10,
+   "deletions": 1,
+   "files": [
+    "packages/runtime-core/__tests__/hydration.spec.ts",
+    "packages/runtime-core/src/hydration.ts"
+   ]
+  },
+  {
+   "number": 15959,
+   "title": "fix(watch): apply numeric deep to each of multiple sources",
+   "additions": 29,
+   "deletions": 1,
+   "files": [
+    "packages/reactivity/src/watch.ts",
+    "packages/runtime-core/__tests__/apiWatch.spec.ts"
+   ]
+  },
+  {
+   "number": 15894,
+   "title": "fix(compiler-core): keep svg, math and foreignObject as blocks in stable v-for",
+   "additions": 32,
+   "deletions": 8,
+   "files": [
+    "packages/compiler-core/src/transforms/transformElement.ts",
+    "packages/vue/__tests__/index.spec.ts"
+   ]
+  }
+ ]
+}

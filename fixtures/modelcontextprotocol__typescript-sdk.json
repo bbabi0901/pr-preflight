@@ -1,0 +1,552 @@
+{
+ "repo": "modelcontextprotocol/typescript-sdk",
+ "defaultBranch": "main",
+ "docs": [
+  {
+   "path": "CONTRIBUTING.md",
+   "text": "# Contributing to MCP TypeScript SDK\n\nWelcome, and thanks for your interest in contributing! We're glad you're here.\n\nThis document outlines how to contribute effectively to the TypeScript SDK.\n\n## Issues\n\n### Discuss Before You Code\n\n**Please open an issue before starting work on new features or significant changes.** This gives us a chance to align on approach and save you time if we see potential issues.\n\nWe'll close PRs for undiscussed features—not because we don't appreciate the effort, but because every merged feature becomes an ongoing maintenance burden for our small team of maintainers. Talking first helps us figure out together whether something belongs in the SDK.\n\nStraightforward bug fixes (a few lines of code with tests demonstrating the fix) can skip this step. For complex bugs that need significant changes, consider opening an issue first.\n\n### What Counts as \"Significant\"?\n\n- New public APIs or classes\n- Architectural changes or refactoring\n- Changes that touch multiple modules\n- Features that might require spec changes (these need a [SEP](https://modelcontextprotocol.io/community/sep-guidelines) first)\n\n### Writing Good Issues\n\nHelp us help you:\n\n- Lead with what's broken or what you need\n- Include code we can run to see the problem\n- Keep it focused—a clear problem statement goes a long way\n\nWe're a small team, so issues that include some upfront debugging help us move faster. Low-effort or obviously AI-generated issues will be closed.\n\n### Finding Issues to Work On\n\n| Label                                                                                                                                     | For                      | Description                                   |\n| ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | --------------------------------------------- |\n| [`good first issue`](https://github.com/modelcontextprotocol/typescript-sdk/issues?q=is%3Aopen+is%3Aissue+label%3A%22good+first+issue%22) | Newcomers                | Can tackle without deep codebase knowledge    |\n| [`help wanted`](https://github.com/modelcontextprotocol/typescript-sdk/issues?q=is%3Aopen+is%3Aissue+label%3A%22help+wanted%22)           | Experienced contributors | Maintainers probably won't get to this        |\n| [`ready for work`](https://github.com/modelcontextprotocol/typescript-sdk/issues?q=is%3Aopen+is%3Aissue+label%3A%22ready+for+work%22)     | Maintainers              | Triaged and ready for a maintainer to pick up |\n\nIssues labeled `needs confirmation`, `needs repro`, or `needs design` are **not** ready for work—wait for maintainer input before starting.\n\nBefore starting work, comment on the issue so we can assign it to you. This lets others know and avoids duplicate effort.\n\n## Pull Requests\n\nBy the time you open a PR, the \"what\" and \"why\" should already be settled in an issue. This keeps PR reviews focused on implementation rather than revisiting whether we should do it at all.\n\n### Branches\n\nThis repository has two main branches:\n\n- **`main`** – v2 of the SDK (the stable release line). This is a monorepo with split packages.\n- **`v1.x`** – stable v1 release. Bug fixes and patches for v1 should target this branch.\n\n**Which branch should I use as a base?**\n\n- For **new features** or **v2-related work**: base your PR on `main`\n- For **v1 bug fixes** or **patches**: base your PR on `v1.x`\n\n### Scope\n\nSmall PRs get reviewed fast. Large PRs sit in the queue.\n\nWe can review a few dozen lines in a few minutes. But a PR touching hundreds of lines across many files takes real effort to verify—and things inevitably slip through. If your change is big, break it into a stack of smaller PRs or get clear alignment from a maintainer on your\napproach in an issue before submitting a large PR.\n\n### What Gets Rejected\n\nPRs may be rejected for:\n\n- **Lack of prior discussion** — Features or significant changes without an approved issue\n- **Scope creep** — Changes that go beyond what was discussed or add unrequested features\n- **Misalignment with SDK direction** — Even well-implemented features may be rejected if they don't fit the SDK's goals\n- **Insufficient quality** — Code that doesn't meet clarity, maintainability, or style standards\n- **Overengineering** — Unnecessary complexity or abstraction for simple problems\n\n### Submitting Your PR\n\n1. Follow the existing code style\n2. Include tests for new functionality\n3. Update documentation as needed\n4. Keep changes focused and atomic\n5. Provide a clear description of changes\n\n## Development\n\n### Getting Started\n\nThis project uses [pnpm](https://pnpm.io/) as its package manager. If you don't have pnpm installed, enable it via [corepack](https://nodejs.org/api/corepack.html) (included with Node.js 16.9+):\n\n```bash\ncorepack enable\n```\n\nThen:\n\n1. Fork the repository\n2. Clone your fork: `git clone https://github.com/YOUR-USERNAME/typescript-sdk.git`\n3. Install dependencies: `pnpm install`\n4. Build the project: `pnpm build:all`\n5. Run tests: `pnpm test:all`\n\n### Workflow\n\n1. Create a new branch for your changes (based on `main` or `v1.x` as appropriate)\n2. Make your changes\n3. Run `pnpm lint:all` to ensure code style compliance\n4. Run `pnpm test:all` to verify all tests pass\n5. Submit a pull request\n\n### Good to know\n\nDetails about this repository that neither the code nor the tools will tell you.\n\n- **Spec** — The full spec text is at `https://modelcontextprotocol.io/llms-full.txt`, and the schema for a protocol revision is `schema/<revision>/schema.ts` in `modelcontextprotocol/modelcontextprotocol`.\n- **Tests** — Tests live under each package's `test/` directory; a test file next to its source never runs.\n- **Adapters** — The packages under `packages/middleware/` are thin adapters, versioned separately from client and server, so a user can run a new server with an older adapter.\n- **Package roots** — A package's root entry stays runtime-neutral so browser and Workers bundlers can use it; Node-only code lives at a subpath export such as `./stdio`.\n- **Migration guide** — `docs/migration/upgrade-to-v2.md` covers the upgrade from v1 only. Its text lives in the agent skill `skills/mcp-typescript-sdk-upgrade-to-v2/` (one `references/` file per subsystem), which the page includes, so edit it there; mechanical renames go in `packages/codemod/src/migrations/v1-to-v2/mappings/`.\n- **Skills guides** — The text of `docs/servers/skills.md` and `docs/clients/skills.md` lives in the agent skill `skills/mcp-typescript-sdk-skills/` (`references/server.md` and `references/client.md`), which the pages include, so edit it there.\n\n### Running Examples\n\nSee [`examples/README.md`](examples/README.md) for the full list of runnable examples — one self-verifying client/server pair per directory.\n\nQuick start:\n\n```bash\n# Run any story's server\npnpm --filter @mcp-examples/tools server -- --http --port 3000\n\n# Run its client (in another terminal)\npnpm --filter @mcp-examples/tools client -- --http http://127.0.0.1:3000/\n\n# Run every story over every transport × era leg\npnpm run:examples\n```\n\n## Releasing v1.x Patches\n\nThe `v1.x` branch contains the stable v1 release. To release a patch:\n\n### Latest v1.x (e.g., v1.25.3)\n\n```bash\ngit checkout v1.x\ngit pull origin v1.x\n# Apply your fix or cherry-pick commits\nnpm version patch      # Bumps version and creates tag (e.g., v1.25.3)\ngit push origin v1.x --tags\n```\n\nThe tag push automatically triggers the release workflow.\n\n### Older minor versions (e.g., v1.23.2)\n\nFor patching older minor versions that aren't on the `v1.x` branch:\n\n```bash\n# 1. Create a release branch from the last release tag\ngit checkout -b release/1.23 v1.23.1\n\n# 2. Apply your fixes (cherry-pick or manual)\ngit cherry-pick <commit-hash>\n\n# 3. Bump version and push\nnpm version patch      # Creates v1.23.2 tag\ngit push origin release/1.23 --tags\n```\n\nThen manually trigger the \"Publish v1.x\" workflow from [GitHub Actions](https://github.com/modelcontextprotocol/typescript-sdk/actions/workflows/release-v1x.yml), specifying the tag (e.g., `v1.23.2`).\n\n### npm Tags\n\nv1.x releases are published with `release-X.Y` npm tags (e.g., `release-1.25`), not `latest`. To install a specific minor version:\n\n```bash\nnpm install @modelcontextprotocol/sdk@release-1.25\n```\n\n## Policies\n\n### Code of Conduct\n\nThis project follows our [Code of Conduct](CODE_OF_CONDUCT.md). Please review it before contributing.\n\n### Reporting Issues\n\n- Use the [GitHub issue tracker](https://github.com/modelcontextprotocol/typescript-sdk/issues)\n- Search existing issues before creating a new one\n- Provide clear reproduction steps\n\n### Security Issues\n\nPlease review our [Security Policy](SECURITY.md) for reporting security vulnerabilities.\n\n### License\n\nBy contributing, you agree that your code contributions will be licensed under the Apache License 2.0. Documentation contributions (excluding specifications) are licensed under CC-BY 4.0. See the [LICENSE](LICENSE) file for details.\n"
+  }
+ ],
+ "prTemplates": [],
+ "workflows": [
+  {
+   "path": ".github/workflows/claude.yml",
+   "text": "# Source: https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md\nname: Claude Code\n\non:\n  issue_comment:\n    types: [created]\n  pull_request_review_comment:\n    types: [created]\n  issues:\n    types: [opened, assigned]\n  pull_request_review:\n    types: [submitted]\n\njobs:\n  claude:\n    if: |\n      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude') && !startsWith(github.event.comment.body, '@claude review')) ||\n      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||\n      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||\n      (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))\n    runs-on: ubuntu-latest\n    permissions:\n      contents: read\n      pull-requests: read\n      issues: read\n      id-token: write\n      actions: read\n    steps:\n      - name: Checkout repository\n        uses: actions/checkout@v7\n        with:\n          fetch-depth: 1\n\n      - name: Run Claude Code\n        id: claude\n        uses: anthropics/claude-code-action@v1\n        with:\n          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}\n          use_commit_signing: true\n          additional_permissions: |\n            actions: read\n"
+  },
+  {
+   "path": ".github/workflows/conformance.yml",
+   "text": "name: Conformance Tests\n\non:\n    push:\n        branches: [main, v2-2026-07-28]\n    pull_request:\n    workflow_dispatch:\n\nconcurrency:\n    group: conformance-${{ github.ref }}\n    cancel-in-progress: true\n\npermissions:\n    contents: read\n\njobs:\n    client-conformance:\n        runs-on: ubuntu-latest\n        steps:\n            - uses: actions/checkout@v7\n            - name: Install pnpm\n              uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0\n              with:\n                  run_install: false\n            - uses: actions/setup-node@v6\n              with:\n                  node-version: 24\n                  cache: pnpm\n                  cache-dependency-path: pnpm-lock.yaml\n            - run: pnpm install\n            - run: pnpm run build:all\n            - run: pnpm run test:conformance:client:all\n            - run: pnpm --filter @modelcontextprotocol/test-conformance run test:conformance:client:skills:2026\n            - run: pnpm --filter @modelcontextprotocol/test-conformance run test:conformance:client:2026\n\n    server-conformance:\n        runs-on: ubuntu-latest\n        steps:\n            - uses: actions/checkout@v7\n            - name: Install pnpm\n              uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0\n              with:\n                  run_install: false\n            - uses: actions/setup-node@v6\n              with:\n                  node-version: 24\n                  cache: pnpm\n                  cache-dependency-path: pnpm-lock.yaml\n            - run: pnpm install\n            - run: pnpm run build:all\n            - run: pnpm run test:conformance:server\n            - run: pnpm run test:conformance:server:draft\n            - run: pnpm run test:conformance:server:extensions\n            - run: pnpm --filter @modelcontextprotocol/test-conformance run test:conformance:server:skills:2025\n            - run: pnpm --filter @modelcontextprotocol/test-conformance run test:conformance:server:2026\n"
+  },
+  {
+   "path": ".github/workflows/deploy-docs.yml",
+   "text": "name: Deploy Docs\n\non:\n    push:\n        branches:\n            - main\n            - v1.x\n    workflow_dispatch:\n\nconcurrency:\n    group: deploy-docs\n    cancel-in-progress: true\n\njobs:\n    deploy-docs:\n        runs-on: ubuntu-latest\n\n        permissions:\n            contents: read\n            pages: write\n            id-token: write\n\n        environment:\n            name: github-pages\n            url: ${{ steps.deployment.outputs.page_url }}\n\n        steps:\n            - uses: actions/checkout@v7\n\n            - name: Install pnpm\n              uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0\n              with:\n                  run_install: false\n            - uses: actions/setup-node@v6\n              with:\n                  node-version: 24\n                  cache: pnpm\n                  cache-dependency-path: pnpm-lock.yaml\n\n            - name: Install dependencies\n              run: pnpm install\n\n            - name: Build multi-version docs site\n              run: bash scripts/build-docs-site.sh tmp/docs-combined\n\n            - name: Configure Pages\n              uses: actions/configure-pages@v6\n\n            - name: Upload Pages artifact\n              uses: actions/upload-pages-artifact@v4\n              with:\n                  path: tmp/docs-combined\n\n            - name: Deploy to GitHub Pages\n              id: deployment\n              uses: actions/deploy-pages@v5\n"
+  },
+  {
+   "path": ".github/workflows/examples.yml",
+   "text": "name: Examples\n\non:\n    push:\n        branches:\n            - main\n            - v2-2026-07-28\n    pull_request:\n    workflow_dispatch:\n\npermissions:\n    contents: read\n\nconcurrency:\n    group: ${{ github.workflow }}-${{ github.ref }}\n    cancel-in-progress: true\n\njobs:\n    # Builds the workspace + examples and e2e-runs every examples/<story>/ pair\n    # over every transport it supports. Each client.ts is a self-verifying test\n    # (asserts and exits non-zero on any mismatch). This is part of the per-PR\n    # gate basket — a red examples run blocks merge.\n    examples:\n        name: examples (build + e2e)\n        runs-on: ubuntu-latest\n        steps:\n            - uses: actions/checkout@v7\n\n            - name: Install pnpm\n              uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0\n              with:\n                  run_install: false\n\n            - uses: actions/setup-node@v6\n              with:\n                  node-version: 24\n                  cache: pnpm\n                  cache-dependency-path: pnpm-lock.yaml\n\n            - run: pnpm install\n\n            # The workspace packages the examples import resolve to built dists\n            # (the gap that killed an earlier examples smoke suite).\n            - run: pnpm run build:all\n\n            - name: Run all example pairs (transport × era)\n              run: pnpm tsx scripts/examples/run-examples.ts\n\n            # Every docs-page companion under examples/guides/ is a real program\n            # (the page's quoted output comes from it). Run each one; a file whose\n            # first line is \"// docs: typecheck-only\" is skipped.\n            - name: Run guide examples\n              run: pnpm docs:examples\n"
+  },
+  {
+   "path": ".github/workflows/main.yml",
+   "text": "on:\n    push:\n        branches:\n            - main\n            - v2-2026-07-28\n    pull_request:\n    workflow_dispatch:\n\nconcurrency:\n    group: ${{ github.workflow }}-${{ github.ref }}\n    cancel-in-progress: true\n\njobs:\n    build:\n        runs-on: ubuntu-latest\n\n        steps:\n            - uses: actions/checkout@v7\n\n            - name: Install pnpm\n              uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0\n              id: pnpm-install\n              with:\n                  run_install: false\n            - uses: actions/setup-node@v6\n              with:\n                  node-version: 24\n                  cache: pnpm\n                  cache-dependency-path: pnpm-lock.yaml\n\n            - run: pnpm install\n            - run: pnpm run check:all\n            - run: pnpm run build:all\n            - run: node scripts/smoke-dist-types.mjs\n\n    test:\n        runs-on: ubuntu-latest\n        strategy:\n            fail-fast: false\n            matrix:\n                node-version: [20, 22, 24]\n\n        steps:\n            - uses: actions/checkout@v7\n\n            - name: Install pnpm\n              uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0\n              id: pnpm-install\n              with:\n                  run_install: false\n            - uses: actions/setup-node@v6\n              with:\n                  node-version: ${{ matrix.node-version }}\n                  cache: pnpm\n                  cache-dependency-path: pnpm-lock.yaml\n\n            - run: pnpm install\n\n            # The e2e suite has its own job below; everything else runs here.\n            - run: pnpm -r --filter '!@modelcontextprotocol/test-e2e' test\n\n    test-e2e:\n        runs-on: ubuntu-latest\n        strategy:\n            fail-fast: false\n            matrix:\n                node-version: [20, 22, 24]\n\n        steps:\n            - uses: actions/checkout@v7\n\n            - name: Install pnpm\n              uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0\n              id: pnpm-install\n              with:\n                  run_install: false\n            - uses: actions/setup-node@v6\n              with:\n                  node-version: ${{ matrix.node-version }}\n                  cache: pnpm\n                  cache-dependency-path: pnpm-lock.yaml\n\n            - run: pnpm install\n\n            - run: pnpm --filter @modelcontextprotocol/test-e2e test\n\n    test-runtimes:\n        runs-on: ubuntu-latest\n        strategy:\n            fail-fast: false\n            matrix:\n                include:\n                    - runtime: bun\n                      version: \"1.x\"\n                    - runtime: deno\n                      version: v2.x\n        steps:\n            - uses: actions/checkout@v7\n            - name: Install pnpm\n              uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0\n              with:\n                  run_install: false\n            - uses: actions/setup-node@v6\n              with:\n                  node-version: 24\n                  cache: pnpm\n                  cache-dependency-path: pnpm-lock.yaml\n            - name: Set up Bun\n              if: matrix.runtime == 'bun'\n              uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2\n              with:\n                  bun-version: ${{ matrix.version }}\n            - name: Set up Deno\n              if: matrix.runtime == 'deno'\n              uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2\n              with:\n                  deno-version: ${{ matrix.version }}\n            - run: pnpm install\n            - run: pnpm build:all\n            - name: Run ${{ matrix.runtime }} integration tests\n              run: pnpm --filter @modelcontextprotocol/test-integration test:integration:${{ matrix.runtime }}\n\n"
+  },
+  {
+   "path": ".github/workflows/publish.yml",
+   "text": "name: Publish Any Commit\n\npermissions:\n    contents: read\n\non:\n    pull_request:\n    push:\n        branches:\n            - '**'\n        tags:\n            - '!**'\n\njobs:\n    pkg-publish:\n        runs-on: ubuntu-latest\n\n        steps:\n            - uses: actions/checkout@v7\n\n            - name: Install pnpm\n              uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0\n              with:\n                  run_install: false\n\n            - name: Setup Node.js\n              uses: actions/setup-node@v6\n              with:\n                  node-version: 24\n                  cache: pnpm\n                  cache-dependency-path: pnpm-lock.yaml\n                  registry-url: 'https://registry.npmjs.org'\n\n            - name: Install dependencies\n              run: pnpm install\n\n            - name: Build packages\n              run: pnpm run build:all\n\n            - name: Publish preview packages\n              run:\n                  pnpm dlx pkg-pr-new publish --packageManager=npm --pnpm './packages/core' './packages/server' './packages/server-legacy' './packages/client'\n                  './packages/codemod' './packages/middleware/express' './packages/middleware/fastify' './packages/middleware/hono' './packages/middleware/node'\n"
+  },
+  {
+   "path": ".github/workflows/release.yml",
+   "text": "name: Release\n\non:\n    push:\n        branches:\n            - main\n\nconcurrency: ${{ github.workflow }}-${{ github.ref }}\n\njobs:\n    version:\n        name: Version\n        runs-on: ubuntu-latest\n        permissions:\n            contents: write\n            pull-requests: write\n        outputs:\n            hasChangesets: ${{ steps.changesets.outputs.hasChangesets }}\n            allPublished: ${{ steps.registry.outputs.allPublished }}\n        steps:\n            - uses: actions/checkout@v7\n\n            - name: Install pnpm\n              uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0\n              with:\n                  run_install: false\n\n            - name: Setup Node.js\n              uses: actions/setup-node@v6\n              with:\n                  node-version: 24\n                  cache: pnpm\n                  cache-dependency-path: pnpm-lock.yaml\n\n            - name: Install dependencies\n              run: pnpm install\n\n            - name: Check npm for unpublished versions\n              id: registry\n              continue-on-error: true\n              run: node scripts/check-unpublished.mjs\n\n            - name: Create or update Version Packages PR\n              id: changesets\n              uses: changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d # v1\n              env:\n                  GITHUB_TOKEN: ${{ github.token }}\n\n    publish:\n        name: Publish\n        needs: version\n        # Runs unless changesets are pending or the check proved every version is already on npm; a crashed check proves nothing.\n        if: needs.version.outputs.hasChangesets == 'false' && needs.version.outputs.allPublished != 'true'\n        runs-on: ubuntu-latest\n        environment: release\n        permissions:\n            contents: write\n            id-token: write\n        steps:\n            - uses: actions/checkout@v7\n\n            - name: Install pnpm\n              uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0\n              with:\n                  run_install: false\n\n            - name: Setup Node.js\n              uses: actions/setup-node@v6\n              with:\n                  node-version: 24\n                  cache: pnpm\n                  cache-dependency-path: pnpm-lock.yaml\n\n            - name: Install dependencies\n              run: pnpm install\n\n            # pnpm@10 delegates `pnpm publish` to the npm CLI; OIDC trusted publishing\n            # requires npm >=11.5.1, which Node 24's bundled npm only satisfies from\n            # ~24.6 onward. Install a recent-enough npm so we don't depend on which Node patch resolves.\n            - name: Ensure npm CLI supports OIDC trusted publishing\n              run: npm install -g npm@11.5.1\n\n            - name: Publish to npm\n              uses: changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d # v1\n              with:\n                  publish: pnpm run ci:publish\n              env:\n                  GITHUB_TOKEN: ${{ github.token }}\n                  NPM_CONFIG_PROVENANCE: 'true'\n"
+  }
+ ],
+ "packageJson": "{\n    \"name\": \"@modelcontextprotocol/sdk\",\n    \"private\": true,\n    \"version\": \"2.0.0-alpha.0\",\n    \"description\": \"Model Context Protocol implementation for TypeScript\",\n    \"license\": \"Apache-2.0\",\n    \"author\": \"Model Context Protocol a Series of LF Projects, LLC.\",\n    \"homepage\": \"https://modelcontextprotocol.io\",\n    \"bugs\": \"https://github.com/modelcontextprotocol/typescript-sdk/issues\",\n    \"type\": \"module\",\n    \"repository\": {\n        \"type\": \"git\",\n        \"url\": \"git+https://github.com/modelcontextprotocol/typescript-sdk.git\"\n    },\n    \"engines\": {\n        \"node\": \">=20\"\n    },\n    \"packageManager\": \"pnpm@10.26.1\",\n    \"keywords\": [\n        \"modelcontextprotocol\",\n        \"mcp\"\n    ],\n    \"scripts\": {\n        \"fetch:schema-twins\": \"tsx scripts/fetch-schema-twins.ts\",\n        \"fetch:spec-examples\": \"tsx scripts/fetch-spec-examples.ts\",\n        \"fetch:spec-types\": \"tsx scripts/fetch-spec-types.ts\",\n        \"sync:snippets\": \"tsx scripts/sync-snippets.ts\",\n        \"check:skills\": \"tsx scripts/check-skills.ts\",\n        \"examples:oauth-server:w\": \"pnpm --filter @mcp-examples/oauth exec tsx --watch server.ts\",\n        \"run:examples\": \"tsx scripts/examples/run-examples.ts\",\n        \"docs:examples\": \"tsx scripts/run-guide-examples.ts\",\n        \"docs:api\": \"typedoc\",\n        \"docs:dev\": \"vitepress dev docs\",\n        \"docs:build\": \"pnpm docs:api && vitepress build docs\",\n        \"docs:multi\": \"bash scripts/build-docs-site.sh\",\n        \"docs:check\": \"pnpm docs:build\",\n        \"typecheck:all\": \"pnpm -r typecheck\",\n        \"build:all\": \"pnpm -r build\",\n        \"ci:publish\": \"pnpm run build:all && pnpm changeset publish\",\n        \"prepack:all\": \"pnpm -r prepack\",\n        \"lint:all\": \"pnpm sync:snippets --check && pnpm check:skills && pnpm -r lint\",\n        \"lint:fix:all\": \"pnpm sync:snippets && pnpm -r lint:fix\",\n        \"check:all\": \"pnpm sync:snippets --check && pnpm check:skills && pnpm -r typecheck && pnpm -r lint && pnpm run docs:check\",\n        \"test:all\": \"pnpm -r test\",\n        \"prepare\": \"npx --no-install lefthook install\",\n        \"test:conformance:client\": \"pnpm --filter @modelcontextprotocol/test-conformance run test:conformance:client\",\n        \"test:conformance:client:all\": \"pnpm --filter @modelcontextprotocol/test-conformance run test:conformance:client:all\",\n        \"test:conformance:client:run\": \"pnpm --filter @modelcontextprotocol/test-conformance run test:conformance:client:run\",\n        \"test:conformance:server\": \"pnpm --filter @modelcontextprotocol/test-conformance run test:conformance:server\",\n        \"test:conformance:server:draft\": \"pnpm --filter @modelcontextprotocol/test-conformance run test:conformance:server:draft\",\n        \"test:conformance:server:extensions\": \"pnpm --filter @modelcontextprotocol/test-conformance run test:conformance:server:extensions\",\n        \"test:conformance:server:all\": \"pnpm --filter @modelcontextprotocol/test-conformance run test:conformance:server:all\",\n        \"test:conformance:server:run\": \"pnpm --filter @modelcontextprotocol/test-conformance run test:conformance:server:run\",\n        \"test:conformance:all\": \"pnpm run test:conformance:client:all && pnpm run test:conformance:server:all\"\n    },\n    \"devDependencies\": {\n        \"@cfworker/json-schema\": \"catalog:runtimeShared\",\n        \"@changesets/changelog-github\": \"^0.5.2\",\n        \"@changesets/cli\": \"^2.29.8\",\n        \"@eslint/js\": \"catalog:devTools\",\n        \"@modelcontextprotocol/client\": \"workspace:^\",\n        \"@modelcontextprotocol/node\": \"workspace:^\",\n        \"@modelcontextprotocol/server\": \"workspace:^\",\n        \"@types/content-type\": \"catalog:devTools\",\n        \"@types/cors\": \"catalog:devTools\",\n        \"@types/cross-spawn\": \"catalog:devTools\",\n        \"@types/eventsource\": \"catalog:devTools\",\n        \"@types/express\": \"catalog:devTools\",\n        \"@types/express-serve-static-core\": \"catalog:devTools\",\n        \"@types/node\": \"^24.10.1\",\n        \"@types/supertest\": \"catalog:devTools\",\n        \"@typescript/native-preview\": \"catalog:devTools\",\n        \"eslint\": \"catalog:devTools\",\n        \"eslint-config-prettier\": \"catalog:devTools\",\n        \"eslint-plugin-n\": \"catalog:devTools\",\n        \"fast-glob\": \"^3.3.3\",\n        \"lefthook\": \"^2.0.16\",\n        \"prettier\": \"catalog:devTools\",\n        \"supertest\": \"catalog:devTools\",\n        \"tsdown\": \"catalog:devTools\",\n        \"tslib\": \"^2.8.1\",\n        \"tsx\": \"catalog:devTools\",\n        \"typedoc\": \"catalog:devTools\",\n        \"typedoc-plugin-markdown\": \"^4.12.0\",\n        \"typedoc-vitepress-theme\": \"^1.1.3\",\n        \"typescript\": \"catalog:devTools\",\n        \"typescript-eslint\": \"catalog:devTools\",\n        \"vitepress\": \"^1.6.4\",\n        \"vitest\": \"catalog:devTools\",\n        \"zod\": \"catalog:runtimeShared\"\n    },\n    \"resolutions\": {\n        \"strip-ansi\": \"6.0.1\"\n    }\n}\n",
+ "has": {
+  "changesets": true,
+  "commitlint": false,
+  "dcoConfig": false,
+  "clabot": false
+ },
+ "sample": [
+  {
+   "number": 3254,
+   "title": "build: declare sideEffects in core, client and server",
+   "additions": 64,
+   "deletions": 0,
+   "files": [
+    ".changeset/side-effects-flag.md",
+    "packages/client/package.json",
+    "packages/client/test/client/treeShaking.test.ts",
+    "packages/core/package.json",
+    "packages/server/package.json",
+    "pnpm-lock.yaml"
+   ]
+  },
+  {
+   "number": 3255,
+   "title": "fix(core): keep the 2025 wire schemas lazy on import",
+   "additions": 16,
+   "deletions": 3,
+   "files": [
+    "packages/core-internal/src/wire/codec.ts",
+    "packages/core-internal/test/wire/lazySchemas.test.ts"
+   ]
+  },
+  {
+   "number": 3016,
+   "title": "fix(docs): use relative POSIX package entry globs",
+   "additions": 3,
+   "deletions": 3,
+   "files": [
+    "typedoc.config.mjs"
+   ]
+  },
+  {
+   "number": 2877,
+   "title": "fix(client/auth): allow opting out of prompt=consent for offline_access",
+   "additions": 93,
+   "deletions": 3,
+   "files": [
+    ".changeset/skip-offline-access-consent-prompt.md",
+    "docs/clients/oauth.md",
+    "packages/client/src/client/auth.ts",
+    "packages/client/test/client/auth.test.ts"
+   ]
+  },
+  {
+   "number": 2858,
+   "title": "fix(spec): freeze 2026-07-28 release references",
+   "additions": 152,
+   "deletions": 186,
+   "files": [
+    ".github/workflows/update-spec-types.yml",
+    "REVIEW.md",
+    "packages/core-internal/src/types/README.md",
+    "packages/core-internal/src/types/spec.types.2026-07-28.ts",
+    "packages/core-internal/src/wire/rev2026-07-28/buildSchemas.ts",
+    "packages/core-internal/src/wire/rev2026-07-28/schemas.ts",
+    "packages/core-internal/test/corpus/fixtures/2026-07-28/SubscriptionsListenResultResponse/listen-closed-response.json",
+    "packages/core-internal/test/corpus/fixtures/2026-07-28/manifest.json",
+    "packages/core-internal/test/corpus/schema-twins/2026-07-28.schema.json",
+    "packages/core-internal/test/corpus/schema-twins/manifest.json",
+    "packages/core-internal/test/corpus/specCorpus.test.ts",
+    "packages/core-internal/test/spec.types.2026-07-28.test.ts",
+    "packages/core-internal/test/wire/schemaTwinConformance.test.ts",
+    "packages/server/src/server/listenRouter.ts",
+    "packages/server/src/server/server.ts",
+    "packages/server/test/server/createMcpHandlerListen.test.ts",
+    "packages/server/test/server/serveStdioListen.test.ts",
+    "scripts/fetch-schema-twins.ts",
+    "scripts/fetch-spec-examples.ts",
+    "scripts/fetch-spec-types.ts"
+   ]
+  },
+  {
+   "number": 3002,
+   "title": "fix(server): set Allow: POST on stateless legacy 405 responses",
+   "additions": 12,
+   "deletions": 3,
+   "files": [
+    ".changeset/stateless-405-allow-header.md",
+    "packages/server/src/server/createMcpHandler.ts",
+    "packages/server/test/server/createMcpHandler.test.ts",
+    "packages/server/test/server/legacyStatelessFallback.test.ts",
+    "test/e2e/requirements.ts",
+    "test/e2e/scenarios/hosting-entry-http.test.ts"
+   ]
+  },
+  {
+   "number": 3068,
+   "title": "docs: publish the Skills over MCP guides as an agent skill",
+   "additions": 581,
+   "deletions": 347,
+   "files": [
+    "CONTRIBUTING.md",
+    "docs/.vitepress/skill.ts",
+    "docs/_meta/CONVENTIONS.md",
+    "docs/clients/skills.md",
+    "docs/servers/skills.md",
+    "examples/guides/README.md",
+    "examples/guides/clients/skills.examples.ts",
+    "examples/guides/servers/skills.examples.ts",
+    "scripts/sync-snippets.ts",
+    "skills/mcp-typescript-sdk-skills/SKILL.md",
+    "skills/mcp-typescript-sdk-skills/references/client.md",
+    "skills/mcp-typescript-sdk-skills/references/server.md"
+   ]
+  },
+  {
+   "number": 3065,
+   "title": "test(e2e): cover the Skills extension (SEP-2640)",
+   "additions": 1220,
+   "deletions": 0,
+   "files": [
+    "test/e2e/requirements.ts",
+    "test/e2e/scenarios/skills.test.ts",
+    "test/e2e/tsconfig.json"
+   ]
+  },
+  {
+   "number": 3057,
+   "title": "fix(server): preserve forwarded params and support modern low-level connections",
+   "additions": 305,
+   "deletions": 18,
+   "files": [
+    ".changeset/forwarded-notification-params.md",
+    ".changeset/per-request-transport-revision.md",
+    "docs/advanced/low-level-server.md",
+    "docs/migration/support-2026-07-28.md",
+    "docs/servers/notifications.md",
+    "packages/server/src/server/perRequestTransport.ts",
+    "packages/server/src/server/server.ts",
+    "packages/server/src/server/serverEventBus.ts",
+    "test/integration/test/server/forwardNotifications.test.ts"
+   ]
+  },
+  {
+   "number": 3047,
+   "title": "feat: Skills extension (SEP-2640) for server and client",
+   "additions": 7854,
+   "deletions": 75,
+   "files": [
+    ".changeset/skills-extension.md",
+    ".github/workflows/conformance.yml",
+    "docs/.vitepress/nav.ts",
+    "docs/clients/skills.md",
+    "docs/servers/skills.md",
+    "examples/README.md",
+    "examples/client-quickstart/tsconfig.json",
+    "examples/guides/clients/skills.examples.ts",
+    "examples/guides/servers/skills.examples.ts",
+    "examples/guides/servers/skills/acme/billing/refunds/SKILL.md",
+    "examples/guides/servers/skills/git-workflow/SKILL.md",
+    "examples/guides/servers/skills/git-workflow/references/REVIEW.md",
+    "examples/server-quickstart/tsconfig.json",
+    "examples/shared/tsconfig.json",
+    "examples/skills/README.md",
+    "examples/skills/client.ts",
+    "examples/skills/package.json",
+    "examples/skills/server.ts",
+    "examples/skills/skills/acme/billing/refunds/SKILL.md",
+    "examples/skills/skills/acme/billing/refunds/escalation/SKILL.md",
+    "examples/skills/skills/acme/billing/refunds/templates/refund-email.md",
+    "examples/skills/skills/git-workflow/SKILL.md",
+    "examples/skills/skills/git-workflow/references/REVIEW.md",
+    "examples/tsconfig.json",
+    "packages/client/package.json",
+    "packages/client/src/client/client.ts",
+    "packages/client/src/ext/skills/entries.ts",
+    "packages/client/src/ext/skills/errors.ts",
+    "packages/client/src/ext/skills/index.ts",
+    "packages/client/src/ext/skills/pageSchemas.ts",
+    "packages/client/src/ext/skills/skillsClient.ts",
+    "packages/client/src/ext/skills/verify.ts",
+    "packages/client/test/client/barrelClean.test.ts",
+    "packages/client/test/client/errorBrandConformance.test.ts",
+    "packages/client/test/ext/skills/fixtures.ts",
+    "packages/client/test/ext/skills/read.test.ts",
+    "packages/client/test/ext/skills/scripted.ts",
+    "packages/client/test/ext/skills/skillsClient.test.ts",
+    "packages/client/test/ext/skills/verify.test.ts",
+    "packages/client/tsconfig.json",
+    "packages/client/tsdown.config.ts",
+    "packages/core-internal/package.json",
+    "packages/core-internal/src/ext/skills/bytes.ts",
+    "packages/core-internal/src/ext/skills/entry.ts",
+    "packages/core-internal/src/ext/skills/frontmatter.ts",
+    "packages/core-internal/src/ext/skills/index.ts",
+    "packages/core-internal/src/ext/skills/mime.ts",
+    "packages/core-internal/src/ext/skills/uri.ts",
+    "packages/core-internal/src/index.ts",
+    "packages/core-internal/test/ext/skills/bytes.test.ts"
+   ]
+  },
+  {
+   "number": 2968,
+   "title": "Docs/migration skill",
+   "additions": 2078,
+   "deletions": 1853,
+   "files": [
+    "CONTRIBUTING.md",
+    "docs/.vitepress/config.mts",
+    "docs/.vitepress/llms.ts",
+    "docs/.vitepress/skill.ts",
+    "docs/behavior-surface-pins.md",
+    "docs/migration/index.md",
+    "docs/migration/support-2026-07-28.md",
+    "docs/migration/upgrade-to-v2.md",
+    "package.json",
+    "scripts/check-skills.ts",
+    "skills/mcp-typescript-sdk-upgrade-to-v2/SKILL.md",
+    "skills/mcp-typescript-sdk-upgrade-to-v2/references/auth.md",
+    "skills/mcp-typescript-sdk-upgrade-to-v2/references/behavioral-changes.md",
+    "skills/mcp-typescript-sdk-upgrade-to-v2/references/enhancements.md",
+    "skills/mcp-typescript-sdk-upgrade-to-v2/references/errors.md",
+    "skills/mcp-typescript-sdk-upgrade-to-v2/references/http-headers.md",
+    "skills/mcp-typescript-sdk-upgrade-to-v2/references/imports-transports.md",
+    "skills/mcp-typescript-sdk-upgrade-to-v2/references/packaging-runtime.md",
+    "skills/mcp-typescript-sdk-upgrade-to-v2/references/protocol-ctx.md",
+    "skills/mcp-typescript-sdk-upgrade-to-v2/references/server-registration.md",
+    "skills/mcp-typescript-sdk-upgrade-to-v2/references/types-schemas.md",
+    "skills/mcp-typescript-sdk-upgrade-to-v2/references/unchanged-apis.md"
+   ]
+  },
+  {
+   "number": 2613,
+   "title": "fix: mirror params.taskId into Mcp-Name for tasks requests (SEP-2663)",
+   "additions": 184,
+   "deletions": 45,
+   "files": [
+    ".changeset/tasks-mcp-name-header.md",
+    "docs/migration/support-2026-07-28.md",
+    "packages/client/src/client/streamableHttp.ts",
+    "packages/client/test/client/mcpParamMirroring.test.ts",
+    "packages/core-internal/src/shared/inboundClassification.ts",
+    "packages/core-internal/test/shared/standardHeaderValidation.test.ts",
+    "packages/server/test/server/stdHeaderValidation.test.ts",
+    "test/e2e/helpers/index.ts"
+   ]
+  },
+  {
+   "number": 3005,
+   "title": "fix(server): reflect resource title updates in list responses",
+   "additions": 111,
+   "deletions": 2,
+   "files": [
+    ".changeset/resource-title-updates.md",
+    "packages/server/src/server/mcp.ts",
+    "test/integration/test/server/resourceTitleUpdate.test.ts"
+   ]
+  },
+  {
+   "number": 2814,
+   "title": "fix: add explicit | undefined to Transport optional properties (v1.x backport of #1766)",
+   "additions": 18,
+   "deletions": 8,
+   "files": [
+    ".changeset/fix-transport-exact-optional-property-types.md",
+    "src/shared/transport.ts"
+   ]
+  },
+  {
+   "number": 2582,
+   "title": "fix(codemod): keep a file's leading comment block above rewritten imports",
+   "additions": 225,
+   "deletions": 12,
+   "files": [
+    ".changeset/codemod-preserve-file-header.md",
+    "packages/codemod/src/migrations/v1-to-v2/transforms/importPaths.ts",
+    "packages/codemod/src/utils/importUtils.ts",
+    "packages/codemod/test/commentInsertion.test.ts",
+    "packages/codemod/test/v1-to-v2/transforms/importPaths.test.ts"
+   ]
+  },
+  {
+   "number": 2045,
+   "title": "[v1.x] fix(server): accept tools/call and prompts/get requests that omit arguments",
+   "additions": 167,
+   "deletions": 2,
+   "files": [
+    ".changeset/fix-optional-arguments-prompts-tools.md",
+    "src/server/mcp.ts",
+    "test/server/mcp.test.ts"
+   ]
+  },
+  {
+   "number": 2107,
+   "title": "fix(server): accept prompts/get requests that omit arguments",
+   "additions": 91,
+   "deletions": 1,
+   "files": [
+    ".changeset/fix-omitted-prompt-arguments.md",
+    "packages/server/src/server/mcp.ts",
+    "test/integration/test/server/mcp.test.ts"
+   ]
+  },
+  {
+   "number": 2846,
+   "title": "fix(client): update eventsource-parser for large SSE responses",
+   "additions": 10,
+   "deletions": 11,
+   "files": [
+    ".changeset/eventsource-parser-large-sse-memory.md",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml"
+   ]
+  },
+  {
+   "number": 2914,
+   "title": "[v1.x] examples: close idle sessions and cap the session map",
+   "additions": 504,
+   "deletions": 140,
+   "files": [
+    "docs/server.md",
+    "src/examples/server/elicitationFormExample.ts",
+    "src/examples/server/elicitationUrlExample.ts",
+    "src/examples/server/jsonResponseStreamableHttp.ts",
+    "src/examples/server/simpleStreamableHttp.ts",
+    "src/examples/server/simpleTaskInteractive.ts",
+    "src/examples/server/sseAndStreamableHttpCompatibleServer.ts",
+    "src/examples/server/ssePollingExample.ts",
+    "src/examples/server/standaloneSseWithGetStreamableHttp.ts",
+    "test/e2e/helpers/index.ts",
+    "test/e2e/requirements.ts"
+   ]
+  },
+  {
+   "number": 2913,
+   "title": "docs: close idle sessions and cap the session map in the sessions guide and examples",
+   "additions": 216,
+   "deletions": 35,
+   "files": [
+    "docs/serving/sessions-state-scaling.md",
+    "examples/elicitation/server.ts",
+    "examples/guides/serving/sessions-state-scaling.examples.ts",
+    "examples/legacy-routing/server.ts",
+    "examples/repl/server.ts",
+    "examples/sse-polling/server.ts",
+    "examples/standalone-get/server.ts"
+   ]
+  },
+  {
+   "number": 2756,
+   "title": "docs: validate input-required elicitation examples",
+   "additions": 39,
+   "deletions": 16,
+   "files": [
+    "docs/servers/input-required.md",
+    "examples/guides/servers/input-required.examples.ts",
+    "examples/mrtr/server.ts",
+    "packages/core-internal/src/shared/inputRequired.ts"
+   ]
+  },
+  {
+   "number": 2841,
+   "title": "Typecheck the three test workspace packages, and fix the registerPrompt typing defect they were hiding",
+   "additions": 113,
+   "deletions": 43,
+   "files": [
+    ".changeset/register-prompt-context-only-overload.md",
+    "packages/server/src/server/mcp.ts",
+    "packages/server/test/server/registerPromptNoArgs.test.ts",
+    "pnpm-lock.yaml",
+    "test/conformance/package.json",
+    "test/conformance/src/everythingServer.ts",
+    "test/conformance/tsconfig.json",
+    "test/helpers/package.json",
+    "test/integration/package.json",
+    "test/integration/test/client/client.test.ts",
+    "test/integration/test/server.test.ts",
+    "test/integration/test/server/cloudflareWorkers.test.ts",
+    "test/integration/test/server/declaredCapabilities.test.ts",
+    "test/integration/test/server/dualEraStdio.test.ts",
+    "test/integration/test/server/elicitation.test.ts",
+    "test/integration/test/server/mcp.test.ts",
+    "test/integration/test/standardSchema.test.ts"
+   ]
+  },
+  {
+   "number": 2599,
+   "title": "fix(core): serve tasks/get and tasks/cancel on 2026-07-28 with an explicit schema",
+   "additions": 250,
+   "deletions": 18,
+   "files": [
+    ".changeset/era-gate-explicit-schema-handlers.md",
+    "docs/migration/support-2026-07-28.md",
+    "packages/core-internal/src/shared/protocol.ts",
+    "packages/core-internal/src/wire/codec.ts",
+    "packages/core-internal/test/wire/eraGates.test.ts"
+   ]
+  },
+  {
+   "number": 2888,
+   "title": "[v1.x] Bind stored OAuth credentials to the authorization server that issued them",
+   "additions": 956,
+   "deletions": 40,
+   "files": [
+    ".changeset/bind-oauth-credentials-to-issuer.md",
+    "docs/client.md",
+    "src/client/auth-extensions.ts",
+    "src/client/auth.ts",
+    "src/examples/client/simpleClientCredentials.ts",
+    "src/server/auth/providers/proxyProvider.ts",
+    "src/shared/auth.ts",
+    "test/client/auth-extensions.test.ts",
+    "test/client/auth.test.ts",
+    "test/client/sse.test.ts",
+    "test/client/streamableHttp.test.ts",
+    "test/e2e/scenarios/client-auth.test.ts",
+    "test/server/auth/providers/proxyProvider.test.ts"
+   ]
+  },
+  {
+   "number": 2887,
+   "title": "fix(client): deprecate omitting expectedIssuer and apply the SEP-2352 issuer check consistently",
+   "additions": 499,
+   "deletions": 77,
+   "files": [
+    ".changeset/expected-issuer-deprecate-omission.md",
+    "docs/clients/machine-auth.md",
+    "docs/migration/upgrade-to-v2.md",
+    "examples/guides/clients/machine-auth.examples.ts",
+    "examples/oauth-client-credentials/README.md",
+    "examples/oauth-client-credentials/client.ts",
+    "examples/oauth/dualModeAuth.ts",
+    "packages/client/src/client/auth.ts",
+    "packages/client/src/client/authErrors.ts",
+    "packages/client/src/client/authExtensions.examples.ts",
+    "packages/client/src/client/authExtensions.ts",
+    "packages/client/src/client/crossAppAccess.ts",
+    "packages/client/test/client/auth.test.ts",
+    "packages/client/test/client/authExtensions.test.ts",
+    "packages/client/test/client/crossAppAccess.test.ts",
+    "packages/core-internal/src/shared/authUtils.ts",
+    "packages/core-internal/test/shared/authUtils.test.ts",
+    "packages/core/src/auth.ts",
+    "packages/server-legacy/src/auth/providers/proxyProvider.ts",
+    "packages/server-legacy/test/auth/providers/proxyProvider.test.ts",
+    "test/e2e/scenarios/client-auth.test.ts"
+   ]
+  },
+  {
+   "number": 2651,
+   "title": "fix(server): close a listen stream that has honored nothing",
+   "additions": 66,
+   "deletions": 1,
+   "files": [
+    ".changeset/listen-close-when-nothing-honored.md",
+    "packages/server/src/server/listenRouter.ts",
+    "packages/server/test/server/createMcpHandlerListen.test.ts",
+    "test/e2e/scenarios/subscriptions.test.ts"
+   ]
+  },
+  {
+   "number": 2862,
+   "title": "fix(client): preserve _meta on input_required results",
+   "additions": 72,
+   "deletions": 5,
+   "files": [
+    ".changeset/input-required-meta-passthrough.md",
+    "packages/client/test/client/inputRequiredEngine.test.ts",
+    "packages/core-internal/src/shared/inputRequiredEngine.ts",
+    "packages/core-internal/src/wire/codec.ts",
+    "packages/core-internal/src/wire/rev2026-07-28/codec.ts",
+    "packages/core-internal/test/shared/inputRequiredFunnel.test.ts"
+   ]
+  },
+  {
+   "number": 2768,
+   "title": "docs(client): correct token endpoint TLS citation",
+   "additions": 16,
+   "deletions": 6,
+   "files": [
+    ".changeset/correct-token-endpoint-tls-citation.md",
+    "packages/client/src/client/auth.ts",
+    "packages/client/src/client/authErrors.ts"
+   ]
+  },
+  {
+   "number": 2778,
+   "title": "fix(server): restore onclose after modern exchanges",
+   "additions": 58,
+   "deletions": 1,
+   "files": [
+    ".changeset/curvy-rivers-restore.md",
+    "packages/server/src/server/createMcpHandler.ts",
+    "packages/server/test/server/createMcpHandler.test.ts"
+   ]
+  },
+  {
+   "number": 2597,
+   "title": "fix(client): treat *.localhost as loopback for OAuth token endpoints",
+   "additions": 43,
+   "deletions": 23,
+   "files": [
+    ".changeset/loopback-localhost-subdomains.md",
+    "docs/migration/upgrade-to-v2.md",
+    "packages/client/src/client/auth.ts",
+    "packages/client/src/client/authErrors.ts",
+    "packages/client/test/client/auth.test.ts",
+    "test/e2e/requirements.ts"
+   ]
+  }
+ ]
+}

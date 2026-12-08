@@ -1,0 +1,750 @@
+{
+ "repo": "callstack/react-native-paper",
+ "defaultBranch": "main",
+ "docs": [
+  {
+   "path": "AGENTS.md",
+   "text": "# Project instructions\n\nRead and follow the relevant project guidance before making or reviewing changes:\n\n- [README.md](README.md) for the project overview and documentation links.\n- [CONTRIBUTING.md](CONTRIBUTING.md) for setup, development workflow, validation, component guidelines, and commit conventions.\n- [package.json](package.json) for the package manager version and available scripts.\n- [CI workflow](.github/workflows/ci.yml) for build and validation checks.\n- [Pull request template](.github/pull_request_template.md) when preparing a pull request.\n\nFor implementation and review, apply the shared review instructions:\n\n- [General review standards](.github/copilot-instructions.md).\n- [TypeScript and React rules](.github/instructions/code.instructions.md) for JavaScript and TypeScript files.\n- [Documentation rules](.github/instructions/docs.instructions.md) for Markdown and MDX files.\n- [Test rules](.github/instructions/tests.instructions.md) for test files.\n"
+  },
+  {
+   "path": "CONTRIBUTING.md",
+   "text": "# Contributing to React Native Paper\n\n## Code of Conduct\n\nWe want this community to be friendly and respectful to each other. Please read [the full text](https://callstack.com/code-of-conduct/?utm_source=github.com&utm_medium=referral&utm_campaign=react-native-paper&utm_term=code-of-conduct) so that you can understand what actions will and will not be tolerated.\n\n## Our Development Process\n\nThe core team works directly on GitHub and all work is public.\n\n### Development workflow\n\n> **Working on your first pull request?** You can learn how from this _free_ series: [How to Contribute to an Open Source Project on GitHub](https://egghead.io/courses/how-to-contribute-to-an-open-source-project-on-github).\n\n1. Fork the repo and create your branch from `main` (a guide on [how to fork a repository](https://help.github.com/articles/fork-a-repo/)).\n2. Use the Node.js version specified in `.nvmrc`.\n3. Run `yarn` on the root level, to setup the development environment.\n4. Do the changes you want and test them out in the example app before sending a pull request.\n\n### Commit message convention\n\nWe follow the [conventional commits specification](https://www.conventionalcommits.org/en) for our commit messages:\n\n- `fix`: bug fixes, e.g. fix Button color on DarkTheme.\n- `feat`: new features, e.g. add Snackbar component.\n- `refactor`: code refactor, e.g. new folder structure for components.\n- `docs`: changes into documentation, e.g. add usage example for Button.\n- `test`: adding or updating tests, eg unit, snapshot testing.\n- `chore`: tooling changes, e.g. change the CI configuration.\n- `BREAKING CHANGE`: for changes that break existing usage, e.g. change API of a component.\n\nOur pre-commit hooks verify that your commit message matches this format when committing.\n\n### Linting and tests\n\nWe use `typescript` for type checking, `eslint` with `prettier` for linting and formatting the code, and `jest` for testing. Our pre-commit hooks verify that type checking, linting, and tests pass when committing. You can also run the following commands manually:\n\n- `yarn typecheck`: type-check files with `tsc`.\n- `yarn lint`: lint files with `eslint` and `prettier`.\n- `yarn test`: run unit tests with `jest`.\n\n### Sending a pull request\n\nWhen you're sending a pull request:\n\n- Prefer small pull requests focused on one change.\n- Verify that `typecheck`, `lint` and all tests are passing.\n- Preview the documentation to make sure it looks good.\n- Follow the pull request template when opening a pull request.\n\nWhen you're working on a component:\n\n- Follow the guidelines described in the [official material design docs](https://m3.material.io/).\n- Write a brief description of every prop when defining the props type to aid with documentation.\n- Provide an example usage for the component (check other components to get an idea).\n- Update the type definitions for TypeScript if you changed an API or added a component.\n\n### Running the example\n\nThe example app uses [Expo](https://expo.dev/) development build for the React Native example.\n\nFirst, generate the native projects:\n\n```sh\nyarn example expo prebuild\n```\n\nThen build and install the development build:\n\n```sh\nyarn example ios\n```\n\nor:\n\n```sh\nyarn example android\n```\n\nAfter you're done, you can run `yarn example start` in the project root and scan the QR code to launch it on your device, or press `i`, `a` or `w` to launch it on the iOS simulator, Android emulator, or web browser, respectively.\n\n### Testing a specific pull request/commit\n\nIf you want to test the changes brought by a pull request, you can do so by pointing at the git-commit or branch in your `package.json` file. For example:\n\n```json\n{\n  \"dependencies\": {\n    \"react-native-paper\": \"git+https://github.com/callstack/react-native-paper.git#<commit-hash>\"\n  }\n}\n```\n\nThen run `yarn install`/`npm install` in your project to install the package from the git repository.\n\nAlternatively, you may clone the `react-native-paper` repo and use the [yalc](https://github.com/wclr/yalc) tool to link the package to the project.\n\n### Working on documentation\n\nTo preview the documentation, run `yarn docs dev` in the project root.\n\n### Publishing a release\n\nWe use [release-it](https://github.com/webpro/release-it) to automate our release. If you have publish access to the NPM package, run the following from the main branch, always with the exact version you want to publish:\n\n```sh\nyarn release 6.0.0-beta.0 --dry-run\nyarn release 6.0.0-beta.0\n```\n\n- Always pass the version. A bare `yarn release` applies the bump the commit history recommends, which can be a stable or major version you did not intend. npm never accepts the same version twice, so a wrong version cannot be taken back.\n- Start with the dry run. Before running it for real, check the compare range in the changelog heading it prints (for example `v6.0.0-alpha.0...v6.0.0-alpha.1`) and the `--tag` on the `npm publish` line.\n- The npm tag and the GitHub prerelease flag follow the version: `6.0.0-beta.0` is published under the `beta` tag as a GitHub prerelease, `6.0.0` under `latest` as a regular release.\n- The GitHub release is created as a draft. Once `npm publish` has succeeded, add the release notes and publish the draft:\n\n```sh\ngh release edit v6.0.0-beta.0 --notes-file notes.md --draft=false\n```\n\nNOTE: You must have a `GITHUB_TOKEN` environment variable available. You can create a GitHub access token with the \"repo\" access [here](https://github.com/settings/tokens).\n\nYou also need to be logged in to npm with an account that can publish the package: check with `npm whoami`, and run `npm login` if it fails.\n\nPublishing the GitHub release also deploys the example app via EAS, so keep the release a draft until npm has the package. If there were no native code changes, it'll ship an OTA update.\n\nOtherwise, for stable releases:\n\n- The Android build is automatically submitted to Google Play for review\n- The iOS build is automatically uploaded to App Store Connect and needs to be manually submitted for review\n\nPre-release builds are shipped to the internal track on Google Play for Android and TestFlight for iOS. They shouldn't be submitted to the App Store for review, or the stable build with the same version would be rejected.\n\n## Reporting issues\n\nYou can report issues on our [bug tracker](https://github.com/callstack/react-native-paper/issues). Please follow the issue template when opening an issue.\n\n## License\n\nBy contributing to React Native Paper, you agree that your contributions will be licensed under its **MIT** license.\n"
+  }
+ ],
+ "prTemplates": [
+  {
+   "path": ".github/pull_request_template.md",
+   "text": "<!-- Please provide enough information so that others can review your pull request. -->\n<!-- Keep pull requests small and focused on a single change. -->\n\n### Motivation\n\n<!-- Explain the **motivation** for making this change. What existing problem does the pull request solve? Keep it concise and don't describe implementation details. -->\n\n### Related issue\n\n<!-- If this pull request addresses an existing issue, link to the issue. If an issue is not present, describe the issue here. -->\n\n### Screenshots / Videos\n\n<!-- Provide screenshots or videos if the change affects UI, and Before/After comparisons if applicable. -->\n\n### Test plan\n\n<!-- Describe the **steps to test this change manually**, so that a reviewer can verify it. Don't repeat checks already covered in automated tests. -->\n"
+  }
+ ],
+ "workflows": [
+  {
+   "path": ".github/workflows/build-example-apps.yml",
+   "text": "name: Build example apps\n\non:\n  push:\n    branches:\n      - main\n    paths:\n      - '**'\n      - '!docs/**'\n      - '!**/*.md'\n      - '!**/__tests__/**'\n      - '!jest/**'\n      - '!.github/workflows/**'\n      - '.github/workflows/build-example-apps.yml'\n  pull_request:\n    paths:\n      - '**'\n      - '!docs/**'\n      - '!**/*.md'\n      - '!**/__tests__/**'\n      - '!jest/**'\n      - '!.github/workflows/**'\n      - '.github/workflows/build-example-apps.yml'\n  workflow_dispatch:\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: ${{ github.workflow }}-${{ github.ref }}\n  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n\njobs:\n  build-android:\n    name: Build Android\n    runs-on: ubuntu-latest\n    timeout-minutes: 60\n    steps:\n      - name: Checkout\n        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2\n\n      - name: Setup\n        uses: ./.github/actions/setup\n\n      - name: Calculate fingerprint\n        id: fingerprint\n        working-directory: example\n        run: |\n          fingerprint=$(yarn expo-updates fingerprint:generate --platform android | jq -er .hash)\n          echo \"fingerprint=$fingerprint\" >> \"$GITHUB_OUTPUT\"\n\n      - name: Cache release build\n        id: cache\n        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5\n        with:\n          path: react-native-paper-example.apk\n          key: android-${{ steps.fingerprint.outputs.fingerprint }}-${{ hashFiles('.github/workflows/build-example-apps.yml') }}\n\n      - name: Setup JDK\n        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1\n        with:\n          distribution: temurin\n          java-version: 17\n\n      - name: Build Android app\n        if: steps.cache.outputs.cache-hit != 'true'\n        working-directory: example\n        run: |\n          yarn expo prebuild --platform android --no-install\n          cd android\n          ./gradlew :app:assembleRelease -Dorg.gradle.jvmargs=-XX:MaxMetaspaceSize=1g -PreactNativeArchitectures=arm64-v8a,x86_64\n          mv app/build/outputs/apk/release/app-release.apk ../../react-native-paper-example.apk\n\n      - name: Repack cached build\n        if: steps.cache.outputs.cache-hit == 'true'\n        working-directory: example\n        run: |\n          yarn dlx @expo/repack-app@0.10.3 \\\n            --platform android \\\n            --source-app ../react-native-paper-example.apk \\\n            --output ../react-native-paper-example.apk\n\n      - name: Upload APK\n        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1\n        with:\n          path: react-native-paper-example.apk\n          archive: false\n          retention-days: 30\n\n  build-ios:\n    name: Build iOS\n    runs-on: macos-latest\n    timeout-minutes: 60\n    steps:\n      - name: Checkout\n        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2\n\n      - name: Setup\n        uses: ./.github/actions/setup\n\n      - name: Calculate fingerprint\n        id: fingerprint\n        working-directory: example\n        run: |\n          fingerprint=$(yarn expo-updates fingerprint:generate --platform ios | jq -er .hash)\n          echo \"fingerprint=$fingerprint\" >> \"$GITHUB_OUTPUT\"\n\n      - name: Cache release build\n        id: cache\n        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5\n        with:\n          path: react-native-paper-example.app\n          key: ios-${{ steps.fingerprint.outputs.fingerprint }}-${{ hashFiles('.github/workflows/build-example-apps.yml') }}\n\n      - name: Build iOS app\n        if: steps.cache.outputs.cache-hit != 'true'\n        working-directory: example\n        run: |\n          yarn expo prebuild --platform ios --no-install\n          cd ios\n          pod install\n          xcodebuild build \\\n            -workspace ReactNativePaperExample.xcworkspace \\\n            -scheme ReactNativePaperExample \\\n            -configuration Release \\\n            -destination 'generic/platform=iOS Simulator' \\\n            -derivedDataPath build \\\n            ARCHS=arm64\n          mv build/Build/Products/Release-iphonesimulator/ReactNativePaperExample.app ../../react-native-paper-example.app\n\n      - name: Repack cached build\n        if: steps.cache.outputs.cache-hit == 'true'\n        working-directory: example\n        run: |\n          mv ../react-native-paper-example.app \"$RUNNER_TEMP/cached.app\"\n          yarn dlx @expo/repack-app@0.10.3 \\\n            --platform ios \\\n            --source-app \"$RUNNER_TEMP/cached.app\" \\\n            --output ../react-native-paper-example.app\n\n      - name: Archive app\n        run: ditto -c -k --keepParent react-native-paper-example.app react-native-paper-example.app.zip\n\n      - name: Upload app\n        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1\n        with:\n          path: react-native-paper-example.app.zip\n          archive: false\n          retention-days: 30\n"
+  },
+  {
+   "path": ".github/workflows/ci.yml",
+   "text": "name: CI\n\non:\n  push:\n    branches:\n      - main\n  pull_request:\n\npermissions:\n  contents: read\n\njobs:\n  lint:\n    name: Lint\n    runs-on: ubuntu-latest\n    steps:\n      - name: Checkout\n        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2\n\n      - name: Setup\n        uses: ./.github/actions/setup\n\n      - name: Lint\n        run: yarn lint\n\n  typecheck:\n    name: Typecheck\n    runs-on: ubuntu-latest\n    steps:\n      - name: Checkout\n        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2\n\n      - name: Setup\n        uses: ./.github/actions/setup\n\n      - name: Check types\n        run: yarn typecheck\n\n      # React Native < 0.87 still uses its legacy types by default\n      - name: Check types against legacy React Native types\n        run: yarn tsc -p tsconfig.build.json --noEmit --customConditions react-native-paper-source,react-native-legacy-deep-imports\n\n  unit-tests:\n    name: Unit tests\n    strategy:\n      fail-fast: false\n      matrix:\n        os:\n          - ubuntu-latest\n          - windows-latest\n    runs-on: ${{ matrix.os }}\n    steps:\n      - name: Checkout\n        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2\n\n      - name: Setup\n        uses: ./.github/actions/setup\n\n      - name: Restore Jest cache\n        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5\n        with:\n          path: ./cache/jest\n          key: jest-cache-${{ runner.os }}-${{ github.ref_name }}\n          restore-keys: jest-cache-${{ runner.os }}-\n\n      - name: Run unit tests\n        run: yarn test --maxWorkers=2 --coverage\n\n      - name: Upload coverage\n        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1\n        if: always()\n        with:\n          name: coverage-${{ runner.os }}\n          path: coverage\n\n  build-package:\n    name: Build package\n    runs-on: ubuntu-latest\n    steps:\n      - name: Checkout\n        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2\n\n      - name: Setup\n        uses: ./.github/actions/setup\n\n      - name: Build package\n        run: yarn prepack\n\n  build-example:\n    name: Build example\n    runs-on: ubuntu-latest\n    steps:\n      - name: Checkout\n        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2\n\n      - name: Setup\n        uses: ./.github/actions/setup\n\n      - name: Build example\n        run: yarn example expo export --platform all\n\n  build-docs:\n    name: Build docs\n    if: github.event_name == 'pull_request'\n    runs-on: ubuntu-latest\n    steps:\n      - name: Checkout\n        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2\n\n      - name: Setup\n        uses: ./.github/actions/setup\n\n      - name: Build docs\n        run: yarn --cwd docs build\n\n      - name: Upload docs\n        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1\n        with:\n          name: docs\n          path: docs/build\n"
+  },
+  {
+   "path": ".github/workflows/contributor-label.yml",
+   "text": "name: Contributor Label\n\non:\n  pull_request_target:\n    types: [opened, reopened]\n\npermissions:\n  issues: write\n  pull-requests: write\n\njobs:\n  label:\n    name: Add contributor label\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0\n        id: app-token\n        with:\n          app-id: ${{ secrets.ORG_MEMBERSHIP_APP_ID }}\n          private-key: ${{ secrets.ORG_MEMBERSHIP_APP_PRIVATE_KEY }}\n          owner: callstack-internal\n          permission-members: read\n\n      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0\n        env:\n          ORG_MEMBERSHIP_TOKEN: ${{ steps.app-token.outputs.token }}\n        with:\n          github-token: ${{ secrets.GITHUB_TOKEN }}\n          script: |\n            const owner = context.repo.owner;\n            const repo = context.repo.repo;\n\n            const label = 'Contributor: Internal';\n\n            const pullRequest = context.payload.pull_request;\n\n            if (pullRequest.labels.some(({ name }) => name === label)) {\n              return;\n            }\n\n            const username = pullRequest.user.login;\n\n            const { data } =\n              await github.rest.repos.getCollaboratorPermissionLevel({\n                owner,\n                repo,\n                username,\n              });\n\n            let isInternal =\n              ['MEMBER', 'OWNER'].includes(pullRequest.author_association) ||\n              ['admin', 'maintain', 'write'].includes(data.permission);\n\n            if (!isInternal) {\n              try {\n                const internalGithub = getOctokit(process.env.ORG_MEMBERSHIP_TOKEN);\n\n                await internalGithub.rest.orgs.checkMembershipForUser({\n                  org: 'callstack-internal',\n                  username,\n                });\n\n                isInternal = true;\n              } catch (error) {\n                if (error.status !== 404) {\n                  throw error;\n                }\n              }\n            }\n\n            if (!isInternal) {\n              return;\n            }\n\n            await github.rest.issues.addLabels({\n              owner,\n              repo,\n              issue_number: pullRequest.number,\n              labels: [label],\n            });\n"
+  },
+  {
+   "path": ".github/workflows/deploy-docs.yml",
+   "text": "name: Deploy docs\n\non:\n  push:\n    branches:\n      - main\n  workflow_dispatch:\n\npermissions:\n  contents: read\n  pages: write\n  id-token: write\n\nconcurrency:\n  group: pages\n  cancel-in-progress: false\n\njobs:\n  deploy:\n    name: Deploy docs\n    runs-on: ubuntu-latest\n    environment:\n      name: github-pages\n      url: ${{ steps.deployment.outputs.page_url }}\n    steps:\n      - name: Checkout\n        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2\n        with:\n          fetch-depth: 0\n\n      - name: Setup\n        uses: ./.github/actions/setup\n\n      - name: Generate 5.x docs\n        run: yarn --cwd docs generate:5x\n\n      - name: Build docs\n        run: yarn --cwd docs build\n\n      - name: Configure Pages\n        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0\n\n      - name: Upload Pages artifact\n        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0\n        with:\n          path: docs/build\n\n      - name: Deploy to GitHub Pages\n        id: deployment\n        uses: actions/deploy-pages@cd2ce8fcbc39b97be8ca5fce6e763baed58fa128 # v5.0.0\n"
+  },
+  {
+   "path": ".github/workflows/publish-example-app.yml",
+   "text": "name: Publish example app\n\non:\n  release:\n    types: [published]\n  workflow_dispatch:\n    inputs:\n      tag:\n        description: Release tag to publish the example app for, e.g. v6.0.0\n        required: true\n      platform:\n        description: Platform to build. Defaults to all.\n        required: false\n        default: all\n        type: choice\n        options:\n          - all\n          - ios\n          - android\n\npermissions:\n  contents: read\n\ndefaults:\n  run:\n    shell: bash\n\njobs:\n  check:\n    name: Check release is on main\n    runs-on: ubuntu-latest\n    env:\n      TAG: ${{ github.event.release.tag_name || inputs.tag }}\n    outputs:\n      on-main: ${{ steps.check.outputs.on-main }}\n      sha: ${{ steps.check.outputs.sha }}\n      tag: ${{ env.TAG }}\n      profile: ${{ steps.check.outputs.profile }}\n    steps:\n      - id: check\n        env:\n          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n          GH_REPO: ${{ github.repository }}\n        run: |\n          status=$(gh api \"repos/$GH_REPO/compare/main...$TAG\" --jq .status)\n\n          if [ \"$status\" = \"identical\" ] || [ \"$status\" = \"behind\" ]; then\n            sha=$(gh api \"repos/$GH_REPO/commits/$TAG\" --jq .sha)\n            echo \"on-main=true\" >> \"$GITHUB_OUTPUT\"\n            echo \"sha=$sha\" >> \"$GITHUB_OUTPUT\"\n          else\n            echo \"on-main=false\" >> \"$GITHUB_OUTPUT\"\n            echo \"::warning::$TAG is not on main ($status), nothing to deploy.\"\n            echo \"$TAG is not on main ($status), nothing to deploy.\" >> \"$GITHUB_STEP_SUMMARY\"\n          fi\n\n          if [ \"${TAG#*-}\" != \"$TAG\" ]; then\n            echo \"profile=preview\" >> \"$GITHUB_OUTPUT\"\n          else\n            echo \"profile=production\" >> \"$GITHUB_OUTPUT\"\n          fi\n\n  publish:\n    name: Build and submit example app\n    needs: check\n    if: needs.check.outputs.on-main == 'true'\n    runs-on: ubuntu-latest\n    concurrency:\n      # One queue per channel, so a pending preview run doesn't cancel a production one\n      group: publish-example-app-${{ needs.check.outputs.profile }}\n    steps:\n      - name: Checkout\n        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2\n        with:\n          ref: ${{ needs.check.outputs.sha }}\n\n      - name: Setup\n        uses: ./.github/actions/setup\n\n      - name: Setup Expo\n        uses: expo/expo-github-action@c7b66a9c327a43a8fa7c0158e7f30d6040d2481e # v8.2.1\n        with:\n          eas-version: 24.12.1\n          token: ${{ secrets.EXPO_TOKEN }}\n\n      - name: Check Expo authentication\n        working-directory: ./example\n        run: |\n          if ! eas whoami; then\n            echo \"::error::Could not authenticate with Expo, check EXPO_TOKEN.\"\n            exit 1\n          fi\n\n      - name: Set example app version from the release tag\n        working-directory: ./example\n        env:\n          TAG: ${{ needs.check.outputs.tag }}\n        run: |\n          version=\"${TAG#v}\"\n          version=\"${version%%-*}\"\n\n          if ! echo \"$version\" | grep -qE '^[0-9]+\\.[0-9]+\\.[0-9]+$'; then\n            echo \"::error::Could not read a major.minor.patch version from $TAG.\"\n            exit 1\n          fi\n\n          jq --arg version \"$version\" '.expo.version = $version' app.json > app.json.tmp\n          mv app.json.tmp app.json\n\n      - name: Decide between an update and a build\n        id: decide\n        working-directory: ./example\n        env:\n          PROFILE: ${{ needs.check.outputs.profile }}\n          PLATFORM: ${{ inputs.platform || 'all' }}\n        run: |\n          platforms=\"$PLATFORM\"\n          if [ \"$PLATFORM\" = \"all\" ]; then\n            platforms=\"ios android\"\n          fi\n\n          build=()\n          update=()\n          for platform in $platforms; do\n            hash=$(npx expo-updates fingerprint:generate --platform \"$platform\" | jq -er .hash)\n\n            existing=$(eas build:list \\\n              --platform \"$platform\" \\\n              --channel \"$PROFILE\" \\\n              --fingerprint-hash \"$hash\" \\\n              --status finished \\\n              --limit 1 \\\n              --json \\\n              --non-interactive | jq 'if type == \"array\" then length else \"notanarray\" end')\n\n            case \"$existing\" in\n              ''|*[!0-9]*)\n                echo \"::error::Could not read builds for $platform.\"\n                exit 1\n                ;;\n            esac\n\n            echo \"$platform: fingerprint $hash, $existing matching build(s)\"\n            if [ \"$existing\" -eq 0 ]; then\n              build+=(\"$platform\")\n            else\n              update+=(\"$platform\")\n            fi\n          done\n\n          # EAS takes a single platform or \"all\"\n          to_platform() {\n            case $# in\n              0) echo \"\" ;;\n              1) echo \"$1\" ;;\n              *) echo all ;;\n            esac\n          }\n\n          echo \"build=$(to_platform \"${build[@]}\")\" >> \"$GITHUB_OUTPUT\"\n          echo \"update=$(to_platform \"${update[@]}\")\" >> \"$GITHUB_OUTPUT\"\n          echo \"Building: ${build[*]:-none}. Updating: ${update[*]:-none}.\"\n\n      - name: Publish an update\n        # Before the build, so a slow or timed-out build can't hold up the update\n        if: steps.decide.outputs.update != ''\n        working-directory: ./example\n        env:\n          PROFILE: ${{ needs.check.outputs.profile }}\n          PLATFORM: ${{ steps.decide.outputs.update }}\n          TAG: ${{ needs.check.outputs.tag }}\n        run: |\n          eas update \\\n            --channel \"$PROFILE\" \\\n            --platform \"$PLATFORM\" \\\n            --message \"$TAG\" \\\n            --non-interactive\n\n          echo \"Published an OTA update for $TAG for $PLATFORM on the $PROFILE channel.\" >> \"$GITHUB_STEP_SUMMARY\"\n\n      - name: Build and submit to the app stores\n        # Don't let a failed update for one platform skip the other's build\n        if: ${{ !cancelled() && steps.decide.outputs.build != '' }}\n        working-directory: ./example\n        env:\n          PROFILE: ${{ needs.check.outputs.profile }}\n          PLATFORM: ${{ steps.decide.outputs.build }}\n          TAG: ${{ needs.check.outputs.tag }}\n        run: |\n          eas build \\\n            --platform \"$PLATFORM\" \\\n            --profile \"$PROFILE\" \\\n            --auto-submit-with-profile \"$PROFILE\" \\\n            --non-interactive\n\n          echo \"Built and submitted $TAG for $PLATFORM using the $PROFILE profile.\" >> \"$GITHUB_STEP_SUMMARY\"\n\n      - name: Report failure\n        if: failure() || cancelled()\n        env:\n          TAG: ${{ needs.check.outputs.tag }}\n        run: |\n          echo \"::error::Example app deployment failed for $TAG. The release itself is fine, only the demo app did not update.\"\n          echo \"Check EAS and the stores before re-running, a build may still be running or already submitted. Re-running before it finishes starts a second build.\" >> \"$GITHUB_STEP_SUMMARY\"\n          echo \"If the build finished but the store upload failed, resubmit that build with \\`eas submit --id <build id>\\`. Re-running this workflow will publish an OTA update instead.\" >> \"$GITHUB_STEP_SUMMARY\"\n          echo \"If only the update failed, re-running is safe.\" >> \"$GITHUB_STEP_SUMMARY\"\n"
+  },
+  {
+   "path": ".github/workflows/pull-request-checks.yml",
+   "text": "name: Pull Request Checks\n\non:\n  pull_request_target:\n    types: [opened, edited, reopened]\n\npermissions:\n  issues: write\n  pull-requests: write\n\nconcurrency:\n  group: pull-request-checks-${{ github.event.pull_request.number }}\n  cancel-in-progress: true\n\njobs:\n  check:\n    name: Check description and visual evidence\n    runs-on: ubuntu-latest\n    steps:\n      - name: Check pull request details\n        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0\n        with:\n          github-token: ${{ secrets.GITHUB_TOKEN }}\n          script: |\n            const MAX_PR_BODY_LENGTH = 1000;\n            const MARKER = '<!-- pull-request-details-check -->';\n\n            const { owner, repo } = context.repo;\n\n            const issueNumber = context.payload.pull_request.number;\n            const body = context.payload.pull_request.body || '';\n\n            const problems = [];\n\n            if (Array.from(body).length > MAX_PR_BODY_LENGTH) {\n              problems.push(\n                `- The description is too long. Please keep it under ${MAX_PR_BODY_LENGTH} characters.`\n              );\n            }\n\n            if (\n              !/(?:https?:\\/\\/[^\\s)\"']+\\.(?:png|jpe?g|gif|webp|avif|mp4|mov|webm|m4v)(?:[?#][^\\s)\"']*)?|https?:\\/\\/github\\.com\\/user-attachments\\/assets\\/[^\\s)\"']+)/i.test(\n                body\n              )\n            ) {\n              problems.push(\n                '- Screenshot or video evidence is missing. Make sure to include one if it affects the UI.'\n              );\n            }\n\n            const existingComment = (\n              await github.paginate(github.rest.issues.listComments, {\n                owner,\n                repo,\n                issue_number: issueNumber,\n                per_page: 100,\n              })\n            ).find(\n              (comment) =>\n                comment.user?.login === 'github-actions[bot]' &&\n                comment.body?.includes(MARKER)\n            );\n\n            if (problems.length === 0) {\n              if (existingComment) {\n                await github.rest.issues.deleteComment({\n                  owner,\n                  repo,\n                  comment_id: existingComment.id,\n                });\n              }\n\n              return;\n            }\n\n            const commentBody = [\n              MARKER,\n              'Found potential problems with the pull request:',\n              '',\n              problems.join('\\n'),\n            ].join('\\n');\n\n            if (existingComment) {\n              await github.rest.issues.updateComment({\n                owner,\n                repo,\n                comment_id: existingComment.id,\n                body: commentBody,\n              });\n            } else {\n              await github.rest.issues.createComment({\n                owner,\n                repo,\n                issue_number: issueNumber,\n                body: commentBody,\n              });\n            }\n"
+  },
+  {
+   "path": ".github/workflows/semantic-pr.yml",
+   "text": "name: Semantic Pull Request\non: [pull_request]\n\npermissions:\n  pull-requests: read\n\njobs:\n  main:\n    name: Validate PR title\n    runs-on: ubuntu-latest\n    steps:\n      - uses: amannn/action-semantic-pull-request@48f256284bd46cdaab1048c3721360e808335d50 # v6.1.1\n        env:\n          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n        with:\n          validateSingleCommit: true\n"
+  },
+  {
+   "path": ".github/workflows/stale.yml",
+   "text": "\nname: Close stale issues and PRs\non:\n  schedule:\n    - cron: '30 1 * * *'\n\npermissions:\n  issues: write\n  pull-requests: write\n\njobs:\n  stale:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/stale@eb5cf3af3ac0a1aa4c9c45633dd1ae542a27a899 # v10.3.0\n        with:\n          repo-token: ${{ secrets.GITHUB_TOKEN }}\n          days-before-stale: 30\n          days-before-close: 7\n          any-of-labels: 'needs more info,needs repro,needs response'\n          exempt-issue-labels: 'repro provided,keep open'\n          exempt-pr-labels: 'keep open'\n          stale-issue-label: 'stale'\n          stale-pr-label: 'stale'\n          stale-issue-message: 'Hello 👋, this issue has been open for more than a month without a repro or any activity. If the issue is still present in the latest version, please provide a repro or leave a comment within 7 days to keep it open, otherwise it will be closed automatically. If you found a solution or workaround for the issue, please comment here for others to find. If this issue is critical for you, please consider sending a pull request to fix it.'\n          stale-pr-message: 'Hello 👋, this pull request has been open for more than a month with no activity on it. If you think this is still necessary with the latest version, please comment and ping a maintainer to get this reviewed, otherwise it will be closed automatically in 7 days.'\n"
+  },
+  {
+   "path": ".github/workflows/triage.yaml",
+   "text": "name: Triage\non:\n  issues:\n    types: [labeled]\n\npermissions:\n  contents: read\n  issues: write\n\njobs:\n  needs-more-info:\n    runs-on: ubuntu-latest\n    if: github.event.label.name == 'needs more info'\n    steps:\n      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2\n      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0\n        with:\n          github-token: ${{ secrets.GITHUB_TOKEN }}\n          script: |\n            const actor = context.actor;\n            const { data: collaborators } = await github.rest.repos.listCollaborators({\n              owner: context.repo.owner,\n              repo: context.repo.repo,\n            });\n\n            const isCollaborator = collaborators.some(collaborator => collaborator.login === actor);\n            if (!isCollaborator) {\n              console.log(`Actor ${actor} is not a collaborator, skipping workflow`);\n              return;\n            }\n\n            github.rest.issues.createComment({\n              issue_number: context.issue.number,\n              owner: context.repo.owner,\n              repo: context.repo.repo,\n              body: \"Hey! Thanks for opening the issue. Can you provide more information about the issue? Please fill the issue template when opening the issue without deleting any section. We need all the information we can, to be able to help. Make sure to at least provide - Current behaviour, Expected behaviour, A way to reproduce the issue with minimal code (link to [snack.expo.dev](https://snack.expo.dev)) or a repo on GitHub, and the information about your environment (such as the platform of the device, versions of all the packages etc.).\"\n            })\n\n  needs-repro:\n    runs-on: ubuntu-latest\n    if: github.event.label.name == 'needs repro'\n    steps:\n      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2\n      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0\n        with:\n          github-token: ${{ secrets.GITHUB_TOKEN }}\n          script: |\n            const actor = context.actor;\n            const { data: collaborators } = await github.rest.repos.listCollaborators({\n              owner: context.repo.owner,\n              repo: context.repo.repo,\n            });\n\n            const isCollaborator = collaborators.some(collaborator => collaborator.login === actor);\n            if (!isCollaborator) {\n              console.log(`Actor ${actor} is not a collaborator, skipping workflow`);\n              return;\n            }\n\n            github.rest.issues.createComment({\n              issue_number: context.issue.number,\n              owner: context.repo.owner,\n              repo: context.repo.repo,\n              body: \"Hey! Thanks for opening the issue. Can you provide a minimal repro which demonstrates the issue? Posting a snippet of your code in the issue is useful, but it's not usually straightforward to run. A repro will help us debug the issue faster. Please try to keep the repro as small as possible. The easiest way to provide a repro is on [snack.expo.dev](https://snack.expo.dev). If it's not possible to repro it on [snack.expo.dev](https://snack.expo.dev), then you can also provide the repro in a GitHub repository.\"\n            })\n"
+  },
+  {
+   "path": ".github/workflows/versions.yml",
+   "text": "name: Check versions\non:\n  issues:\n    types: [opened, edited]\n\npermissions:\n  contents: read\n  issues: write\n\njobs:\n  check-versions:\n    if: ${{ github.event.label.name == 'bug' }}\n    runs-on: ubuntu-latest\n    steps:\n      - uses: react-navigation/check-versions-action@1f7edac18020a4dc38c4d174bb04311b196f9b75 # v1.2.2\n        with:\n          github-token: ${{ secrets.GITHUB_TOKEN }}\n          required-packages: |\n            react-native-paper\n          optional-packages: |\n            @react-native-vector-icons/material-design-icons\n"
+  }
+ ],
+ "packageJson": "{\n  \"name\": \"react-native-paper\",\n  \"version\": \"6.0.0-alpha.5\",\n  \"description\": \"Material design for React Native\",\n  \"main\": \"lib/module/index.js\",\n  \"react-native-paper-source\": \"src/index.tsx\",\n  \"types\": \"lib/typescript/src/index.d.ts\",\n  \"files\": [\n    \"src\",\n    \"lib\",\n    \"babel.js\",\n    \"!**/test-utils.*\"\n  ],\n  \"sideEffects\": false,\n  \"repository\": {\n    \"type\": \"git\",\n    \"url\": \"https://github.com/callstack/react-native-paper.git\"\n  },\n  \"author\": \"\",\n  \"license\": \"MIT\",\n  \"bugs\": {\n    \"url\": \"https://github.com/callstack/react-native-paper/issues\"\n  },\n  \"homepage\": \"https://callstack.github.io/react-native-paper\",\n  \"keywords\": [\n    \"android\",\n    \"ios\",\n    \"react native\",\n    \"component library\",\n    \"ui kit\",\n    \"material design\",\n    \"bootstrap\"\n  ],\n  \"workspaces\": [\n    \"example\",\n    \"docs\"\n  ],\n  \"scripts\": {\n    \"lint\": \"eslint\",\n    \"typecheck\": \"tsc -b\",\n    \"test\": \"jest\",\n    \"prepack\": \"bob build\",\n    \"generate-mappings\": \"node ./scripts/generate-mappings.ts\",\n    \"release\": \"release-it\",\n    \"docs\": \"yarn --cwd docs\",\n    \"example\": \"yarn --cwd example\"\n  },\n  \"publishConfig\": {\n    \"registry\": \"https://registry.npmjs.org/\"\n  },\n  \"dependencies\": {\n    \"@callstack/react-theme-provider\": \"^3.0.9\",\n    \"color\": \"^3.1.2\",\n    \"fast-deep-equal\": \"^3.1.3\",\n    \"use-latest-callback\": \"^0.2.3\"\n  },\n  \"devDependencies\": {\n    \"@babel/core\": \"^7.29.0\",\n    \"@babel/parser\": \"^7.29.0\",\n    \"@babel/plugin-proposal-export-namespace-from\": \"^7.18.9\",\n    \"@babel/types\": \"^7.29.0\",\n    \"@callstack/eslint-config\": \"^15.0.0\",\n    \"@commitlint/config-conventional\": \"^8.3.4\",\n    \"@eslint/js\": \"9.39.4\",\n    \"@jest/globals\": \"^29.7.0\",\n    \"@react-native-vector-icons/material-design-icons\": \"^12.0.0\",\n    \"@react-native/assets-registry\": \"^0.88.1\",\n    \"@react-native/babel-preset\": \"^0.88.1\",\n    \"@react-native/jest-preset\": \"^0.88.1\",\n    \"@react-navigation/native\": \"^8.0.0-alpha.51\",\n    \"@release-it/conventional-changelog\": \"^1.1.0\",\n    \"@testing-library/react-native\": \"^14.0.0\",\n    \"@types/color\": \"^3.0.0\",\n    \"@types/node\": \"^24.0.0\",\n    \"@types/react\": \"^19.3.0\",\n    \"all-contributors-cli\": \"^6.24.0\",\n    \"babel-jest\": \"^29.6.3\",\n    \"babel-test\": \"^0.1.1\",\n    \"commitlint\": \"^8.3.4\",\n    \"eslint\": \"9.39.4\",\n    \"eslint-plugin-flowtype\": \"^8.0.3\",\n    \"eslint-plugin-testing-library\": \"^7.16.2\",\n    \"jest\": \"^29.6.3\",\n    \"jest-file-snapshot\": \"^0.3.2\",\n    \"lefthook\": \"^2.1.9\",\n    \"prettier\": \"^3.8.4\",\n    \"react\": \"19.3.0\",\n    \"react-native\": \"0.88.1\",\n    \"react-native-builder-bob\": \"^0.42.1\",\n    \"react-native-reanimated\": \"4.7.1\",\n    \"react-native-safe-area-context\": \"5.11.1\",\n    \"react-native-worklets\": \"0.13.0\",\n    \"release-it\": \"^13.4.0\",\n    \"test-renderer\": \"1.2.0\",\n    \"typescript\": \"5.8.3\",\n    \"typescript-eslint\": \"^8.61.1\"\n  },\n  \"peerDependencies\": {\n    \"react\": \"*\",\n    \"react-native\": \"*\",\n    \"react-native-reanimated\": \">=4.3.0\",\n    \"react-native-safe-area-context\": \"*\",\n    \"react-native-worklets\": \">=0.8.1\"\n  },\n  \"resolutions\": {\n    \"ast-types\": \"0.16.1\"\n  },\n  \"jest\": {\n    \"preset\": \"@react-native/jest-preset\",\n    \"resolver\": \"react-native-reanimated/jest/resolver\",\n    \"setupFiles\": [\n      \"<rootDir>/jest/testSetup.js\"\n    ],\n    \"setupFilesAfterEnv\": [\n      \"<rootDir>/jest/jestSetupAfterEnv.js\",\n      \"@testing-library/react-native\"\n    ],\n    \"snapshotSerializers\": [\n      \"<rootDir>/jest/reanimatedSnapshotSerializer.js\"\n    ],\n    \"cacheDirectory\": \"./cache/jest\",\n    \"testPathIgnorePatterns\": [\n      \"\\\\.d\\\\.ts$\"\n    ],\n    \"modulePathIgnorePatterns\": [\n      \"<rootDir>/example/node_modules\",\n      \"<rootDir>/lib/\"\n    ],\n    \"watchPathIgnorePatterns\": [\n      \"__fixtures__\\\\/[^/]+\\\\/(output|error)\\\\.js\"\n    ],\n    \"transformIgnorePatterns\": [\n      \"node_modules/(?!(@react-native|react-native|@react-navigation|react-native-reanimated|react-native-worklets|react-native-safe-area-context|nanoid|query-string|decode-uri-component|filter-obj|split-on-first|escape-string-regexp)/)\"\n    ]\n  },\n  \"greenkeeper\": {\n    \"ignore\": [\n      \"expo\",\n      \"react\",\n      \"react-dom\",\n      \"react-native\",\n      \"@types/react-native\",\n      \"eslint\"\n    ]\n  },\n  \"react-native-builder-bob\": {\n    \"source\": \"src\",\n    \"output\": \"lib\",\n    \"targets\": [\n      \"module\",\n      [\n        \"typescript\",\n        {\n          \"project\": \"tsconfig.build.json\"\n        }\n      ],\n      [\n        \"custom\",\n        {\n          \"script\": \"generate-mappings\",\n          \"clean\": \"lib/mappings.json\"\n        }\n      ]\n    ]\n  },\n  \"packageManager\": \"yarn@4.9.1\"\n}\n",
+ "has": {
+  "changesets": false,
+  "commitlint": true,
+  "dcoConfig": false,
+  "clabot": false
+ },
+ "sample": [
+  {
+   "number": 5177,
+   "title": "feat(touchable-ripple)!: state-layer opacity via ripple alpha (#4972)",
+   "additions": 666,
+   "deletions": 243,
+   "files": [
+    "docs/6.x/docs/guides/migration.md",
+    "docs/6.x/docs/guides/ripple-effect.md",
+    "example/src/Examples/TouchableRippleExample.tsx",
+    "src/components/Button/Button.tsx",
+    "src/components/FAB/Menu.tsx",
+    "src/components/FAB/Shell.tsx",
+    "src/components/IconButton/IconButton.tsx",
+    "src/components/TouchableRipple/TouchableRipple.native.tsx",
+    "src/components/TouchableRipple/TouchableRipple.tsx",
+    "src/components/TouchableRipple/utils.ts",
+    "src/components/__tests__/Chip.test.tsx",
+    "src/components/__tests__/FAB.test.tsx",
+    "src/components/__tests__/FABMenu.test.tsx",
+    "src/components/__tests__/IconButton.test.tsx",
+    "src/components/__tests__/TouchableRipple.test.tsx",
+    "src/components/__tests__/TouchableRippleHoverWeb.test.tsx",
+    "src/components/__tests__/TouchableRippleUtils.test.tsx",
+    "src/components/__tests__/__snapshots__/ListSection.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/TouchableRipple.test.tsx.snap",
+    "src/theme/__tests__/color.test.ts",
+    "src/theme/tokens/sys/color.ts",
+    "src/theme/types/color.ts"
+   ]
+  },
+  {
+   "number": 5358,
+   "title": "fix(navigation-bar): keep tab labels whole at large Android font scales",
+   "additions": 73,
+   "deletions": 3,
+   "files": [
+    "src/components/NavigationBar/NavigationBar.tsx",
+    "src/components/__tests__/NavigationBar.test.tsx"
+   ]
+  },
+  {
+   "number": 5056,
+   "title": "feat(banner)!: take text as message, make hidden content inert",
+   "additions": 3826,
+   "deletions": 1113,
+   "files": [
+    "docs/6.x/docs/guides/migration.md",
+    "example/src/Examples/BannerExample.tsx",
+    "example/src/Examples/ThemeExample.tsx",
+    "example/src/Examples/TooltipExample.tsx",
+    "src/components/Banner.tsx",
+    "src/components/__tests__/Banner.test.tsx",
+    "src/components/__tests__/Surface.test.tsx",
+    "src/components/__tests__/__snapshots__/Banner.test.tsx.snap",
+    "src/utils/__tests__/mergeRefs.test.ts",
+    "src/utils/mergeRefs.ts"
+   ]
+  },
+  {
+   "number": 5338,
+   "title": "fix(fab-menu): show one hover layer on web menu items",
+   "additions": 164,
+   "deletions": 40,
+   "files": [
+    "src/components/FAB/Menu.tsx",
+    "src/components/__tests__/FABMenu.test.tsx",
+    "src/components/__tests__/__snapshots__/FABMenu.test.tsx.snap"
+   ]
+  },
+  {
+   "number": 5058,
+   "title": "fix: define avatar identity and fallback semantics",
+   "additions": 921,
+   "deletions": 20,
+   "files": [
+    "example/src/Examples/AvatarExample.tsx",
+    "src/components/Avatar/AvatarIcon.tsx",
+    "src/components/Avatar/AvatarImage.tsx",
+    "src/components/Avatar/AvatarText.tsx",
+    "src/components/Avatar/utils.ts",
+    "src/components/__tests__/Avatar.test.tsx",
+    "src/components/__tests__/AvatarUtils.test.tsx",
+    "src/components/__tests__/__snapshots__/Avatar.test.tsx.snap",
+    "src/index.tsx"
+   ]
+  },
+  {
+   "number": 5337,
+   "title": "fix: leave the test helper out of the npm package",
+   "additions": 2,
+   "deletions": 1,
+   "files": [
+    "package.json"
+   ]
+  },
+  {
+   "number": 5313,
+   "title": "docs(rtl): show how to mirror a subtree's layout on Android and iOS",
+   "additions": 44,
+   "deletions": 1,
+   "files": [
+    "docs/6.x/docs/guides/rtl.md"
+   ]
+  },
+  {
+   "number": 5020,
+   "title": "feat(searchbar)!: modernize Searchbar for MD3 Expressive",
+   "additions": 3457,
+   "deletions": 491,
+   "files": [
+    "docs/6.x/docs/guides/migration.md",
+    "docs/component-docs.config.ts",
+    "docs/src/data/screenshots.ts",
+    "docs/src/data/themeColors.ts",
+    "example/src/Examples/SearchbarExample.tsx",
+    "src/components/Searchbar.tsx",
+    "src/components/Searchbar/Searchbar.tsx",
+    "src/components/Searchbar/SearchbarResults.tsx",
+    "src/components/Searchbar/index.tsx",
+    "src/components/Searchbar/tokens.ts",
+    "src/components/Searchbar/utils.ts",
+    "src/components/__tests__/Appbar/__snapshots__/Appbar.test.tsx.snap",
+    "src/components/__tests__/Searchbar.test.tsx",
+    "src/components/__tests__/__snapshots__/Searchbar.test.tsx.snap",
+    "src/index.tsx"
+   ]
+  },
+  {
+   "number": 5285,
+   "title": "fix(appbar): keep the medium and large title below the actions",
+   "additions": 128,
+   "deletions": 7,
+   "files": [
+    "src/components/Appbar/Appbar.tsx",
+    "src/components/Appbar/AppbarHeader.tsx",
+    "src/components/Appbar/utils.ts",
+    "src/components/__tests__/Appbar/Appbar.test.tsx",
+    "src/utils/getMinInteractiveSizeHitSlop.ts"
+   ]
+  },
+  {
+   "number": 5006,
+   "title": "feat(navigation-bar)!: modernize to Material Design 3",
+   "additions": 4695,
+   "deletions": 19665,
+   "files": [
+    "docs/6.x/docs/guides/_meta.json",
+    "docs/6.x/docs/guides/migration.md",
+    "docs/6.x/docs/guides/navigation-bar.md",
+    "docs/6.x/docs/guides/theming.mdx",
+    "docs/component-docs.config.ts",
+    "docs/public/screenshots/navigation-bar.png",
+    "docs/src/data/extendedExamples.ts",
+    "docs/src/data/extendedExamples/NavigationBar.ts",
+    "docs/src/data/screenshots.ts",
+    "docs/src/data/versionRouteFallbacks.json",
+    "example/src/ExampleList.tsx",
+    "example/src/Examples/BottomNavigationExample.tsx",
+    "example/src/Examples/NavigationBarExample.tsx",
+    "example/src/Examples/NavigationBarReactNavigationExample.tsx",
+    "example/src/Examples/TeamDetails.tsx",
+    "src/babel/__fixtures__/rewrite-imports/code.js",
+    "src/babel/__fixtures__/rewrite-imports/output.js",
+    "src/components/BottomNavigation/BottomNavigation.tsx",
+    "src/components/BottomNavigation/BottomNavigationBar.tsx",
+    "src/components/BottomNavigation/BottomNavigationRouteScreen.tsx",
+    "src/components/BottomNavigation/utils.ts",
+    "src/components/NavigationBar/NavigationBar.tsx",
+    "src/components/NavigationBar/index.tsx",
+    "src/components/NavigationBar/tokens.ts",
+    "src/components/NavigationBar/utils.ts",
+    "src/components/__tests__/BottomNavigation.test.tsx",
+    "src/components/__tests__/NavigationBar.test.tsx",
+    "src/components/__tests__/__snapshots__/BottomNavigation.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/NavigationBar.test.tsx.snap",
+    "src/components/__tests__/focusRingWiring.test.tsx",
+    "src/index.tsx",
+    "src/utils/useAnimatedValue.tsx",
+    "src/utils/useAnimatedValueArray.tsx",
+    "src/utils/useLazyRef.tsx"
+   ]
+  },
+  {
+   "number": 5089,
+   "title": "refactor!: modernize Divider to latest MD3 spec",
+   "additions": 323,
+   "deletions": 51,
+   "files": [
+    "docs/6.x/docs/guides/migration.md",
+    "example/src/Examples/DividerExample.tsx",
+    "example/src/Examples/FABExample.tsx",
+    "src/components/Divider.tsx",
+    "src/components/Drawer/DrawerSection.tsx",
+    "src/components/Searchbar.tsx",
+    "src/components/__tests__/Divider.test.tsx",
+    "src/components/__tests__/Drawer/__snapshots__/DrawerSection.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/Divider.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/Searchbar.test.tsx.snap"
+   ]
+  },
+  {
+   "number": 5007,
+   "title": "feat: modernize RadioButton for MD3",
+   "additions": 1604,
+   "deletions": 1210,
+   "files": [
+    "docs/6.x/docs/guides/migration.md",
+    "docs/component-docs.config.ts",
+    "docs/src/data/screenshots.ts",
+    "example/src/Examples/RadioButtonExample.tsx",
+    "example/src/Examples/RadioButtonGroupExample.tsx",
+    "example/src/Examples/RadioButtonItemExample.tsx",
+    "src/components/RadioButton/RadioButton.tsx",
+    "src/components/RadioButton/RadioButtonAndroid.tsx",
+    "src/components/RadioButton/RadioButtonGroup.tsx",
+    "src/components/RadioButton/RadioButtonIOS.tsx",
+    "src/components/RadioButton/RadioButtonItem.tsx",
+    "src/components/RadioButton/index.ts",
+    "src/components/RadioButton/tokens.ts",
+    "src/components/RadioButton/utils.ts",
+    "src/components/__tests__/RadioButton/RadioButton.test.tsx",
+    "src/components/__tests__/RadioButton/RadioButtonAndroid.test.tsx",
+    "src/components/__tests__/RadioButton/RadioButtonGroup.test.tsx",
+    "src/components/__tests__/RadioButton/RadioButtonItem.test.tsx",
+    "src/components/__tests__/RadioButton/RadioButtonReadOnly.test.tsx",
+    "src/components/__tests__/RadioButton/__snapshots__/RadioButton.test.tsx.snap",
+    "src/components/__tests__/RadioButton/__snapshots__/RadioButtonGroup.test.tsx.snap",
+    "src/components/__tests__/RadioButton/__snapshots__/RadioButtonItem.test.tsx.snap",
+    "src/components/__tests__/RadioButton/utils.test.tsx",
+    "src/index.tsx"
+   ]
+  },
+  {
+   "number": 5112,
+   "title": "feat(motion): adopt spring tokens and add shared CSS-transition helper",
+   "additions": 474,
+   "deletions": 207,
+   "files": [
+    ".github/instructions/code.instructions.md",
+    "docs/6.x/docs/guides/theming.mdx",
+    "src/components/Badge.tsx",
+    "src/components/Checkbox/Checkbox.tsx",
+    "src/components/SegmentedButtons/SegmentedButtonItem.tsx",
+    "src/components/TextInput/TextInput.tsx",
+    "src/components/TextInput/constants.ts",
+    "src/components/TextInput/hooks.ts",
+    "src/components/TextInput/utils.ts",
+    "src/components/__tests__/TextInput.test.tsx",
+    "src/theme/__tests__/motion.test.ts",
+    "src/theme/accessibility/ReduceMotionContext.tsx",
+    "src/theme/tokens/sys/motion.ts"
+   ]
+  },
+  {
+   "number": 5016,
+   "title": "refactor!: move Avatar, Banner and DataTable to MD3 tokens",
+   "additions": 412,
+   "deletions": 270,
+   "files": [
+    "docs/6.x/docs/guides/migration.md",
+    "src/components/Avatar/AvatarIcon.tsx",
+    "src/components/Avatar/AvatarImage.tsx",
+    "src/components/Avatar/AvatarText.tsx",
+    "src/components/Avatar/utils.ts",
+    "src/components/Banner.tsx",
+    "src/components/DataTable/DataTableCell.tsx",
+    "src/components/DataTable/DataTableHeader.tsx",
+    "src/components/DataTable/DataTablePagination.tsx",
+    "src/components/DataTable/DataTableRow.tsx",
+    "src/components/DataTable/DataTableTitle.tsx",
+    "src/components/__tests__/Banner.test.tsx",
+    "src/components/__tests__/__snapshots__/Avatar.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/DataTable.test.tsx.snap",
+    "src/utils/getContrastingColor.tsx"
+   ]
+  },
+  {
+   "number": 5052,
+   "title": "feat: modernize drawer",
+   "additions": 1011,
+   "deletions": 203,
+   "files": [
+    "docs/6.x/docs/guides/migration.md",
+    "docs/public/screenshots/drawer-item.png",
+    "docs/public/screenshots/drawer-section.png",
+    "docs/src/data/themeColors.ts",
+    "example/src/DrawerItems.tsx",
+    "example/src/ExampleList.tsx",
+    "example/src/Examples/DrawerExample.tsx",
+    "src/components/Drawer/DrawerCollapsedItem.tsx",
+    "src/components/Drawer/DrawerItem.tsx",
+    "src/components/Drawer/DrawerSection.tsx",
+    "src/components/Drawer/tokens.ts",
+    "src/components/Drawer/utils.ts",
+    "src/components/__tests__/Drawer/DrawerCollapsedItem.test.tsx",
+    "src/components/__tests__/Drawer/__snapshots__/DrawerCollapsedItem.test.tsx.snap",
+    "src/components/__tests__/Drawer/__snapshots__/DrawerSection.test.tsx.snap",
+    "src/components/__tests__/DrawerItem.test.tsx",
+    "src/components/__tests__/__snapshots__/DrawerItem.test.tsx.snap"
+   ]
+  },
+  {
+   "number": 5199,
+   "title": "fix(text-input): keep the hidden placeholder empty",
+   "additions": 48,
+   "deletions": 8,
+   "files": [
+    "src/components/TextInput/hooks.ts",
+    "src/components/__tests__/TextInput.test.tsx",
+    "src/components/__tests__/TextInputAccessibility.test.tsx"
+   ]
+  },
+  {
+   "number": 5261,
+   "title": "fix(TextInput): start-align input text when suffix is active",
+   "additions": 8,
+   "deletions": 6,
+   "files": [
+    "src/components/TextInput/utils.ts",
+    "src/components/__tests__/TextInput.test.tsx"
+   ]
+  },
+  {
+   "number": 5219,
+   "title": "fix(text-input): place accessories and label correctly in RTL",
+   "additions": 152,
+   "deletions": 28,
+   "files": [
+    "docs/6.x/docs/guides/migration.md",
+    "src/components/TextInput/hooks.ts",
+    "src/components/TextInput/utils.ts",
+    "src/components/__tests__/TextInput.test.tsx",
+    "src/components/__tests__/__snapshots__/TextInput.test.tsx.snap"
+   ]
+  },
+  {
+   "number": 5111,
+   "title": "fix(text-input)!: correct MD3 states and accessibility",
+   "additions": 1768,
+   "deletions": 270,
+   "files": [
+    "docs/6.x/docs/guides/migration.md",
+    "example/src/Examples/TextInputExample.tsx",
+    "src/components/TextInput/TextInput.tsx",
+    "src/components/TextInput/TextInputErrorIcon.tsx",
+    "src/components/TextInput/TextInputIcon.tsx",
+    "src/components/TextInput/constants.ts",
+    "src/components/TextInput/hooks.ts",
+    "src/components/TextInput/styles.ts",
+    "src/components/TextInput/utils.ts",
+    "src/components/__tests__/TextInput.test.tsx",
+    "src/components/__tests__/TextInputAccessibility.test.tsx",
+    "src/components/__tests__/TextInputStates.test.tsx",
+    "src/components/__tests__/__snapshots__/TextInput.test.tsx.snap"
+   ]
+  },
+  {
+   "number": 5110,
+   "title": "fix(fab)!: align MD3 variants and interaction states",
+   "additions": 780,
+   "deletions": 73,
+   "files": [
+    "docs/6.x/docs/guides/migration.md",
+    "example/src/Examples/FABExample.tsx",
+    "src/components/FAB/Extended.tsx",
+    "src/components/FAB/FAB.tsx",
+    "src/components/FAB/Menu.tsx",
+    "src/components/FAB/Shell.tsx",
+    "src/components/FAB/tokens.ts",
+    "src/components/FAB/utils.ts",
+    "src/components/__tests__/FAB.test.tsx",
+    "src/components/__tests__/FABUtils.test.tsx",
+    "src/components/__tests__/__snapshots__/FAB.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/FABExtended.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/FABMenu.test.tsx.snap"
+   ]
+  },
+  {
+   "number": 5107,
+   "title": "feat: add MD3 keyboard focus indicators",
+   "additions": 3017,
+   "deletions": 1535,
+   "files": [
+    "docs/6.x/docs/guides/migration.md",
+    "src/components/Appbar/Appbar.tsx",
+    "src/components/Appbar/AppbarAction.tsx",
+    "src/components/Appbar/AppbarContent.tsx",
+    "src/components/BottomNavigation/BottomNavigationBar.tsx",
+    "src/components/Button/Button.tsx",
+    "src/components/Card/Card.tsx",
+    "src/components/Checkbox/Checkbox.tsx",
+    "src/components/Checkbox/CheckboxItem.tsx",
+    "src/components/Chip/Chip.tsx",
+    "src/components/DataTable/DataTableCell.tsx",
+    "src/components/DataTable/DataTableRow.tsx",
+    "src/components/DataTable/DataTableTitle.tsx",
+    "src/components/Drawer/DrawerCollapsedItem.tsx",
+    "src/components/Drawer/DrawerItem.tsx",
+    "src/components/FAB/Menu.tsx",
+    "src/components/FAB/Shell.tsx",
+    "src/components/FAB/tokens.ts",
+    "src/components/FAB/useFocusRing.ts",
+    "src/components/IconButton/IconButton.tsx",
+    "src/components/List/ListAccordion.tsx",
+    "src/components/List/ListItem.tsx",
+    "src/components/Menu/MenuItem.tsx",
+    "src/components/RadioButton/RadioButtonItem.tsx",
+    "src/components/SegmentedButtons/SegmentedButtonItem.tsx",
+    "src/components/Snackbar.tsx",
+    "src/components/Switch/Switch.tsx",
+    "src/components/TextInput/TextInputIcon.tsx",
+    "src/components/TouchableRipple/TouchableRipple.native.tsx",
+    "src/components/TouchableRipple/TouchableRipple.tsx",
+    "src/components/__tests__/Checkbox/__snapshots__/CheckboxItem.test.tsx.snap",
+    "src/components/__tests__/Drawer/__snapshots__/DrawerCollapsedItem.test.tsx.snap",
+    "src/components/__tests__/RadioButton/__snapshots__/RadioButtonItem.test.tsx.snap",
+    "src/components/__tests__/TouchableRipple.test.tsx",
+    "src/components/__tests__/TouchableRippleFocusWeb.test.tsx",
+    "src/components/__tests__/__snapshots__/Chip.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/FAB.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/FABExtended.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/FABMenu.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/Switch.test.tsx.snap",
+    "src/components/__tests__/focusRingWiring.test.tsx",
+    "src/components/__tests__/focusRingWithinWeb.test.tsx",
+    "src/test-utils.tsx",
+    "src/utils/__tests__/focusRingContrast.test.ts",
+    "src/utils/__tests__/useFocusRing.test.tsx",
+    "src/utils/useFocusRing.ts"
+   ]
+  },
+  {
+   "number": 5071,
+   "title": "fix!: don't expose handler-less TouchableRipple as a disabled control",
+   "additions": 2665,
+   "deletions": 3318,
+   "files": [
+    "docs/6.x/docs/guides/migration.md",
+    "src/components/Checkbox/Checkbox.tsx",
+    "src/components/DataTable/DataTableTitle.tsx",
+    "src/components/FAB/Menu.tsx",
+    "src/components/FAB/Shell.tsx",
+    "src/components/IconButton/IconButton.tsx",
+    "src/components/RadioButton/RadioButton.tsx",
+    "src/components/RadioButton/RadioButtonAndroid.tsx",
+    "src/components/RadioButton/RadioButtonIOS.tsx",
+    "src/components/RadioButton/RadioButtonItem.tsx",
+    "src/components/TextInput/TextInputIcon.tsx",
+    "src/components/TextInput/styles.ts",
+    "src/components/TextInput/utils.ts",
+    "src/components/TouchableRipple/TouchableRipple.native.tsx",
+    "src/components/TouchableRipple/TouchableRipple.tsx",
+    "src/components/TouchableRipple/utils.ts",
+    "src/components/__tests__/Appbar/__snapshots__/Appbar.test.tsx.snap",
+    "src/components/__tests__/Button.test.tsx",
+    "src/components/__tests__/Checkbox/Checkbox.test.tsx",
+    "src/components/__tests__/Checkbox/__snapshots__/Checkbox.test.tsx.snap",
+    "src/components/__tests__/Checkbox/__snapshots__/CheckboxItem.test.tsx.snap",
+    "src/components/__tests__/Chip.test.tsx",
+    "src/components/__tests__/DataTable.test.tsx",
+    "src/components/__tests__/FAB.test.tsx",
+    "src/components/__tests__/FABMenu.test.tsx",
+    "src/components/__tests__/IconButton.test.tsx",
+    "src/components/__tests__/MenuItem.test.tsx",
+    "src/components/__tests__/RadioButton/RadioButton.test.tsx",
+    "src/components/__tests__/RadioButton/RadioButtonReadOnly.test.tsx",
+    "src/components/__tests__/RadioButton/__snapshots__/RadioButton.test.tsx.snap",
+    "src/components/__tests__/RadioButton/__snapshots__/RadioButtonItem.test.tsx.snap",
+    "src/components/__tests__/Searchbar.test.tsx",
+    "src/components/__tests__/TextInput.test.tsx",
+    "src/components/__tests__/TouchableRipple.test.tsx",
+    "src/components/__tests__/TouchableRippleWeb.test.tsx",
+    "src/components/__tests__/__snapshots__/Button.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/Chip.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/DataTable.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/DrawerItem.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/FAB.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/FABExtended.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/IconButton.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/ListAccordion.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/ListItem.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/ListSection.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/Menu.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/Searchbar.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/TextInput.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/TouchableRipple.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/TouchableRippleWeb.test.tsx.snap"
+   ]
+  },
+  {
+   "number": 5014,
+   "title": "fix: keep icon button content centered",
+   "additions": 56,
+   "deletions": 44,
+   "files": [
+    "src/components/IconButton/IconButton.tsx",
+    "src/components/__tests__/Appbar/__snapshots__/Appbar.test.tsx.snap",
+    "src/components/__tests__/IconButton.test.tsx",
+    "src/components/__tests__/__snapshots__/DataTable.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/IconButton.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/Searchbar.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/TextInput.test.tsx.snap"
+   ]
+  },
+  {
+   "number": 5108,
+   "title": "fix!: expand interactive targets to the 48dp minimum",
+   "additions": 1583,
+   "deletions": 249,
+   "files": [
+    "docs/6.x/docs/guides/migration.md",
+    "src/components/BottomNavigation/BottomNavigationBar.tsx",
+    "src/components/Chip/Chip.tsx",
+    "src/components/Chip/tokens.ts",
+    "src/components/IconButton/IconButton.tsx",
+    "src/components/SegmentedButtons/SegmentedButtonItem.tsx",
+    "src/components/TextInput/TextInputIcon.tsx",
+    "src/components/TextInput/styles.ts",
+    "src/components/TouchableRipple/TouchableRipple.tsx",
+    "src/components/__tests__/Appbar/__snapshots__/Appbar.test.tsx.snap",
+    "src/components/__tests__/Chip.test.tsx",
+    "src/components/__tests__/IconButton.test.tsx",
+    "src/components/__tests__/TextInput.test.tsx",
+    "src/components/__tests__/TouchableRipple.test.tsx",
+    "src/components/__tests__/TouchableRippleWeb.test.tsx",
+    "src/components/__tests__/__snapshots__/Chip.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/DataTable.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/IconButton.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/ListItem.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/Searchbar.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/SegmentedButton.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/TextInput.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/TouchableRipple.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/TouchableRippleWeb.test.tsx.snap",
+    "src/utils/getMinInteractiveSizeHitSlop.ts"
+   ]
+  },
+  {
+   "number": 4896,
+   "title": "fix: support ReactNode children in TouchableRipple",
+   "additions": 153,
+   "deletions": 13,
+   "files": [
+    "src/components/TouchableRipple/TouchableRipple.native.tsx",
+    "src/components/__tests__/TouchableRipple.test.tsx"
+   ]
+  },
+  {
+   "number": 5046,
+   "title": "fix(touchable-ripple): support function children and style on native",
+   "additions": 102,
+   "deletions": 18,
+   "files": [
+    "src/components/BottomNavigation/BottomNavigationBar.tsx",
+    "src/components/TouchableRipple/TouchableRipple.native.tsx",
+    "src/components/TouchableRipple/TouchableRipple.tsx",
+    "src/components/TouchableRipple/utils.ts",
+    "src/components/__tests__/TouchableRipple.test.tsx"
+   ]
+  },
+  {
+   "number": 5114,
+   "title": "feat!: replace style-derived values with props",
+   "additions": 930,
+   "deletions": 587,
+   "files": [
+    "docs/6.x/docs/guides/migration.md",
+    "eslint.config.mjs",
+    "example/src/Examples/AppbarExample.tsx",
+    "example/src/Examples/AvatarExample.tsx",
+    "example/src/Examples/ButtonExample.tsx",
+    "src/components/Appbar/Appbar.tsx",
+    "src/components/Appbar/AppbarHeader.tsx",
+    "src/components/Appbar/utils.ts",
+    "src/components/Avatar/AvatarIcon.tsx",
+    "src/components/Avatar/AvatarImage.tsx",
+    "src/components/Avatar/AvatarText.tsx",
+    "src/components/BottomNavigation/BottomNavigationBar.tsx",
+    "src/components/Button/Button.tsx",
+    "src/components/Card/Card.tsx",
+    "src/components/Card/CardCover.tsx",
+    "src/components/Card/utils.tsx",
+    "src/components/Surface.tsx",
+    "src/components/Tooltip/Tooltip.tsx",
+    "src/components/Tooltip/utils.ts",
+    "src/components/__tests__/Appbar/Appbar.test.tsx",
+    "src/components/__tests__/Appbar/__snapshots__/Appbar.test.tsx.snap",
+    "src/components/__tests__/Avatar.test.tsx",
+    "src/components/__tests__/Button.test.tsx",
+    "src/components/__tests__/Card/Card.test.tsx",
+    "src/components/__tests__/Card/__snapshots__/Card.test.tsx.snap",
+    "src/components/__tests__/Tooltip.test.tsx",
+    "src/components/__tests__/__snapshots__/Avatar.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/BottomNavigation.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/Button.test.tsx.snap",
+    "src/utils/__tests__/splitStyles.test.ts",
+    "src/utils/splitStyles.ts"
+   ]
+  },
+  {
+   "number": 5191,
+   "title": "fix(text-input): keep a TextInput without a label visible while empty",
+   "additions": 34,
+   "deletions": 1,
+   "files": [
+    "src/components/TextInput/hooks.ts",
+    "src/components/__tests__/TextInput.test.tsx"
+   ]
+  },
+  {
+   "number": 5097,
+   "title": "feat(button)!: modernize Button to MD3 Expressive",
+   "additions": 4390,
+   "deletions": 6491,
+   "files": [
+    "docs/6.x/docs/guides/migration.md",
+    "docs/6.x/docs/guides/react-navigation.md",
+    "docs/6.x/docs/guides/theming.mdx",
+    "docs/src/components/BannerExample.tsx",
+    "docs/src/data/screenshots.ts",
+    "docs/src/data/themeColors.ts",
+    "example/src/DrawerItems.tsx",
+    "example/src/Examples/ButtonExample.tsx",
+    "example/src/Examples/CardExample.tsx",
+    "example/src/Examples/Dialogs/DialogWithCustomColors.tsx",
+    "example/src/Examples/Dialogs/DialogWithDismissableBackButton.tsx",
+    "example/src/Examples/Dialogs/DialogWithIcon.tsx",
+    "example/src/Examples/Dialogs/DialogWithLongText.tsx",
+    "example/src/Examples/Dialogs/DialogWithRadioBtns.tsx",
+    "example/src/Examples/Dialogs/DialogWithUndismissableBackButton.tsx",
+    "example/src/Examples/Dialogs/UndismissableDialog.tsx",
+    "example/src/Examples/TeamDetails.tsx",
+    "src/components/Banner.tsx",
+    "src/components/Button/Button.tsx",
+    "src/components/Button/tokens.ts",
+    "src/components/Button/utils.tsx",
+    "src/components/Card/Card.tsx",
+    "src/components/Card/CardActions.tsx",
+    "src/components/Card/utils.tsx",
+    "src/components/DataTable/DataTablePagination.tsx",
+    "src/components/Dialog/Dialog.tsx",
+    "src/components/Dialog/DialogActions.tsx",
+    "src/components/Dialog/utils.ts",
+    "src/components/Snackbar.tsx",
+    "src/components/Surface.tsx",
+    "src/components/__tests__/Button.test.tsx",
+    "src/components/__tests__/Card/Card.test.tsx",
+    "src/components/__tests__/__snapshots__/Banner.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/Button.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/DataTable.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/Menu.test.tsx.snap",
+    "src/components/__tests__/__snapshots__/Snackbar.test.tsx.snap",
+    "src/theme/__tests__/motion.test.ts",
+    "src/theme/tokens/sys/motion.ts"
+   ]
+  },
+  {
+   "number": 5104,
+   "title": "fix(checkbox)!: align state layer, touch target and focus ring with Material 3",
+   "additions": 3098,
+   "deletions": 1399,
+   "files": [
+    "docs/6.x/docs/guides/migration.md",
+    "example/src/Examples/CheckboxExample.tsx",
+    "example/src/Examples/ListItemExample.tsx",
+    "src/components/Checkbox/Checkbox.tsx",
+    "src/components/Checkbox/CheckboxItem.tsx",
+    "src/components/Checkbox/tokens.ts",
+    "src/components/Checkbox/utils.ts",
+    "src/components/__tests__/Checkbox/Checkbox.test.tsx",
+    "src/components/__tests__/Checkbox/CheckboxItem.test.tsx",
+    "src/components/__tests__/Checkbox/__snapshots__/Checkbox.test.tsx.snap",
+    "src/components/__tests__/Checkbox/__snapshots__/CheckboxItem.test.tsx.snap",
+    "src/components/__tests__/Checkbox/utils.test.tsx",
+    "src/components/__tests__/DataTable.test.tsx",
+    "src/components/__tests__/__snapshots__/DataTable.test.tsx.snap",
+    "src/utils/useSpaceKeyPress.ts"
+   ]
+  }
+ ]
+}

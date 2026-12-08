@@ -1,0 +1,158 @@
+# pr-preflight
+
+**Check your PR against the repo's rules before you open it.** An MCP server and CLI for AI coding agents, and for people, who contribute to open source.
+
+Your code can be right and the PR still gets closed: an AI `Co-authored-by` trailer the repo forbids, the wrong base branch, a missing changeset, a PR description the maintainers require a human to write, an issue someone else claimed an hour ago.
+
+pr-preflight reads the upstream repo's contributing rules, its recently merged PRs and the current state of the issue, and compares them with **your actual branch**. It answers `pass`, `warn` or `block`, quotes the rule with file and line, and suggests the fix. It is read-only: it never commits, pushes or opens anything.
+
+```console
+$ npx -y pr-preflight --title "[router] Fix TabTrigger href after pushing a route outside tabs" --body "Fixes #54342"
+
+pr-preflight  expo/expo  (base: main)
+
+✗ BLOCK  policy.ai-level  (heuristic: read the quoted rule)
+         This repo requires the PR description and comments to be written by a person.
+         Do not open this PR yourself: hand the facts to a human to write and submit.
+         CONTRIBUTING.md:66  "- Do not let an agent open issues or pull requests on its own. ..."
+         https://github.com/expo/expo/blob/main/CONTRIBUTING.md#L66
+
+✗ BLOCK  issue.open-prs
+         Issue #54342 already has 1 open PR: #54969 by @imssurya.
+
+! WARN   body.template
+         The body does not use the PR template (.github/PULL_REQUEST_TEMPLATE).
+
+! WARN   body.ai-disclosure  (heuristic: read the quoted rule)
+         This repo asks contributors to say which AI tool was used, and the body does not mention one.
+         CONTRIBUTING.md:64  "- Say which tool you used and what it did, in one line in `How`. ..."
+         fix: Prepared with an AI coding agent (<tool name>) and reviewed before submission.
+
+Merged outside PRs (last 30): median diff 162 lines · 80% change tests · titles `[scope] Summary` (100%)
+AI policy: human-voice
+Run before pushing: et check-packages · pnpm lint · pnpm format · pnpm typecheck · pnpm test
+
+BLOCK  2 blocking · 2 warnings
+```
+
+That is real output, from a real branch, on 2026-12-08.
+
+## Why
+
+I run an autonomous agent that finds issues in open-source repos, fixes them and opens PRs. Its log over three weeks and 26 repos:
+
+| | |
+|---|---|
+| Repos whose rules forbid an agent from writing or opening the PR | 11 of 26 |
+| Finished fixes thrown away because someone else claimed the issue or had an open PR on the same code | 5 |
+| Issues skipped for the same reason before any work started | 26 |
+| PRs merged upstream | 3 |
+
+None of the lost work was wrong code. Every one was a rule or a fact that sat in a `CONTRIBUTING.md`, a PR template or the issue timeline, and that nobody checked at the moment it mattered: right before submitting. The 25 GitHub repos from that log are this project's test fixtures.
+
+## Install
+
+Requires Node 20+ and a GitHub token: `GITHUB_TOKEN`, `GH_TOKEN`, or a logged-in [`gh`](https://cli.github.com) CLI.
+
+**Claude Code**
+
+```sh
+claude mcp add pr-preflight -- npx -y pr-preflight mcp
+```
+
+**Cursor, Windsurf, Claude Desktop and other MCP clients**
+
+```json
+{
+  "mcpServers": {
+    "pr-preflight": {
+      "command": "npx",
+      "args": ["-y", "pr-preflight", "mcp"],
+      "env": { "GITHUB_TOKEN": "ghp_..." }
+    }
+  }
+}
+```
+
+**CLI**
+
+```sh
+cd your-clone                     # branch checked out, upstream remote fetched
+npx -y pr-preflight --title "fix(css): keep url() in imports" --body-file pr.md
+```
+
+## What it checks
+
+| Check | Blocks or warns when | Source |
+|---|---|---|
+| `policy.ai-level` | the repo bans AI contributions, or requires human-written PR text and an agent is submitting | CONTRIBUTING, AI_POLICY, PR template |
+| `policy.agent-trap` | your title follows an instruction aimed at unattended agents ("add 🤖🤖🤖 to the title") | CONTRIBUTING |
+| `commit.ai-trailer` | a commit has an AI `Co-authored-by` / "Generated with" line and the repo forbids it | commits, CONTRIBUTING |
+| `commit.signoff` | the repo uses the DCO and a commit has no `Signed-off-by` | commits, DCO config |
+| `commit.convention` | the repo uses Conventional Commits and a subject does not | commits, commitlint |
+| `title.pattern` | your title differs from the form most merged outside PRs use | merged PRs |
+| `body.template` | sections of the PR template are missing | PR template |
+| `body.issue-link` | a linked issue is required and the body references none | CONTRIBUTING, PR template |
+| `body.ai-disclosure` | the repo asks which AI tool was used and the body does not say | CONTRIBUTING, PR template |
+| `branch.base` | the PR targets a branch that is neither the default nor one the guide names | repo, CONTRIBUTING |
+| `files.changeset` | the repo uses changesets, outside PRs add one, yours does not | repo, merged PRs |
+| `files.tests` | most merged outside PRs change a test file, yours does not | merged PRs |
+| `files.size` | the diff is over 5x the median of merged outside PRs | merged PRs |
+| `files.unusual-paths` | you touch a lockfile, CI config or generated file and outside PRs almost never do | merged PRs |
+| `issue.label-gate` | the repo only takes PRs for issues with a certain label and yours lacks it | CONTRIBUTING, issue |
+| `issue.claimed` | the issue is assigned to, or was recently claimed by, someone else | issue |
+| `issue.open-prs` | the issue already has an open PR, linked or only mentioned | issue timeline |
+| `overlap.files` | another open PR changes the same files | open PRs |
+
+It also lists the commands the repo's CI runs on pull requests (`pnpm lint`, `npm run preflight`, ...) so you can run them first. It does not run them.
+
+**How rules are read.** Facts are computed: commits, diff, labels, assignees, merged-PR statistics. Rules written in prose are found by pattern-matching the repo's documents, and every such finding is marked `heuristic` and carries the quoted line and its URL, so the agent (or you) reads the actual sentence and decides. A rule the patterns miss is not reported, so a `pass` means "nothing found", not "guaranteed to merge".
+
+## MCP tools
+
+| Tool | When | Input |
+|---|---|---|
+| `preflight` | right before opening a PR | `path`, optional `repo`, `base`, `title`, `body`, `issue`, `author` |
+| `get_repo_conventions` | before starting work on a repo | `repo` |
+| `check_issue` | before picking an issue, and again before submitting | `repo`, `issue` |
+
+All three return the same structured report (`verdict`, `findings[]` with `evidence` and `fix`, `conventions`, `gates`) plus a text rendering. `author` is `"agent"` (default) or `"human"`: on repos that require human-written PR text, an agent is blocked and a human is only reminded.
+
+## CLI
+
+```
+pr-preflight [path] [--repo owner/name] [--base branch] [--title text]
+             [--body-file file] [--issue n] [--author agent|human] [--json] [--no-cache]
+pr-preflight conventions <owner/name>
+pr-preflight issue <owner/name> <n>
+pr-preflight mcp
+```
+
+Exit codes: `0` pass, `2` warnings, `3` blocking, `1` error. That makes it usable as a gate, for example in a hook that runs before `gh pr create`.
+
+`--repo` defaults to the clone's `upstream` remote, or to the parent of `origin` when `origin` is a fork. `--base` defaults to the upstream default branch; the diff is taken against `upstream/<base>`, so fetch it first.
+
+GitHub responses are cached in `~/.cache/pr-preflight` (rules and merged-PR statistics for 6 hours, issue and open-PR state for 5 minutes).
+
+## Limits
+
+- GitHub only.
+- Prose rules are matched in English.
+- Merged-PR conventions come from the 30 most recent merged PRs by outside contributors; overlap is checked against the 100 most recently updated open PRs.
+- It does not judge whether your PR description "sounds like AI". Where a repo requires a human-written description, it tells you so and stops there.
+
+## Related
+
+[before-you-pr](https://github.com/b84330808/before-you-pr) answers "should I start on this issue?" in depth, including CLA terms and how merge-friendly a repo is. pr-preflight is about the other end: the branch you already have.
+
+## Development
+
+```sh
+npm install
+npm test          # runs against recorded repo data in fixtures/, no network
+npm run record -- owner/name   # record a new fixture
+```
+
+## License
+
+MIT

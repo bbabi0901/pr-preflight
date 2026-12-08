@@ -1,0 +1,72 @@
+{
+ "branch": "fix/chat-code-copy-crlf-windows",
+ "base": "main",
+ "title": "fix(windows): copy code blocks with CRLF line endings so multi-line PowerShell pastes run in order",
+ "body": "## ELI5\n\nOn Windows, copying a multi-line command from an Orca code block and pasting it into PowerShell ran the lines in reverse order. Orca now copies code with Windows line endings, so the lines paste and run in the order you see them.\n\n## What Changed\n\n**Before:** every code-block copy action wrote LF-only text. ConPTY/conhost delivers a pasted bare LF as Ctrl+Enter, which PSReadLine binds to `InsertLineAbove`, so each line was inserted above the previous one.\n\n**After (Windows only):** a new helper, `toCodeClipboardText` in `src/renderer/src/lib/clipboard/clipboard-line-endings.ts`, converts `\\r?\\n` to `\\r\\n` (existing CRLF is not doubled). CRLF is the Windows clipboard convention, and conhost turns it into a single Enter. It runs only on the copy click, only for text up to 256 KiB, and is used by:\n- the markdown preview code-block copy button (`CodeBlockCopyButton`)\n- the rich-markdown editor code-block copy button (`RichMarkdownCodeBlock`)\n- the native chat code-block copy button (`NativeChatCodeBlock` passes `platformLineEndings` to `NativeChatCopyButton`; whole-message and diff copy stay LF)\n- the native chat context-menu **Copy code** item\n\nmacOS and Linux are unchanged. The platform signal is the renderer user agent, which belongs to the machine that owns the clipboard, so it stays correct for SSH/remote workspaces.\n\n**Paste side:** a Windows copy pasted back into the chat composer would otherwise leave a hidden `\\r` on each line, because the prompt splits lines on LF only. `toLfPastedText` turns CRLF into LF where a paste is inserted inline (`insertNativeChatPastedText`, the unmounted-draft append with `paste: true`, and the ProseMirror `handlePaste` fallback). A lone CR is kept so terminal progress redraws are not split into many lines. A paste that becomes a \"Pasted text\" file is never scanned, and an over-limit paste is still rejected before any scan.\n\n## Why\n\nThe bug is in what Orca puts on the clipboard, so the fix belongs at the copy actions rather than in the terminal or in PowerShell. Limiting it to code-block copy keeps other clipboard writes (terminal, editor, whole messages) byte-for-byte unchanged.\n\n## Linked Issue\n\nFixes #48092\n\nReported by @HighBridgeDragon. Original fix by @bbabi0901 in #48122; final version reworked during the bug bash.\n\n## Visual Proof\n\nN/A: the change is to the line endings of clipboard text on Windows. Nothing on screen changes; the effect is only visible in the order PowerShell runs pasted lines.\n\n## Testing\n\n- Repro: on Windows, copy a multi-line PowerShell block from a code block and paste it into a PowerShell terminal; on main the lines appear in reverse order.\n- `clipboard-line-endings.test.ts`: CRLF on Windows without doubling, non-Windows unchanged, text over the cap unchanged, CRLF to LF on paste, lone CR kept.\n- `native-chat-composer-input.test.ts`: the inline paste sink inserts CRLF text as LF lines.\n- vitest 6/6 pass. oxlint, oxfmt, the anti-slop and native-plugin oxlint configs, ast-grep and the changed-code quality gate are clean on all 11 touched files.\n- Platforms: unit tests on macOS. Not run in a real Windows PSReadLine session; the mechanism was checked against the microsoft/terminal (conhost `Clipboard.cpp`) and PSReadLine (`KeyBindings.cs`) sources.\n\n## Performance\n\nCopy and paste are one-shot renderer gestures, not a render, stream or polling path. No IPC, sync I/O, polling or subprocess work is added.\n\n- Copy (Windows only): a 50-line copy takes about 0.001 ms and 256 KiB of code about 0.05 ms. The adversarial case at the cap, 256 KiB of only newlines, takes 3.6 ms mean and 7.8 ms max. Text over the cap is left unchanged. macOS/Linux: identity, about 0 ms.\n- Paste (medians, main vs this PR): a typical 50-line CRLF paste goes from 0.0046 ms to 0.0054 ms; the largest inline paste (32 KiB - 1 of only CRLF) from 0.10 ms to 0.25 ms. File pastes (16 MiB) and over-limit pastes are unchanged (about 26 ms and 0.002 ms on both).\n\n## Risk\n\n**Level:** Low\n\nWindows users who copy a code block now get CRLF text, which is the platform convention; a tool that expected LF-only text from a Windows clipboard would see CRs. Back out with a plain revert.\n\n## Notes\n\nFollow-up: native chat's selected-text context-menu **Copy** still writes LF-only text.",
+ "author": "agent",
+ "login": "bbabi0901",
+ "commits": [
+  {
+   "sha": "5cd3d71aa735aec50023635a859cc740ee78bf8e",
+   "subject": "fix(windows): copy code blocks with CRLF line endings so multi-line P\u2026",
+   "body": "\u2026owerShell pastes run in order\n\nOn Windows, code-block copy actions wrote LF-only text. ConPTY/conhost\ndelivers a pasted bare LF as Ctrl+Enter, which PSReadLine binds to\nInsertLineAbove, so multi-line commands pasted into PowerShell ran in\nreverse order.\n\nConvert LF to CRLF (without doubling existing CRLF, capped at 256 KiB)\non Windows for the markdown preview, rich markdown editor and native\nchat code-block copy actions, including the native chat \"Copy code\"\ncontext menu item. Other clipboard writes are unchanged.\n\nNormalize pasted CRLF to LF where a paste is inserted inline into the\nnative chat composer, so a Windows copy pasted back does not leave a\nhidden CR on each line. A lone CR is kept, and text saved as a\n\"Pasted text\" file is never scanned.\n\nFixes #48092\n\nCo-authored-by: bbabi0901 <69451349+bbabi0901@users.noreply.github.com>"
+  }
+ ],
+ "files": [
+  {
+   "path": "src/renderer/src/components/editor/markdown-preview/render-tree/CodeBlockCopyButton.tsx",
+   "additions": 2,
+   "deletions": 1
+  },
+  {
+   "path": "src/renderer/src/components/editor/rich-markdown/code-blocks/RichMarkdownCodeBlock.tsx",
+   "additions": 2,
+   "deletions": 2
+  },
+  {
+   "path": "src/renderer/src/components/native-chat/composer/editor/NativeChatPromptEditor.tsx",
+   "additions": 2,
+   "deletions": 1
+  },
+  {
+   "path": "src/renderer/src/components/native-chat/composer/editor/native-chat-composer-input.test.ts",
+   "additions": 23,
+   "deletions": 0
+  },
+  {
+   "path": "src/renderer/src/components/native-chat/composer/editor/native-chat-composer-input.ts",
+   "additions": 4,
+   "deletions": 2
+  },
+  {
+   "path": "src/renderer/src/components/native-chat/drafts/native-chat-composer-draft-insertion.ts",
+   "additions": 5,
+   "deletions": 3
+  },
+  {
+   "path": "src/renderer/src/components/native-chat/markdown/code/NativeChatCodeBlock.tsx",
+   "additions": 5,
+   "deletions": 1
+  },
+  {
+   "path": "src/renderer/src/components/native-chat/messages/actions/NativeChatCopyButton.tsx",
+   "additions": 5,
+   "deletions": 2
+  },
+  {
+   "path": "src/renderer/src/components/native-chat/pane/actions/NativeChatContextMenuItems.tsx",
+   "additions": 2,
+   "deletions": 1
+  },
+  {
+   "path": "src/renderer/src/lib/clipboard/clipboard-line-endings.test.ts",
+   "additions": 31,
+   "deletions": 0
+  },
+  {
+   "path": "src/renderer/src/lib/clipboard/clipboard-line-endings.ts",
+   "additions": 18,
+   "deletions": 0
+  }
+ ]
+}

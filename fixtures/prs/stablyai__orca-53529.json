@@ -1,0 +1,57 @@
+{
+ "branch": "fix/mobile-hide-sleeping-slept-chat",
+ "base": "main",
+ "title": "fix(mobile): don't count slept native chats as host sidebar activity",
+ "body": "## ELI5\n\nWhen you put a workspace to sleep, the desktop app hides it, but the phone app still treated it as busy because it had a chat tab open, even though that chat was asleep. The phone now checks whether each chat is actually asleep, the same way the desktop does, so sleeping workspaces on this computer hide on the phone too, and the phone no longer offers to \"Sleep\" something already asleep.\n\n## What Changed\n\n- **Before:** `getWorkspaceSessionTabActivityIds` counted every agent-session tab as activity, so `worktree.ps` set `hasHostSidebarActivity` for a slept workspace that had a dormant chat, and mobile's Hide sleeping, status dot and Sleep action treated it as awake.\n- **After:** the shared helper takes an optional chat-status lookup. A chat counts as slept when its summary has `sleptAt` set and is not `hostExecutionOwned`; a chat with no summary still counts as active (the safe default). `worktree.ps` passes the host's structured status feed as that lookup.\n- The desktop status feed and the host listing now share one Sleep rule (`agentSessionStatusSleptAt`); the renderer change is a pure refactor.\n- Scope: workspaces on this computer. The lookup runs for every host's session, but other hosts' chats have no local summary, so they still count as active. Paired-server rows relayed through the desktop (`mobile-relay-host-catalog.ts`, `paired-server-activity-facts.ts`) don't check chat sleep yet; that gap is unchanged and left for a follow-up.\n\n## Why\n\nMobile should hide the same sleeping workspaces the desktop hides.\n\n## Linked Issue\n\nRefs #53512 (local-host workspaces; paired-server rows are a follow-up)\n\n## Visual Proof\n\nN/A. Main-process listing change; verified with tests and a probe of the real listing code (no phone/GUI run).\n\n## Testing\n\n- New shared test: a workspace whose only chats are slept is dropped, a chat resumed by the host or with no summary keeps it. Fails on main, passes here.\n- Probe of `applyRuntimeWorktreePsSessionActivity` (only a slept chat, slept chat + browser tab, slept chat + terminal, `sleptAt: 0`, host-owned resume) through the real summary producers: fails on main, passes here.\n- 18 neighbouring test files pass; oxlint and oxfmt are clean.\n\n## Performance\n\nNone, because the change adds one in-memory `Map.get` per chat tab when `worktree.ps` builds its listing. Measured at 200 workspaces \u00d7 30 tabs: about 23 \u00b5s per listing before and after. No I/O, polling or subprocesses.\n\nOriginal fix by @bbabi0901; tidied during the bug bash.\n",
+ "author": "agent",
+ "login": "bbabi0901",
+ "commits": [
+  {
+   "sha": "35ace6fc56c1ad5d467c14955349e0c1dff05ec3",
+   "subject": "fix(mobile): don't count slept native chats as host sidebar activity",
+   "body": "The host's worktree.ps marked every workspace with an agent-session tab as\nactive, so Hide sleeping on mobile kept slept workspaces with a dormant chat.\nSkip chats whose host record carries sleptAt, as desktop already does.\n\nFixes #53512"
+  },
+  {
+   "sha": "354149bc82c97010a34c2832d6ab4ab2652bfc95",
+   "subject": "refactor(mobile): share the chat Sleep rule between desktop and the h\u2026",
+   "body": "\u2026ost listing\n\nPass the host's chat status lookup into the shared session-tab activity\nhelper and apply one shared rule (agentSessionStatusSleptAt) that the\ndesktop status feed now also uses, so worktree.ps and the desktop\nsidebar cannot drift on which chats count as slept. Hoist the status\nreader in getWorktreePs so both listing steps share it, and add a\nregression test for slept, resumed, mixed and unknown chats.\n\nCo-authored-by: bbabi0901 <69451349+bbabi0901@users.noreply.github.com>"
+  },
+  {
+   "sha": "e1d44b9d76019173d6edaf93869ed498026280e9",
+   "subject": "chore: tidy test and helper per review",
+   "body": ""
+  }
+ ],
+ "files": [
+  {
+   "path": "src/main/runtime/workspaces/process-listing/runtime-worktree-ps-activity.ts",
+   "additions": 3,
+   "deletions": 1
+  },
+  {
+   "path": "src/main/runtime/workspaces/process-listing/workspace-process-listing.ts",
+   "additions": 3,
+   "deletions": 1
+  },
+  {
+   "path": "src/renderer/src/runtime/native-chat/status/structured-agent-session-status-feed.ts",
+   "additions": 3,
+   "deletions": 8
+  },
+  {
+   "path": "src/shared/agent-session/view/agent-session-status-slept-at.ts",
+   "additions": 11,
+   "deletions": 0
+  },
+  {
+   "path": "src/shared/workspace-session/workspace-session-tab-activity.test.ts",
+   "additions": 43,
+   "deletions": 0
+  },
+  {
+   "path": "src/shared/workspace-session/workspace-session-tab-activity.ts",
+   "additions": 20,
+   "deletions": 5
+  }
+ ]
+}

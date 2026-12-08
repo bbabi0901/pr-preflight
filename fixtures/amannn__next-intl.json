@@ -1,0 +1,305 @@
+{
+ "repo": "amannn/next-intl",
+ "defaultBranch": "main",
+ "docs": [
+  {
+   "path": "AGENTS.md",
+   "text": "# Agents\n\n## Always\n\n- If running a test with vitest, use \"run\" to avoid being stuck in watch mode.\n- For development, PRs and releases, follow CONTRIBUTORS.md.\n- For security research or reports, follow SECURITY.md.\n\n## When committing\n\n- Make sure ESLint and Prettier pass on changed files.\n- Make sure all tests pass.\n\n## When creating a PR\n\n- When creating a PR, use conventional commit prefixes for the PR title (e.g. `fix: `, `feat: `, ...).\n"
+  }
+ ],
+ "prTemplates": [],
+ "workflows": [
+  {
+   "path": ".github/workflows/close-stale.yml",
+   "text": "name: Close stale issues\non:\n  schedule:\n    # Once per day at midnight\n    - cron: '0 0 * * *'\n\npermissions: {}\n\njobs:\n  close-reproduction-missing:\n    runs-on: ubuntu-latest\n    permissions:\n      actions: write # The action keeps its state in the Actions cache\n      issues: write # Comment on and close issues\n    steps:\n      - uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 # v11.0.0\n        with:\n          days-before-stale: 7\n          days-before-close: 0\n          any-of-labels: reproduction-missing\n          stale-issue-message: 'This issue has been automatically closed because it is currently not actionable and has become stale. If the problem persists, please create a new issue.'\n  close-stale:\n    runs-on: ubuntu-latest\n    permissions:\n      actions: write # The action keeps its state in the Actions cache\n      issues: write # Comment on and close issues\n    steps:\n      - uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 # v11.0.0\n        with:\n          days-before-stale: 14\n          days-before-close: 0\n          any-of-labels: unconfirmed,needs-isolation\n          stale-issue-message: \"This issue has been automatically closed because there was no recent activity and it was marked as unconfirmed. Note that issues are regularly checked and if they remain in unconfirmed state, they might miss information required to be actionable or are potentially out-of-scope. If you'd like to discuss this topic further, feel free to open a discussion instead.\"\n"
+  },
+  {
+   "path": ".github/workflows/issue-commenter.yml",
+   "text": "name: Add comment\non:\n  issues:\n    types:\n      - labeled\n\npermissions: {}\n\njobs:\n  reproduction-missing:\n    if: github.event.label.name == 'reproduction-missing'\n    runs-on: ubuntu-latest\n    permissions:\n      issues: write # Comment on the issue\n    steps:\n      - env:\n          GH_TOKEN: ${{ github.token }}\n          GH_REPO: ${{ github.repository }}\n          ISSUE: ${{ github.event.issue.number }}\n          BODY: |\n            Thank you for your report!\n\n            Unfortunately, the reproduction is missing or incomplete, and as such we cannot investigate this issue. Please add a reproduction to the issue, otherwise it will be closed automatically.\n\n            **Templates:**\n             - [App Router](https://github.com/amannn/next-intl-bug-repro-app-router)\n             - [Pages Router](https://github.com/amannn/next-intl/tree/main/examples/example-pages-router)\n\n            **Creating a good reproduction takes time.**\n\n            To help us resolve the issue quickly, please simplify the reproduction as much as possible by removing any unnecessary code, files, and dependencies that are not directly related to the problem. The easier it is for us to see the issue, the faster we can help you.\n\n            Apart from the reproduction, make sure to include the precise steps on how to reproduce the issue, e.g.:\n\n            1. Open reproduction\n            2. Click on …\n            3. See error: … \n\n            Thank you for your understanding!\n\n            <details>\n              <summary>FAQ</summary>\n\n              **\"I've included a reproduction, what is missing?\"**\n\n              This comment might have been added because your reproduction doesn't point to a destination where the issue can be reproduced. Please make sure that the latest changes were saved in the reproduction and that the link is correct.\n            </details>\n        run: gh issue comment \"$ISSUE\" --body \"$BODY\"\n\n  needs-isolation:\n    if: github.event.label.name == 'needs-isolation'\n    runs-on: ubuntu-latest\n    permissions:\n      issues: write # Comment on the issue\n    steps:\n      - env:\n          GH_TOKEN: ${{ github.token }}\n          GH_REPO: ${{ github.repository }}\n          ISSUE: ${{ github.event.issue.number }}\n          BODY: |\n            Thank you for your report!\n\n            From the currently available context in this issue, it's unclear wether the erroneous behavior is caused by Next.js, `next-intl` or a 3rd party library that you're using. Please isolate the issue further to be sure that the issue is _caused_ by `next-intl`. When in doubt, please search on [the Next.js issue tracker](https://github.com/vercel/next.js/issues) or related resources of 3rd party libraries you might be using.\n\n            If you're able to isolate the issue to `next-intl`, please provide a minimal reproduction that ideally doesn't involve any 3rd party libraries or alternatively demonstrates that `next-intl` is causing the issue.\n\n            Thank you for your understanding!\n        run: gh issue comment \"$ISSUE\" --body \"$BODY\"\n"
+  },
+  {
+   "path": ".github/workflows/lint-pr.yml",
+   "text": "name: lint-pr\n\non:\n  pull_request:\n    types:\n      - opened\n      - reopened\n      - edited\n      - synchronize\n\npermissions:\n  pull-requests: read # Fetch the current PR title\n\njobs:\n  main:\n    name: Lint PR title\n    runs-on: ubuntu-latest\n    steps:\n      - uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4\n        env:\n          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n"
+  },
+  {
+   "path": ".github/workflows/main.yml",
+   "text": "name: main\n\non:\n  pull_request:\n    types: [opened, synchronize, reopened]\n  # Caches saved on main can be restored by every PR, so a new PR doesn't start cold\n  push:\n    branches: [main]\n\npermissions: {}\n\njobs:\n  build:\n    name: Build, lint, and test\n    runs-on: ubuntu-latest\n    permissions:\n      contents: read # Checkout\n    env:\n      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}\n      TURBO_TEAM: ${{ vars.TURBO_TEAM }}\n      TURBO_SCM_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}\n    steps:\n      # General setup\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          fetch-depth: 0 # For Turborepo\n          persist-credentials: false\n      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1\n      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version: 22.x\n          # Installing from the registry is faster than restoring the store from the cache\n          package-manager-cache: false\n      - run: pnpm install\n\n      # Next.js caching: restore the latest cache of this PR (or main) and save a new one after\n      # the build. The key is per commit, since an existing key is never overwritten.\n      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0\n        with:\n          path: |\n            ${{ github.workspace }}/examples/*/.next/cache\n            ${{ github.workspace }}/e2e/*/.next/cache\n            ${{ github.workspace }}/docs/.next/cache\n          key: ${{ runner.os }}-nextjs-${{ github.sha }}\n          restore-keys: ${{ runner.os }}-nextjs-\n\n      # Playwright (incl. caching)\n      - id: playwright-version\n        run: |\n          version=$(pnpm --filter example-app-router exec playwright --version | awk '{print $2}')\n          echo \"version=$version\" >> \"$GITHUB_OUTPUT\"\n      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0\n        id: playwright-cache\n        with:\n          path: ~/.cache/ms-playwright\n          key: ${{ runner.os }}-playwright-${{ steps.playwright-version.outputs.version }}\n      - run: pnpm --filter example-app-router exec playwright install --with-deps\n        if: steps.playwright-cache.outputs.cache-hit != 'true'\n\n      # Main tasks\n      - run: pnpm turbo run lint build test size --affected\n      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0\n        with:\n          path: |\n            ${{ github.workspace }}/examples/*/.next/cache\n            ${{ github.workspace }}/e2e/*/.next/cache\n            ${{ github.workspace }}/docs/.next/cache\n          key: ${{ runner.os }}-nextjs-${{ github.sha }}\n"
+  },
+  {
+   "path": ".github/workflows/preview.yml",
+   "text": "name: preview\n\n# Publishes installable preview packages of PRs labeled `preview` to pkg.pr.new (not npm)\non:\n  pull_request:\n    types: [labeled, synchronize]\n\npermissions: {}\n\njobs:\n  preview:\n    name: Publish preview packages\n    if: contains(github.event.pull_request.labels.*.name, 'preview')\n    runs-on: ubuntu-latest\n    permissions:\n      contents: read # Checkout\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          persist-credentials: false\n      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1\n      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version: 22.x\n          cache: 'pnpm'\n      - run: pnpm install --frozen-lockfile\n      - run: pnpm run build-packages\n      # pkg.pr.new authenticates the run through its GitHub App, not npm.\n      - run: pnpm exec pkg-pr-new publish --pnpm --no-template './packages/*' # zizmor: ignore[use-trusted-publishing]\n"
+  },
+  {
+   "path": ".github/workflows/release.yml",
+   "text": "name: release\n\n# A single workflow file so npm Trusted Publishing can be configured against it.\non:\n  push:\n    branches:\n      - main # Stable releases (latest)\n      - next # Prereleases of the next major\n\npermissions: {}\n\n# A queued run checks out the tip of its branch, so it also releases what a\n# running one didn't get to\nconcurrency: ${{ github.workflow }}-${{ github.ref_name }}\n\njobs:\n  release:\n    name: release (${{ github.ref_name }})\n    runs-on: ubuntu-latest\n    env:\n      DIST_TAG: ${{ github.ref_name == 'next' && 'next' || 'latest' }}\n    # npm's trusted publisher config requires this environment\n    environment: npm-publish\n    permissions:\n      contents: write # Push version commits and tags, create GitHub releases\n      id-token: write # npm trusted publishing\n    # Enforced by GitHub, so no step or action can restore a poisoned cache here\n    cache-mode: none\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          ref: ${{ github.ref_name }}\n          # Existing tags let changesets tag only the new versions\n          fetch-tags: true\n          # Pushes the version commit and tags with these credentials\n          persist-credentials: true\n      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1\n      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version: 22.x\n          # Fresh install from the registry, so a poisoned cache can't run in a job that can publish\n          package-manager-cache: false\n      - run: pnpm install --frozen-lockfile\n      - env:\n          ACTOR: ${{ github.actor }}\n        run: |\n          git config --global user.name \"$ACTOR\"\n          git config --global user.email \"$ACTOR@users.noreply.github.com\"\n      # `changeset version` fails if there are no changesets. After `pre exit`,\n      # they're in `.changeset/pre/` until the stable release.\n      - if: hashFiles('.changeset/*.md') != '' || (env.DIST_TAG == 'latest' && hashFiles('.changeset/pre.json') != '')\n        run: pnpm run version-packages\n        env:\n          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n      # Empty if no changesets were merged\n      - id: version\n        run: |\n          git add -A\n          if ! git diff --cached --quiet; then\n            git commit -m \"chore: Version packages\"\n            pnpm changeset git-tag\n            git push --follow-tags\n          fi\n          echo \"tags=$(git tag --points-at HEAD | xargs)\" >> \"$GITHUB_OUTPUT\"\n      # Uploads the new versions to npm, but they only go live once a maintainer\n      # approves them with 2FA (see CONTRIBUTORS.md)\n      - if: steps.version.outputs.tags\n        run: pnpm -r --filter './packages/**' stage publish --provenance --no-git-checks --tag \"$DIST_TAG\"\n      # Only next-intl gets a GitHub release, the other packages have their\n      # changelogs. A draft, so it's only published once the npm versions are\n      # live. Notes are the changelog entry.\n      - if: steps.version.outputs.tags\n        run: |\n          tag=$(git tag --points-at HEAD \"$PACKAGE@*\")\n          [ -n \"$tag\" ] || exit 0\n          dir=$(dirname \"$(grep -l \"\\\"name\\\": \\\"$PACKAGE\\\"\" packages/*/package.json)\")\n          awk -v heading=\"## ${tag##*@}\" '$0 == heading {found=1; next} /^## / {found=0} found' \"$dir/CHANGELOG.md\" > notes.md\n          gh release create \"$tag\" --draft --verify-tag --prerelease=\"$PRERELEASE\" --title \"$tag\" --notes-file notes.md\n        env:\n          PACKAGE: next-intl\n          PRERELEASE: ${{ env.DIST_TAG != 'latest' }}\n          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n"
+  },
+  {
+   "path": ".github/workflows/zizmor.yml",
+   "text": "name: zizmor\n\n# Static analysis for GitHub Actions workflows (https://docs.zizmor.sh/),\n# e.g. unpinned actions, overly broad permissions or template injection.\non:\n  pull_request:\n    paths:\n      - '.github/**'\n  push:\n    branches:\n      - main\n    paths:\n      - '.github/**'\n\npermissions: {}\n\njobs:\n  zizmor:\n    name: Audit workflows\n    runs-on: ubuntu-latest\n    permissions:\n      contents: read # Checkout\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          persist-credentials: false\n      - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2\n        with:\n          version: 1.32.0\n          # Fail the job on findings instead of uploading them to the security tab\n          advanced-security: false\n          annotations: true\n"
+  }
+ ],
+ "packageJson": "{\n  \"name\": \"root\",\n  \"private\": true,\n  \"scripts\": {\n    \"version-packages\": \"changeset version && pnpm install --lockfile-only\",\n    \"approve-release\": \"./scripts/approve-release.sh\",\n    \"build-packages\": \"turbo run build --filter './packages/**'\"\n  },\n  \"devDependencies\": {\n    \"@changesets/changelog-github\": \"^1.0.1\",\n    \"@changesets/cli\": \"^3.0.3\",\n    \"pkg-pr-new\": \"^0.0.95\",\n    \"turbo\": \"^2.11.13\"\n  },\n  \"packageManager\": \"pnpm@12.21.0\"\n}\n",
+ "has": {
+  "changesets": true,
+  "commitlint": false,
+  "dcoConfig": false,
+  "clabot": false
+ },
+ "sample": [
+  {
+   "number": 2568,
+   "title": "fix: Leave search params out of alternate links when `domains` are configured",
+   "additions": 42,
+   "deletions": 0,
+   "files": [
+    ".changeset/alternate-links-without-search.md",
+    "packages/next-intl/src/middleware/getAlternateLinksHeaderValue.test.tsx",
+    "packages/next-intl/src/middleware/getAlternateLinksHeaderValue.tsx"
+   ]
+  },
+  {
+   "number": 2538,
+   "title": "fix: Leave `localeCookie` flags set to `false` out of the client-side cookie",
+   "additions": 57,
+   "deletions": 2,
+   "files": [
+    ".changeset/locale-cookie-false-flags.md",
+    "packages/next-intl/.size-limit.ts",
+    "packages/next-intl/src/navigation/react-client/createNavigation.test.tsx",
+    "packages/next-intl/src/navigation/shared/syncLocaleCookie.tsx"
+   ]
+  },
+  {
+   "number": 2496,
+   "title": "feat: Allow passing a string to `query` in `useRouter`, `redirect` and `getPathname`",
+   "additions": 170,
+   "deletions": 10,
+   "files": [
+    ".changeset/router-search-params.md",
+    "docs/src/pages/docs/routing/navigation.mdx",
+    "packages/next-intl/src/navigation/react-client/createNavigation.test.tsx",
+    "packages/next-intl/src/navigation/shared/createSharedNavigationFns.tsx",
+    "packages/next-intl/src/navigation/shared/utils.test.tsx",
+    "packages/next-intl/src/navigation/shared/utils.tsx"
+   ]
+  },
+  {
+   "number": 2495,
+   "title": "fix: Require `@parcel/watcher` ^2.6.0 to exclude vulnerable `picomatch` versions",
+   "additions": 60,
+   "deletions": 65,
+   "files": [
+    ".changeset/parcel-watcher-picomatch.md",
+    "packages/next-intl/package.json",
+    "pnpm-lock.yaml"
+   ]
+  },
+  {
+   "number": 2446,
+   "title": "fix: Support shorthand values and formats in the useExtracted object form",
+   "additions": 91,
+   "deletions": 0,
+   "files": [
+    "packages/swc-plugin-extractor/src/lib.rs",
+    "packages/swc-plugin-extractor/target/wasm32-wasip1/release/swc_plugin_extractor.wasm",
+    "packages/swc-plugin-extractor/tests/fixture/obj-shorthand-formats/input.js",
+    "packages/swc-plugin-extractor/tests/fixture/obj-shorthand-formats/output.js",
+    "packages/swc-plugin-extractor/tests/fixture/obj-shorthand-formats/output.json",
+    "packages/swc-plugin-extractor/tests/fixture/obj-shorthand-formats/output.map",
+    "packages/swc-plugin-extractor/tests/fixture/obj-shorthand-values/input.js",
+    "packages/swc-plugin-extractor/tests/fixture/obj-shorthand-values/output.js",
+    "packages/swc-plugin-extractor/tests/fixture/obj-shorthand-values/output.json",
+    "packages/swc-plugin-extractor/tests/fixture/obj-shorthand-values/output.map"
+   ]
+  },
+  {
+   "number": 2443,
+   "title": "fix: Keep encoded percent signs in middleware redirect and rewrite targets",
+   "additions": 92,
+   "deletions": 4,
+   "files": [
+    "packages/next-intl/.size-limit.ts",
+    "packages/next-intl/src/middleware/middleware.test.tsx",
+    "packages/next-intl/src/middleware/middleware.tsx",
+    "packages/next-intl/src/middleware/utils.test.tsx",
+    "packages/next-intl/src/middleware/utils.tsx"
+   ]
+  },
+  {
+   "number": 2456,
+   "title": "fix: Prefer static internal pathnames over overlapping dynamic ones",
+   "additions": 58,
+   "deletions": 1,
+   "files": [
+    "packages/next-intl/src/middleware/middleware.test.tsx",
+    "packages/next-intl/src/middleware/utils.test.tsx",
+    "packages/next-intl/src/middleware/utils.tsx"
+   ]
+  },
+  {
+   "number": 2438,
+   "title": "test: cover client locale cookie scope before navigation",
+   "additions": 54,
+   "deletions": 0,
+   "files": [
+    "examples/example-app-router-playground/tests/base-path.spec.ts"
+   ]
+  },
+  {
+   "number": 2437,
+   "title": "fix: Lazy-load `@swc/core` in the message extractor",
+   "additions": 4,
+   "deletions": 1,
+   "files": [
+    "packages/next-intl/src/extractor/extractor/MessageExtractor.tsx"
+   ]
+  },
+  {
+   "number": 2445,
+   "title": "fix: Write extraction catalogs atomically to avoid readers seeing truncated files",
+   "additions": 27,
+   "deletions": 3,
+   "files": [
+    "packages/next-intl/src/extractor/ExtractionCompiler.test.tsx",
+    "packages/next-intl/src/extractor/catalog/CatalogPersister.tsx"
+   ]
+  },
+  {
+   "number": 2434,
+   "title": "fix: Allow `intl-messageformat@12` in `use-intl`",
+   "additions": 32,
+   "deletions": 4,
+   "files": [
+    "examples/example-pages-router-legacy/next.config.js",
+    "packages/use-intl/package.json",
+    "pnpm-lock.yaml"
+   ]
+  },
+  {
+   "number": 2281,
+   "title": "fix: Set redirect domain if `x-forwarded-host` header exists",
+   "additions": 44,
+   "deletions": 12,
+   "files": [
+    "packages/next-intl/src/middleware/middleware.test.tsx",
+    "packages/next-intl/src/middleware/middleware.tsx"
+   ]
+  },
+  {
+   "number": 2428,
+   "title": "docs: Clarify cookie writing with `localeDetection: false` and add a third `alternateLinks` opt-out",
+   "additions": 4,
+   "deletions": 0,
+   "files": [
+    "docs/src/pages/docs/routing/configuration.mdx"
+   ]
+  },
+  {
+   "number": 2421,
+   "title": "fix: Add optional `@types/react` peer dependency to support global virtual stores of package managers",
+   "additions": 12,
+   "deletions": 0,
+   "files": [
+    "packages/next-intl/package.json",
+    "packages/use-intl/package.json"
+   ]
+  },
+  {
+   "number": 2418,
+   "title": "test: await locale cookie checks in base-path navigation",
+   "additions": 2,
+   "deletions": 2,
+   "files": [
+    "examples/example-app-router-playground/tests/base-path.spec.ts"
+   ]
+  },
+  {
+   "number": 2410,
+   "title": "fix: Improve base path detection for setting a cookie",
+   "additions": 18,
+   "deletions": 3,
+   "files": [
+    "packages/next-intl/.size-limit.ts",
+    "packages/next-intl/src/navigation/shared/utils.test.tsx",
+    "packages/next-intl/src/navigation/shared/utils.tsx"
+   ]
+  },
+  {
+   "number": 2406,
+   "title": "fix: Keep `$` patterns in route param values literally",
+   "additions": 44,
+   "deletions": 3,
+   "files": [
+    "packages/next-intl/.size-limit.ts",
+    "packages/next-intl/src/middleware/utils.test.tsx",
+    "packages/next-intl/src/middleware/utils.tsx",
+    "packages/next-intl/src/navigation/shared/utils.test.tsx",
+    "packages/next-intl/src/navigation/shared/utils.tsx"
+   ]
+  },
+  {
+   "number": 2362,
+   "title": "fix: Avoid `usePathname()` reads for non-locale-switching links, avoiding unnecessary `<Suspense>` wrappers with partial prefetching",
+   "additions": 97,
+   "deletions": 50,
+   "files": [
+    ".gitignore",
+    "e2e/partial-prefetching/src/app/[locale]/about/page.tsx",
+    "e2e/partial-prefetching/src/app/[locale]/dynamic/[slug]/page.tsx",
+    "e2e/partial-prefetching/src/app/[locale]/layout.tsx",
+    "e2e/partial-prefetching/src/app/[locale]/page.tsx",
+    "e2e/partial-prefetching/src/i18n/request.ts",
+    "e2e/partial-prefetching/tests/main.spec.ts",
+    "packages/next-intl/.size-limit.ts",
+    "packages/next-intl/src/navigation/shared/BaseLink.tsx"
+   ]
+  },
+  {
+   "number": 2356,
+   "title": "fix: Correctly format plural/select branches that are only `#` or empty",
+   "additions": 28,
+   "deletions": 2,
+   "files": [
+    "packages/icu-minify/src/format.tsx",
+    "packages/icu-minify/test/roundtrip.test.ts"
+   ]
+  },
+  {
+   "number": 2330,
+   "title": "feat: Use URL-safe base64 for auto-generated message keys of `useExtracted`",
+   "additions": 92,
+   "deletions": 88,
+   "files": [
+    "e2e/extracted-json/messages/de.json",
+    "e2e/extracted-json/messages/en.json",
+    "e2e/extracted-json/tests/main.spec.ts",
+    "e2e/extracted-po/messages/en.po",
+    "e2e/extracted-po/tests/main.spec.ts",
+    "e2e/shared-ui/messages/de.po",
+    "e2e/shared-ui/messages/en.po",
+    "packages/next-intl/src/extractor/ExtractionCompiler.test.tsx",
+    "packages/next-intl/src/extractor/extractor/MessageExtractor.test.tsx",
+    "packages/next-intl/src/extractor/format/ExtractorCodec.tsx",
+    "packages/swc-plugin-extractor/src/key_generator.rs",
+    "packages/swc-plugin-extractor/target/wasm32-wasip1/release/swc_plugin_extractor.wasm",
+    "packages/swc-plugin-extractor/tests/fixture/alias-hook/output.js",
+    "packages/swc-plugin-extractor/tests/fixture/alias-hook/output.json",
+    "packages/swc-plugin-extractor/tests/fixture/basic/output.js",
+    "packages/swc-plugin-extractor/tests/fixture/basic/output.json",
+    "packages/swc-plugin-extractor/tests/fixture/date-format/output.js",
+    "packages/swc-plugin-extractor/tests/fixture/date-format/output.json",
+    "packages/swc-plugin-extractor/tests/fixture/let/output.js",
+    "packages/swc-plugin-extractor/tests/fixture/let/output.json",
+    "packages/swc-plugin-extractor/tests/fixture/quote-variations/output.js",
+    "packages/swc-plugin-extractor/tests/fixture/quote-variations/output.json",
+    "packages/swc-plugin-extractor/tests/fixture/shadow/output.js",
+    "packages/swc-plugin-extractor/tests/fixture/shadow/output.json",
+    "packages/swc-plugin-extractor/tests/fixture/t-markup/output.js",
+    "packages/swc-plugin-extractor/tests/fixture/t-markup/output.json",
+    "packages/swc-plugin-extractor/tests/fixture/t-rich/output.js",
+    "packages/swc-plugin-extractor/tests/fixture/t-rich/output.json",
+    "rfcs/001-message-extraction.md"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,565 @@
+{
+ "repo": "vuetifyjs/vuetify",
+ "defaultBranch": "master",
+ "docs": [
+  {
+   "path": "AGENTS.md",
+   "text": "# Vuetify\n\nVuetify 4 component framework. Ships Material Design as the default look, but is meant to fit non-material design systems too. `@vuetify/v0` (headless primitives) has been a direct dependency since 4.2.0 and gets adopted gradually. The next major builds fully on it to split design systems out and stop shipping CSS for every visual variant.\n\nThis file and `.claude/` help AI tooling tuned for fast output deliver results closer to what maintainers expect, and lower the barrier for contributions.\n\nMonorepo:\n\n- `packages/vuetify` — the `vuetify` npm package\n- `packages/api-generator` — builds API data (props, events, slots, descriptions) for docs\n- `packages/docs` — documentation site\n\nContributor guide: `packages/docs/src/pages/en/getting-started/contributing.md`\nSupported browsers: `packages/docs/src/pages/en/getting-started/browser-support.md`\n\n## Branches\n\n| Base     | For                                                   | Docs               |\n|----------|-------------------------------------------------------|--------------------|\n| `master` | safe bug fixes, docs                                  | vuetifyjs.com      |\n| `dev`    | new props/features, fixes that risk visual regression | dev.vuetifyjs.com  |\n| `next`   | breaking changes                                      | next.vuetifyjs.com |\n\n## Commands\n\n```bash\npnpm dev                 # root: playground at localhost:8090\npnpm dev docs            # root: docs at localhost:8095\n\n# in packages/vuetify\npnpm test <path>         # single file or folder\npnpm lint:fix            # tsgo typecheck + eslint --fix\n```\n\n## Workflow\n\n1. Reproduce in `packages/vuetify/dev/Playground.vue` — see `.claude/skills/playground/SKILL.md`\n2. Change code, observe the impact in the playground\n3. Write tests unless the change is trivial. The bar for trivial is higher than in most projects — see `.claude/skills/tests/SKILL.md`\n4. Lint, fix, refactor — see `.claude/rules/code-readability.md`\n5. Consider a11y and i18n/RTL. They are usually the implementation's concern; leaving them to framework users is the rare exception\n\n## Principles\n\n- `shallowRef` / `toRef` by default; `ref` / `computed` only when the cost is justified\n- When passing props down to composables or children, usually pass the reactive source (getter or `toRef`), not the unwrapped value — see `.claude/rules/components.md`\n- Less is more, until it isn't. A minimal patch that fixes the reported case often breaks or ignores neighbouring prop combinations. Extend the playground to cover those combinations before calling it done\n\n## Rules\n\nPath-scoped rules in `.claude/rules/`. Claude Code loads them automatically; other tools should read the ones matching the touched paths:\n\n| Rule                  | Paths                                               |\n|-----------------------|-----------------------------------------------------|\n| `components.md`       | `packages/vuetify/src/components/**`, `src/labs/**` |\n| `composables.md`      | `packages/vuetify/src/composables/**`               |\n| `sass.md`             | `packages/vuetify/src/**/*.{sass,scss}`             |\n| `utilities.md`        | `packages/vuetify/src/util/**`                      |\n| `code-readability.md` | `packages/vuetify/src/**`                           |\n\n## Review rubric\n\nEach item is a real finding when a diff violates it. Details in the rule named at the end.\n\n- Comments that narrate code, or reference issues/URLs — `code-readability.md`\n- Abbreviated names outside short lambdas (`idx`, `opts`, `handleX`) — `code-readability.md`\n- Props passed down unwrapped instead of as getter / `toRef` — `components.md`\n- Utility classes in component markup — `components.md`\n- Non-component exports from a component `index.ts` (breaks api-generator) — `components.md`\n- New prop without `new-in.json` entry or api-generator description — `components.md`\n- Changed arguments or return shape of a public composable outside `next` — `composables.md`\n- `computed` / `toRef` getter that calls a v0 `create*` or writes reactive state — `composables.md`\n- Raw `typeof` / `== null` checks instead of `@/util` guards — `utilities.md`\n- Hardcoded tunable values instead of `!default` variables, styles outside `tools.layer`, physical `left`/`right` where logical properties work — `sass.md`\n- Surfaces or states invisible in forced-colors mode — `sass.md`\n- `transition` followed by `transition-*` in one rule — `sass.md`\n- Missing tests for a non-trivial change; fixed `wait(ms)` where polling works\n- Base branch not matching the change type (see Branches)\n\nNot findings: legacy patterns in lines the diff doesn't touch, and a11y/RTL gaps the PR explicitly scopes out.\n"
+  },
+  {
+   "path": ".github/CONTRIBUTING.md",
+   "text": "# Vuetify Contributing Guide\n\nThank you for your interest in improving Vuetify! Please review these guidelines to ensure a smooth contribution process.\n\n## Important Information\n\n- Detailed instructions for [Contributing to Vuetify](https://vuetifyjs.com/getting-started/contributing/) are available in the documentation.\n- For general questions, join [our Discord Community](https://community.vuetifyjs.com/).\n\n## Reporting Issues\n\n- Issues **must** be created using <https://issues.vuetifyjs.com/> or they will be closed immediately.\n- The issue list is **exclusively** for bug reports and feature requests.\n- Search for existing issues before submitting a new one.\n- Ensure the issue is reproducible with the [latest version](https://github.com/vuetifyjs/vuetify/releases/latest).\n- Provide a **minimal** and **concise** reproduction using [Vuetify Play](https://play.vuetifyjs.com/) or a public repository with:\n  - An initial commit showing the working state.\n  - A subsequent commit triggering the issue.\n- Include clear reproduction steps (actions another developer can follow after opening your link).\n- Avoid comments like \"+1\" or \"me too!\" without additional details—use the :+1: button instead.\n\n## Pull Requests\n\n- Work on a new branch in your fork (e.g., `fix/1234-some-issue`), not `dev` or `master`.\n- Submit bug fixes to the `master` branch; new features or breaking changes to the `dev` branch.\n- Use a descriptive title (max 64 characters) for the PR—it will become the commit message.\n- Include examples of the problem and proposed solution, ideally referencing an existing issue (e.g., `Fixes #1234`).\n- Follow [commit guidelines](#commit-guidelines) for all changes.\n\n## Local Development Setup\n\n1. **Prerequisites:**\n   - Git (>v2.20)\n   - Node.js (LTS)\n   - [pnpm](https://pnpm.io/)\n   - Additional tools may be needed for [node-gyp](https://github.com/nodejs/node-gyp#installation) on Windows.\n\n1. **Clone and Install:**\n\n   ```bash\n   git clone https://github.com/vuetifyjs/vuetify.git\n   cd vuetify\n   pnpm i\n   pnpm build vuetify\n   pnpm build api\n   ```\n\n1. **Development:**\n   - Run `pnpm dev` from the root to start a dev server at `localhost:8090` with `packages/vuetify/dev/Playground.vue`.\n   - Test changes in `Playground.vue` and include its contents in your PR.\n   - For documentation, run `pnpm dev docs` (after building Vuetify with `pnpm build:lib`) at `localhost:8095`.\n   - Using AI assistants? They pick up `AGENTS.md`, `.claude/rules/` and `.claude/skills/` automatically. Review everything they produce before submitting.\n\n1. **Submitting Changes:**\n   - Fork the repository and add your fork as a remote:\n\n     ```bash\n     git remote add fork https://github.com/YOUR_USERNAME/vuetify.git\n     ```\n\n   - Choose the correct base branch:\n     - Bug fixes/Documentation: `master`\n     - New features: `dev`\n   - Push your branch and open a PR.\n\n## Commit Guidelines\n\nFollow the [conventional-changelog](https://github.com/conventional-changelog/conventional-changelog) standard:\n\n- Format: `<type>(scope): <subject>` (e.g., `fix(VSelect): resolve dropdown bug`) or `<type>: <subject>` (e.g., `docs: update contributing guide`).\n- Subject: Max 60 characters, imperative mood (e.g., \"fix\", not \"fixed\").\n- Body: Reference issues (e.g., `resolves #1234`), wrap at 72 characters, explain \"what\" and \"why\" (not \"how\").\n- Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `chore`, `revert`.\n"
+  }
+ ],
+ "prTemplates": [
+  {
+   "path": ".github/PULL_REQUEST_TEMPLATE.md",
+   "text": "<!--\nMAKE SURE TO READ THE CONTRIBUTING GUIDE BEFORE CREATING A PR\nhttps://vuetifyjs.com/getting-started/contributing\n\nProvide a general summary of your changes in the title above\nKeep the title short and descriptive, as it will be used as a commit message\nPR titles should follow conventional-changelog-angular:\nhttps://vuetifyjs.com/getting-started/contributing/#commit-guidelines\n-->\n\n## Description\n<!--\nDescribe your changes in detail. Why is this change required? What problem does it solve?\nIf it fixes an open issue, please link to the issue here.\ne.g. resolves #4213 or fixes #2312\n-->\n\n## Markup:\n<!--\nInformation on how to set up your local development environment can be found here:\nhttps://vuetifyjs.com/getting-started/contributing/#setting-up-your-environment\nRemove this section for documentation or test-only changes.\n-->\n\n<!-- Paste your FULL packages/vuetify/dev/Playground.vue here --->\n```vue\n\n```\n"
+  }
+ ],
+ "workflows": [
+  {
+   "path": ".github/workflows/ci.yml",
+   "text": "name: CI\non: [push, pull_request]\nconcurrency:\n  group: ci-${{ github.ref }}\n  cancel-in-progress: true\n\nenv:\n  CROWDIN_PROJECT_ID: ${{ secrets.CROWDIN_PROJECT_ID }}\n  CROWDIN_PERSONAL_TOKEN: ${{ secrets.CROWDIN_PERSONAL_TOKEN }}\n\njobs:\n  pre_job:\n    runs-on: ubuntu-24.04\n    outputs:\n      should_skip: ${{ steps.skip_check.outputs.should_skip }}\n    steps:\n      - id: skip_check\n        if: ${{ !startsWith(github.ref, 'refs/tags/v') && github.ref_name != 'master' }}\n        uses: fkirc/skip-duplicate-actions@04a1aebece824b56e6ad6a401d015479cd1c50b3 # master\n        with:\n          skip_after_successful_duplicate: 'true'\n          concurrent_skipping: same_content\n          do_not_skip: '[\"pull_request\", \"workflow_dispatch\", \"schedule\"]'\n\n  build-vuetify:\n    name: Build vuetify\n    needs: pre_job\n    if: needs.pre_job.outputs.should_skip != 'true'\n    runs-on: ubuntu-24.04\n    steps:\n      - uses: actions/checkout@v6\n      - uses: vuetifyjs/setup-action@cb5ac088588387e65433a762de90c0b06d878677 # master\n      - run: pnpm build vuetify\n      - uses: actions/upload-artifact@v7\n        with:\n          name: vuetify-dist\n          path: |\n            packages/vuetify/dist\n            packages/vuetify/lib\n\n  lint:\n    name: Lint\n    needs: [pre_job, build-vuetify]\n    if: needs.pre_job.outputs.should_skip != 'true'\n    runs-on: ubuntu-24.04\n    strategy:\n      fail-fast: false\n      matrix:\n        scopes: ['--filter vuetify --filter @vuetify/api-generator', '--filter vuetifyjs.com']\n    steps:\n      - uses: actions/checkout@v6\n      - uses: actions/download-artifact@v7\n        with:\n          name: vuetify-dist\n          path: packages/vuetify\n      - uses: vuetifyjs/setup-action@cb5ac088588387e65433a762de90c0b06d878677 # master\n      - run: pnpm run $SCOPES lint\n        env:\n          SCOPES: ${{ matrix.scopes }}\n\n  test:\n    name: Test\n    needs: pre_job\n    if: needs.pre_job.outputs.should_skip != 'true'\n    runs-on: ubuntu-24.04\n    steps:\n      - uses: actions/checkout@v6\n      - uses: actions/cache@v5\n        with:\n          path: ~/.cache/ms-playwright\n          key: ${{ runner.os }}-playwright-${{ hashFiles('./pnpm-lock.yaml') }}\n      - uses: vuetifyjs/setup-action@cb5ac088588387e65433a762de90c0b06d878677 # master\n      - run: pnpm exec playwright install chromium\n      - run: pnpm run test\n        working-directory: ./packages/vuetify\n      - uses: actions/upload-artifact@v7\n        if: failure()\n        with:\n          name: Test screenshots\n          path: packages/vuetify/test/__screenshots__\n          if-no-files-found: ignore\n          overwrite: true\n\n  deploy:\n    needs: [lint, test, build-vuetify]\n    runs-on: ubuntu-24.04\n    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.repository_owner == 'vuetifyjs'\n    environment: production\n    permissions:\n      contents: write\n      id-token: write\n    steps:\n      - uses: actions/checkout@v6\n        with:\n          fetch-depth: 0\n      - uses: actions/download-artifact@v7\n        with:\n          name: vuetify-dist\n          path: packages/vuetify\n      - uses: vuetifyjs/setup-action@cb5ac088588387e65433a762de90c0b06d878677 # master\n      - run: pnpm build api\n      - run: npm install -g npm@latest\n      - name: NPM Release\n        run: |\n          pnpm publish ./packages/vuetify --no-git-checks --tag $(node ./scripts/parse-npm-tag.js $GITHUB_REF_NAME)\n      - name: GitHub release\n        id: create_release\n        run: pnpm conventional-github-releaser -p vuetify\n        env:\n          DEBUG: '*'\n          CONVENTIONAL_GITHUB_RELEASER_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n\n  build-docs:\n    name: Build docs\n    needs: [pre_job, build-vuetify]\n    if: >\n      needs.pre_job.outputs.should_skip != 'true' &&\n      github.event_name == 'push' &&\n      github.repository_owner == 'vuetifyjs' &&\n      contains(toJSON('[\"master\", \"dev\", \"next\"]'), github.ref_name)\n    runs-on: ubuntu-24.04\n    steps:\n      - uses: actions/checkout@v6\n      - uses: actions/download-artifact@v7\n        with:\n          name: vuetify-dist\n          path: packages/vuetify\n      - uses: vuetifyjs/setup-action@cb5ac088588387e65433a762de90c0b06d878677 # master\n      - uses: ./.github/actions/download-locales\n      - run: pnpm build api\n      - run: pnpm build docs\n        env:\n          NODE_OPTIONS: --max-old-space-size=12288\n          VITE_COSMIC_2_BUCKET_SLUG: ${{ secrets.COSMIC_2_BUCKET_SLUG }}\n          VITE_COSMIC_2_BUCKET_READ_KEY: ${{ secrets.COSMIC_2_BUCKET_READ_KEY }}\n          VITE_COSMIC_BUCKET_SLUG: ${{ secrets.COSMIC_BUCKET_SLUG }}\n          VITE_COSMIC_BUCKET_READ_KEY: ${{ secrets.COSMIC_BUCKET_READ_KEY }}\n          VITE_COSMIC_BUCKET_SLUG_STORE: ${{ secrets.COSMIC_BUCKET_SLUG_STORE }}\n          VITE_COSMIC_BUCKET_READ_KEY_STORE: ${{ secrets.COSMIC_BUCKET_READ_KEY_STORE }}\n          VITE_EMAILJS_PUBLIC_KEY: ${{ secrets.EMAILJS_PUBLIC_KEY }}\n          VITE_EMAILJS_SERVICE_ID: ${{ secrets.EMAILJS_SERVICE_ID }}\n          VITE_EMAILJS_TEMPLATE_ID: ${{ secrets.EMAILJS_TEMPLATE_ID }}\n          VITE_API_SERVER_URL: ${{ secrets.API_SERVER_URL }}\n          VITE_GITHUB_SHA: ${{ github.sha }}\n          VITE_GITHUB_REF: ${{ github.ref_name }}\n      - uses: actions/upload-artifact@v7\n        with:\n          name: docs-dist\n          path: packages/docs/dist\n\n  publish-docs:\n    needs: [lint, test, build-docs]\n    runs-on: ubuntu-24.04\n    environment: ${{ github.ref_name }}\n    steps:\n      - uses: actions/checkout@v6\n      - uses: actions/download-artifact@v7\n        with:\n          name: docs-dist\n          path: packages/docs/dist\n      - uses: vuetifyjs/coolify-action@b0f9abdc074a628d0099865ae367b8477f97761d # master\n        with:\n          token: ${{ secrets.GITHUB_TOKEN  }}\n          imageName: docs\n          coolifyWebhook: ${{ secrets.COOLIFY_WEBHOOK }}\n          coolifySecret: ${{ secrets.COOLIFY_TOKEN }}\n"
+  },
+  {
+   "path": ".github/workflows/close-issue.yml",
+   "text": "name: Close issues\non:\n  push:\n    branches:\n    - dev\n    - next\n    - v3-stable\n    - v2-stable\n    - v2-dev\n\nenv:\n  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n\njobs:\n  close:\n    runs-on: ubuntu-24.04\n    if: github.repository_owner == 'vuetifyjs'\n    steps:\n      - uses: vuetifyjs/close-action@7a2e1909290f2a1300ce5722068d7d1ce3b35629 # master\n        with:\n          token: ${{ secrets.GITHUB_TOKEN }}\n"
+  },
+  {
+   "path": ".github/workflows/crowdin-uploads.yml",
+   "text": "name: Crowdin Uploads\nconcurrency:\n  group: crowdin-${{ github.ref }}\n  cancel-in-progress: true\n\non:\n  push:\n    branches:\n      - 'master'\n    paths:\n    - 'packages/api-generator/src/locale/en/**'\n    - 'packages/docs/src/i18n/messages/en.json'\n    - 'packages/docs/src/pages/en/**'\n    - '.github/workflows/**'\n\nenv:\n  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n  CROWDIN_PROJECT_ID: ${{ secrets.CROWDIN_PROJECT_ID }}\n  CROWDIN_PERSONAL_TOKEN: ${{ secrets.CROWDIN_PERSONAL_TOKEN }}\n  CROWDIN_BRANCH: v4\n\njobs:\n  upload-to-crowdin:\n    runs-on: ubuntu-24.04\n    steps:\n      - name: Checkout\n        uses: actions/checkout@v6\n      - name: Upload\n        uses: crowdin/github-action@v2.7.1\n        with:\n          config: crowdin.yml\n          crowdin_branch_name: ${{ env.CROWDIN_BRANCH }}\n"
+  },
+  {
+   "path": ".github/workflows/nightly.yml",
+   "text": "name: Nightly Release\non:\n  schedule:\n    - cron: '0 12 * * *' # 1200 UTC\n  workflow_dispatch:\n    inputs:\n      pr:\n        description: 'Pull Request number'\n        required: false\n        type: string\n\njobs:\n  nightly-schedule:\n    runs-on: ubuntu-24.04\n    if: ${{ github.event_name == 'schedule' && github.repository_owner == 'vuetifyjs' }}\n    environment: preview\n    permissions:\n      contents: read\n      id-token: write\n    strategy:\n      max-parallel: 1\n      fail-fast: false\n      matrix:\n        branch: [ 'master', 'dev', 'next', 'v3-stable', 'v2-stable', 'v2-dev' ]\n        include:\n          - branch: 'master'\n            tag: 'latest'\n          - branch: 'dev'\n            tag: 'dev'\n          - branch: 'next'\n            tag: 'next'\n          - branch: 'v3-stable'\n            tag: 'v3-stable'\n          - branch: 'v2-stable'\n            tag: 'v2-stable'\n          - branch: 'v2-dev'\n            tag: 'v2-dev'\n    steps:\n      - uses: actions/checkout@v6\n        with:\n          ref: ${{ matrix.branch }}\n          fetch-depth: 0\n      - name: Check for recent commits\n        id: check-commits\n        run: |\n          last=$(git show -s --format=%ct HEAD)\n          now=$(date +%s)\n          diff=$(($now - $last))\n          if [ $diff -gt 86400 ]; then\n              echo \"Last commit was more than 24 hours ago, skipping release\"\n              echo \"should-release=false\" >> $GITHUB_OUTPUT\n          else\n              echo \"should-release=true\" >> $GITHUB_OUTPUT\n          fi\n      - run: echo \"RELEASE_ID=$(date +'%Y-%m-%d')\" >> $GITHUB_ENV\n        if: steps.check-commits.outputs.should-release == 'true'\n      - uses: ./.github/actions/nightly-release\n        if: steps.check-commits.outputs.should-release == 'true'\n        with:\n          checkout-repo: ${{ github.repository }}\n          checkout-ref: ${{ matrix.branch }}\n          release-id: ${{ matrix.branch }}.${{ env.RELEASE_ID }}\n          npm-tag: ${{ matrix.tag }}\n      - uses: actions/checkout@v6\n        if: steps.check-commits.outputs.should-release == 'true'\n\n  nightly-pr:\n    runs-on: ubuntu-24.04\n    if: ${{ github.event_name == 'workflow_dispatch' && github.repository_owner == 'vuetifyjs' }}\n    environment: preview\n    permissions:\n      contents: read\n      id-token: write\n      pull-requests: write\n    steps:\n      - uses: actions/checkout@v6\n      - uses: actions/github-script@v7\n        with:\n          script: |\n            const pr = await github.rest.pulls.get({\n              owner: context.repo.owner,\n              repo: context.repo.repo,\n              pull_number: ${{ github.event.inputs.pr }}\n            })\n            core.exportVariable('CHECKOUT_REPO', pr.data.head.repo.full_name)\n            core.exportVariable('CHECKOUT_REF', pr.data.head.ref)\n            core.exportVariable('SHORT_SHA', pr.data.head.sha.slice(0, 7))\n      - id: nightly-release\n        uses: ./.github/actions/nightly-release\n        with:\n          checkout-repo: ${{ env.CHECKOUT_REPO }}\n          checkout-ref: ${{ env.CHECKOUT_REF }}\n          release-id: pr-${{ github.event.inputs.pr }}.${{ env.SHORT_SHA }}\n          npm-tag: pr\n      - uses: actions/github-script@v7\n        with:\n          script: |\n            const fullVersion = process.env.FULL_VERSION\n            const pr = await github.rest.issues.createComment({\n              owner: context.repo.owner,\n              repo: context.repo.repo,\n              issue_number: ${{ github.event.inputs.pr }},\n              body: `:rocket: Nightly release published to [@vuetify/nightly@${fullVersion}](https://www.npmjs.com/package/@vuetify/nightly/v/${fullVersion}).`\n            })\n        env:\n          FULL_VERSION: ${{ steps.nightly-release.outputs.full-version }}\n\n  vizzly:\n    name: Visual regression tests\n    runs-on: ubuntu-24.04\n    if: ${{ github.event_name == 'schedule' && github.repository_owner == 'vuetifyjs' }}\n    steps:\n      - uses: actions/checkout@v6\n        with:\n          ref: master\n          fetch-depth: 0\n      - name: Check for recent commits\n        id: check-commits\n        run: |\n          last=$(git show -s --format=%ct HEAD)\n          now=$(date +%s)\n          diff=$(($now - $last))\n          if [ $diff -gt 86400 ]; then\n              echo \"Last commit was more than 24 hours ago, skipping tests\"\n              echo \"should-test=false\" >> $GITHUB_OUTPUT\n          else\n              echo \"should-test=true\" >> $GITHUB_OUTPUT\n          fi\n      - uses: vuetifyjs/setup-action@cb5ac088588387e65433a762de90c0b06d878677 # master\n        if: steps.check-commits.outputs.should-test == 'true'\n      - run: pnpm exec playwright install chromium\n        if: steps.check-commits.outputs.should-test == 'true'\n      - run: pnpm vizzly run \"pnpm test:browser\"\n        if: steps.check-commits.outputs.should-test == 'true'\n        working-directory: ./packages/vuetify\n        env:\n          VIZZLY_TOKEN: ${{ secrets.VIZZLY_TOKEN }}\n          TEST_TDD_ONLY: 1\n"
+  },
+  {
+   "path": ".github/workflows/stale.yml",
+   "text": "name: 'Close stale issues'\non:\n  workflow_dispatch:\n  schedule:\n    - cron: '08 11 * * *'\n\njobs:\n  stale:\n    runs-on: ubuntu-24.04\n    steps:\n      - uses: actions/stale@v9\n        with:\n          days-before-stale: 180\n          days-before-close: 14\n          only-labels: 'S: triage'\n          stale-issue-label: 'S: stale'\n          stale-pr-label: 'S: stale'\n          exempt-all-milestones: true\n          exempt-draft-pr: true\n"
+  },
+  {
+   "path": ".github/workflows/triage.yml",
+   "text": "name: Issue triage\non:\n  issues:\n    types: [opened, labeled, unlabeled, closed]\n\njobs:\n  triage:\n    runs-on: ubuntu-24.04\n    steps:\n      - uses: actions/checkout@v6\n      - uses: vuetifyjs/triage-action@1e4ff4fcdeecddee1dedab13ddd03d267ead0fba # master\n        with:\n          token: ${{ secrets.GITHUB_TOKEN }}\n          triageLabel: 'S: triage'\n          staleLabel: 'S: stale'\n          sponsorsFile: '.github/sponsors.yml'\n          duplicateLabel: 'duplicate'\n          triagedLabels: |-\n            T: documentation\n            T: bug\n            T: enhancement\n            T: feature\n            T: question\n            Epic\n            Task\n            duplicate\n            layer 8 issue\n            invalid\n            wontfix\n            working as intended\n"
+  }
+ ],
+ "packageJson": "{\n  \"name\": \"@vuetify/vuetify-root\",\n  \"type\": \"module\",\n  \"private\": true,\n  \"repository\": {\n    \"type\": \"git\",\n    \"url\": \"git+https://github.com/vuetifyjs/vuetify.git\"\n  },\n  \"scripts\": {\n    \"dev\": \"node scripts/dev.js\",\n    \"build\": \"node scripts/build.js\",\n    \"lint\": \"pnpm run -r --parallel --stream lint\",\n    \"lint:fix\": \"pnpm run -r --parallel lint:fix\",\n    \"version\": \"node scripts/confirm-npm-tag.js\",\n    \"prepare\": \"husky; node scripts/post-install.js; $CI || pnpm exec playwright install chromium\",\n    \"postversion\": \"node scripts/post-release-merge.js\",\n    \"clean\": \"pnpm -r exec rm -r node_modules && rm -r node_modules\",\n    \"changelog\": \"conventional-changelog -u -p vuetify\",\n    \"all-checks\": \"pnpm run -r --stream build && pnpm run lint && pnpm run -r test\",\n    \"vue-ecosystem-ci:build\": \"pnpm --filter vuetify run build\",\n    \"vue-ecosystem-ci:test\": \"pnpm --filter vuetify run lint && pnpm --filter vuetify run test\"\n  },\n  \"engines\": {\n    \"node\": \">=24.11.1\"\n  },\n  \"devDependencies\": {\n    \"@babel/cli\": \"catalog:\",\n    \"@babel/core\": \"catalog:\",\n    \"@babel/preset-env\": \"catalog:\",\n    \"@babel/preset-typescript\": \"catalog:\",\n    \"@eslint/json\": \"catalog:\",\n    \"@lerna-lite/cli\": \"catalog:\",\n    \"@lerna-lite/version\": \"catalog:\",\n    \"@mdi/font\": \"catalog:\",\n    \"@mdi/js\": \"catalog:\",\n    \"@mdi/svg\": \"catalog:\",\n    \"@octokit/core\": \"catalog:\",\n    \"@rollup/plugin-terser\": \"catalog:\",\n    \"@types/lodash-es\": \"catalog:\",\n    \"@types/node\": \"catalog:\",\n    \"@types/yargs\": \"catalog:\",\n    \"@typescript-eslint/eslint-plugin\": \"catalog:\",\n    \"@typescript-eslint/parser\": \"catalog:\",\n    \"@typescript/native-preview\": \"catalog:\",\n    \"@unhead/vue\": \"catalog:\",\n    \"@vitejs/plugin-vue\": \"catalog:\",\n    \"@vue/compiler-sfc\": \"catalog:\",\n    \"@vue/language-server\": \"catalog:\",\n    \"@vue/runtime-core\": \"catalog:\",\n    \"@vue/runtime-dom\": \"catalog:\",\n    \"@vuetify/github-releaser\": \"catalog:\",\n    \"@vueuse/head\": \"catalog:\",\n    \"concurrently\": \"catalog:\",\n    \"conventional-changelog-cli\": \"catalog:\",\n    \"conventional-changelog-vuetify\": \"catalog:\",\n    \"cross-spawn\": \"catalog:\",\n    \"eslint\": \"catalog:\",\n    \"eslint-formatter-codeframe\": \"catalog:\",\n    \"eslint-plugin-import\": \"catalog:\",\n    \"eslint-plugin-react\": \"catalog:\",\n    \"eslint-plugin-vue\": \"catalog:\",\n    \"neostandard\": \"catalog:\",\n    \"husky\": \"catalog:\",\n    \"inquirer\": \"catalog:\",\n    \"lodash-es\": \"catalog:\",\n    \"magic-string\": \"catalog:\",\n    \"mkdirp\": \"catalog:\",\n    \"moment\": \"catalog:\",\n    \"rimraf\": \"catalog:\",\n    \"rollup\": \"catalog:\",\n    \"rollup-plugin-dts\": \"catalog:\",\n    \"rollup-plugin-sass\": \"catalog:\",\n    \"rollup-plugin-sourcemaps\": \"catalog:\",\n    \"sass\": \"catalog:\",\n    \"sass-embedded\": \"catalog:\",\n    \"semver\": \"catalog:\",\n    \"shelljs\": \"catalog:\",\n    \"typescript\": \"catalog:\",\n    \"upath\": \"catalog:\",\n    \"vite\": \"catalog:\",\n    \"vite-plugin-inspect\": \"catalog:\",\n    \"vue\": \"catalog:\",\n    \"vue-eslint-parser\": \"catalog:\",\n    \"vue-tsc\": \"catalog:\",\n    \"vuetify\": \"workspace:*\",\n    \"yargs\": \"catalog:\"\n  },\n  \"packageManager\": \"pnpm@10.26.1\"\n}\n",
+ "has": {
+  "changesets": false,
+  "commitlint": false,
+  "dcoConfig": false,
+  "clabot": false
+ },
+ "sample": [
+  {
+   "number": 23457,
+   "title": "fix(styles): set global variables on :host too",
+   "additions": 2,
+   "deletions": 1,
+   "files": [
+    "packages/vuetify/src/styles/elements/_global.sass"
+   ]
+  },
+  {
+   "number": 23230,
+   "title": "fix(VStepper, VStepperVertical): show tooltips in non-editable step titles",
+   "additions": 160,
+   "deletions": 6,
+   "files": [
+    "packages/vuetify/src/components/VStepper/VStepperItem.sass",
+    "packages/vuetify/src/components/VStepper/VStepperItem.tsx",
+    "packages/vuetify/src/components/VStepper/__tests__/VStepper.spec.browser.tsx",
+    "packages/vuetify/src/components/VStepperVertical/VStepperVerticalItem.sass",
+    "packages/vuetify/src/components/VStepperVertical/VStepperVerticalItem.tsx",
+    "packages/vuetify/src/components/VStepperVertical/__tests__/VStepperVertical.spec.browser.tsx"
+   ]
+  },
+  {
+   "number": 23216,
+   "title": "fix(VField, VLabel): consistent text opacity",
+   "additions": 11,
+   "deletions": 2,
+   "files": [
+    "packages/vuetify/src/components/VField/VField.sass",
+    "packages/vuetify/src/components/VField/_variables.scss",
+    "packages/vuetify/src/components/VLabel/VLabel.sass",
+    "packages/vuetify/src/components/VLabel/_variables.scss"
+   ]
+  },
+  {
+   "number": 23466,
+   "title": "feat(VMaskInput): gaps, typing hints, segments, dynamic masks",
+   "additions": 1664,
+   "deletions": 849,
+   "files": [
+    "packages/api-generator/src/locale/en/VMaskInput.json",
+    "packages/api-generator/src/locale/en/mask.json",
+    "packages/api-generator/src/locale/en/useMask.json",
+    "packages/docs/src/examples/v-mask-input/credit-card-form.vue",
+    "packages/docs/src/examples/v-mask-input/custom-mask.vue",
+    "packages/docs/src/examples/v-mask-input/custom-token.vue",
+    "packages/docs/src/examples/v-mask-input/ip-address.vue",
+    "packages/docs/src/examples/v-mask-input/misc-bank-account.vue",
+    "packages/docs/src/examples/v-mask-input/misc-ip-address.vue",
+    "packages/docs/src/examples/v-mask-input/misc-mask-function.vue",
+    "packages/docs/src/examples/v-mask-input/misc-phone-country.vue",
+    "packages/docs/src/examples/v-mask-input/phone.vue",
+    "packages/docs/src/examples/v-mask-input/usage.vue",
+    "packages/docs/src/pages/en/components/mask-inputs.md",
+    "packages/vuetify/src/composables/mask/__tests__/mask.spec.ts",
+    "packages/vuetify/src/composables/mask/mask.ts",
+    "packages/vuetify/src/composables/mask/mask.types.d.ts",
+    "packages/vuetify/src/composables/mask/segments.ts",
+    "packages/vuetify/src/composables/mask/tokens.ts",
+    "packages/vuetify/src/labs/VMaskInput/VMaskInput.sass",
+    "packages/vuetify/src/labs/VMaskInput/VMaskInput.tsx",
+    "packages/vuetify/src/labs/VMaskInput/VMaskInput.types.d.ts",
+    "packages/vuetify/src/labs/VMaskInput/__tests__/VMaskInput.spec.browser.tsx"
+   ]
+  },
+  {
+   "number": 23458,
+   "title": "feat(VSwipe): add new component",
+   "additions": 1170,
+   "deletions": 1,
+   "files": [
+    "packages/api-generator/src/locale/en/VSwipe.json",
+    "packages/docs/src/data/nav.json",
+    "packages/docs/src/data/page-to-api.json",
+    "packages/docs/src/examples/v-swipe/misc-toggle.vue",
+    "packages/docs/src/examples/v-swipe/misc-undo.vue",
+    "packages/docs/src/examples/v-swipe/prop-reveal.vue",
+    "packages/docs/src/examples/v-swipe/usage.vue",
+    "packages/docs/src/pages/en/components/swipe.md",
+    "packages/vuetify/dev/vuetify.js",
+    "packages/vuetify/src/component-types.ts",
+    "packages/vuetify/src/components/VSwipe/VSwipe.sass",
+    "packages/vuetify/src/components/VSwipe/VSwipe.tsx",
+    "packages/vuetify/src/components/VSwipe/VSwipe.types.d.ts",
+    "packages/vuetify/src/components/VSwipe/__tests__/VSwipe.spec.browser.tsx",
+    "packages/vuetify/src/components/VSwipe/_variables.scss",
+    "packages/vuetify/src/components/VSwipe/index.ts",
+    "packages/vuetify/src/components/VSwipe/swipe.ts",
+    "packages/vuetify/src/components/index.ts"
+   ]
+  },
+  {
+   "number": 23455,
+   "title": "feat(VPasswordInput): add new component",
+   "additions": 995,
+   "deletions": 0,
+   "files": [
+    "packages/api-generator/src/locale/en/VPasswordInput.json",
+    "packages/docs/src/data/nav.json",
+    "packages/docs/src/data/page-to-api.json",
+    "packages/docs/src/examples/v-password-input/misc-requirements.vue",
+    "packages/docs/src/examples/v-password-input/prop-masked-icon.vue",
+    "packages/docs/src/examples/v-password-input/prop-masked.vue",
+    "packages/docs/src/examples/v-password-input/prop-strength-levels.vue",
+    "packages/docs/src/examples/v-password-input/prop-strength-meter.vue",
+    "packages/docs/src/examples/v-password-input/slot-strength-meter.vue",
+    "packages/docs/src/examples/v-password-input/usage.vue",
+    "packages/docs/src/pages/en/components/password-inputs.md",
+    "packages/vuetify/src/component-types.ts",
+    "packages/vuetify/src/components/VPasswordInput/VPasswordInput.sass",
+    "packages/vuetify/src/components/VPasswordInput/VPasswordInput.tsx",
+    "packages/vuetify/src/components/VPasswordInput/VPasswordInput.types.d.ts",
+    "packages/vuetify/src/components/VPasswordInput/__tests__/VPasswordInput.spec.browser.tsx",
+    "packages/vuetify/src/components/VPasswordInput/_variables.scss",
+    "packages/vuetify/src/components/VPasswordInput/index.ts",
+    "packages/vuetify/src/components/VPasswordInput/strength.ts",
+    "packages/vuetify/src/components/index.ts",
+    "packages/vuetify/src/composables/icons.tsx",
+    "packages/vuetify/src/iconsets/bx.ts",
+    "packages/vuetify/src/iconsets/carbon.ts",
+    "packages/vuetify/src/iconsets/fa.ts",
+    "packages/vuetify/src/iconsets/fa4.ts",
+    "packages/vuetify/src/iconsets/fa6.ts",
+    "packages/vuetify/src/iconsets/lucide.ts",
+    "packages/vuetify/src/iconsets/md.ts",
+    "packages/vuetify/src/iconsets/mdi-svg.ts",
+    "packages/vuetify/src/iconsets/mdi-unocss.ts",
+    "packages/vuetify/src/iconsets/mdi.ts",
+    "packages/vuetify/src/iconsets/ms.ts",
+    "packages/vuetify/src/iconsets/ph.ts",
+    "packages/vuetify/src/iconsets/ri.ts",
+    "packages/vuetify/src/iconsets/tabler.ts",
+    "packages/vuetify/src/locale/af.ts",
+    "packages/vuetify/src/locale/ar.ts",
+    "packages/vuetify/src/locale/az.ts",
+    "packages/vuetify/src/locale/bg.ts",
+    "packages/vuetify/src/locale/ca.ts",
+    "packages/vuetify/src/locale/ckb.ts",
+    "packages/vuetify/src/locale/cs.ts",
+    "packages/vuetify/src/locale/da.ts",
+    "packages/vuetify/src/locale/de.ts",
+    "packages/vuetify/src/locale/el.ts",
+    "packages/vuetify/src/locale/en.ts",
+    "packages/vuetify/src/locale/es.ts",
+    "packages/vuetify/src/locale/et.ts",
+    "packages/vuetify/src/locale/fa.ts",
+    "packages/vuetify/src/locale/fi.ts"
+   ]
+  },
+  {
+   "number": 23454,
+   "title": "fix(virtual): keep scroll position when items change",
+   "additions": 177,
+   "deletions": 20,
+   "files": [
+    "packages/vuetify/src/components/VDataTable/VDataTableVirtual.tsx",
+    "packages/vuetify/src/components/VDataTable/__tests__/VDataTableVirtual.spec.browser.tsx",
+    "packages/vuetify/src/components/VVirtualScroll/__tests__/VVirtualScroll.spec.browser.tsx",
+    "packages/vuetify/src/composables/virtual.ts"
+   ]
+  },
+  {
+   "number": 23322,
+   "title": "fix(VBtn): fade overlay color when leaving disabled state",
+   "additions": 9,
+   "deletions": 7,
+   "files": [
+    "packages/vuetify/src/components/VBtn/VBtn.sass",
+    "packages/vuetify/src/components/VBtn/_variables.scss",
+    "packages/vuetify/src/components/VCard/VCard.sass",
+    "packages/vuetify/src/components/VCard/_variables.scss",
+    "packages/vuetify/src/components/VChip/VChip.sass",
+    "packages/vuetify/src/components/VStepper/VStepperItem.sass",
+    "packages/vuetify/src/components/VStepper/_variables.scss"
+   ]
+  },
+  {
+   "number": 23361,
+   "title": "feat(VDateRangePicker): add scrollable month view",
+   "additions": 926,
+   "deletions": 27,
+   "files": [
+    "packages/api-generator/src/locale/en/VDatePickerMonth.json",
+    "packages/api-generator/src/locale/en/VDateRangePicker.json",
+    "packages/docs/src/examples/v-date-range-picker/prop-scrollable.vue",
+    "packages/docs/src/pages/en/components/date-range-pickers.md",
+    "packages/vuetify/src/components/VDateInput/VDateInput.types.d.ts",
+    "packages/vuetify/src/components/VDatePicker/VDatePicker.types.d.ts",
+    "packages/vuetify/src/components/VDatePicker/VDatePickerMonth.tsx",
+    "packages/vuetify/src/components/VDatePicker/VDatePickerMonth.types.d.ts",
+    "packages/vuetify/src/composables/date/adapters/vuetify.ts",
+    "packages/vuetify/src/labs/VDateRangePicker/VDateRangePicker.sass",
+    "packages/vuetify/src/labs/VDateRangePicker/VDateRangePicker.tsx",
+    "packages/vuetify/src/labs/VDateRangePicker/VDateRangePicker.types.d.ts",
+    "packages/vuetify/src/labs/VDateRangePicker/VDateRangePickerMonths.tsx",
+    "packages/vuetify/src/labs/VDateRangePicker/__tests__/VDateRangePicker.spec.browser.tsx",
+    "packages/vuetify/src/labs/VDateRangePicker/_variables.scss",
+    "packages/vuetify/src/labs/VDateRangePicker/dateRangePicker.ts"
+   ]
+  },
+  {
+   "number": 23452,
+   "title": "feat(v-drag): add v-drag and v-drop directives",
+   "additions": 1578,
+   "deletions": 0,
+   "files": [
+    "packages/api-generator/src/locale/en/v-drag.json",
+    "packages/api-generator/src/locale/en/v-drop.json",
+    "packages/docs/src/data/nav.json",
+    "packages/docs/src/data/page-to-api.json",
+    "packages/docs/src/examples/v-drag/misc-dialog.vue",
+    "packages/docs/src/examples/v-drag/option-axis.vue",
+    "packages/docs/src/examples/v-drag/option-grid.vue",
+    "packages/docs/src/examples/v-drag/usage.vue",
+    "packages/docs/src/examples/v-drop/misc-drop-position.vue",
+    "packages/docs/src/examples/v-drop/usage.vue",
+    "packages/docs/src/pages/en/directives/drag.md",
+    "packages/docs/src/pages/en/directives/drop.md",
+    "packages/docs/src/plugins/icons.ts",
+    "packages/vuetify/src/directives/drag/VDrag.sass",
+    "packages/vuetify/src/directives/drag/__tests__/drag.spec.browser.tsx",
+    "packages/vuetify/src/directives/drag/_variables.scss",
+    "packages/vuetify/src/directives/drag/index.ts",
+    "packages/vuetify/src/directives/drag/source.ts",
+    "packages/vuetify/src/directives/drop/index.ts",
+    "packages/vuetify/src/directives/index.ts",
+    "packages/vuetify/src/util/v0.ts"
+   ]
+  },
+  {
+   "number": 23388,
+   "title": "feat(VVirtualScroll): add overscan prop",
+   "additions": 125,
+   "deletions": 9,
+   "files": [
+    "packages/api-generator/src/locale/en/virtual.json",
+    "packages/docs/src/data/new-in.json",
+    "packages/docs/src/examples/v-virtual-scroll/prop-overscan.vue",
+    "packages/docs/src/pages/en/components/virtual-scroller.md",
+    "packages/vuetify/src/components/VDataTable/VDataTableVirtual.types.d.ts",
+    "packages/vuetify/src/components/VVirtualScroll/VVirtualScroll.types.d.ts",
+    "packages/vuetify/src/components/VVirtualScroll/__tests__/VVirtualScroll.spec.browser.tsx",
+    "packages/vuetify/src/composables/virtual.ts"
+   ]
+  },
+  {
+   "number": 23266,
+   "title": "refactor: TS definition files next to sources",
+   "additions": 18772,
+   "deletions": 4480,
+   "files": [
+    ".claude/rules/components.md",
+    ".claude/rules/composables.md",
+    ".claude/rules/utilities.md",
+    ".github/workflows/ci.yml",
+    "AGENTS.md",
+    "package.json",
+    "packages/api-generator/src/locale/en/VColorInput.json",
+    "packages/api-generator/src/locale/en/VDataTable.json",
+    "packages/api-generator/src/locale/en/VDataTableServer.json",
+    "packages/api-generator/src/locale/en/VDataTableVirtual.json",
+    "packages/api-generator/src/locale/en/VDateInput.json",
+    "packages/api-generator/src/locale/en/VExpandBothTransition.json",
+    "packages/api-generator/src/locale/en/VExpandTransition.json",
+    "packages/api-generator/src/locale/en/VExpandXTransition.json",
+    "packages/api-generator/src/locale/en/VHeatmap.json",
+    "packages/api-generator/src/locale/en/VHeatmapLegend.json",
+    "packages/api-generator/src/locale/en/VHeatmapLegendCell.json",
+    "packages/api-generator/src/locale/en/VSkeletonLoader.json",
+    "packages/api-generator/src/locale/en/VStepperVertical.json",
+    "packages/api-generator/src/locale/en/VStepperVerticalItem.json",
+    "packages/api-generator/src/locale/en/VTextField.json",
+    "packages/api-generator/src/locale/en/VTimeInput.json",
+    "packages/api-generator/src/locale/en/VVideo.json",
+    "packages/api-generator/src/locale/en/VVideoControls.json",
+    "packages/api-generator/src/locale/en/time-validation.json",
+    "packages/api-generator/src/types.ts",
+    "packages/api-generator/src/utils.ts",
+    "packages/api-generator/templates/component.d.ts",
+    "packages/docs/build/generate-og-images.ts",
+    "packages/docs/build/markdown-it.ts",
+    "packages/docs/build/markdownBuilders.ts",
+    "packages/docs/package.json",
+    "packages/docs/src/components/api/Section.vue",
+    "packages/docs/src/data/nav.json",
+    "packages/docs/src/pages/en/features/component-augmentation.md",
+    "packages/docs/src/utils/markdown-it.ts",
+    "packages/docs/tsconfig.json",
+    "packages/docs/vite.config.mts",
+    "packages/vuetify/.gitignore",
+    "packages/vuetify/build/build-extras.js",
+    "packages/vuetify/build/generate-types-check.js",
+    "packages/vuetify/build/rollup.config.js",
+    "packages/vuetify/build/rollup.types.config.js",
+    "packages/vuetify/build/rspack.config.js",
+    "packages/vuetify/build/run-rspack.mjs",
+    "packages/vuetify/build/transform-types.js",
+    "packages/vuetify/build/types-code-transform.js",
+    "packages/vuetify/eslint.config.js",
+    "packages/vuetify/package.json",
+    "packages/vuetify/src/component-types.ts"
+   ]
+  },
+  {
+   "number": 23419,
+   "title": "fix(VSlider): keep decimals of very small steps",
+   "additions": 12,
+   "deletions": 4,
+   "files": [
+    "packages/vuetify/src/util/__tests__/helpers.spec.ts",
+    "packages/vuetify/src/util/helpers.ts"
+   ]
+  },
+  {
+   "number": 23380,
+   "title": "feat(VDataTable): support per-column initial sort order",
+   "additions": 88,
+   "deletions": 8,
+   "files": [
+    "packages/api-generator/src/locale/en/DataTable-sort.json",
+    "packages/api-generator/src/locale/en/VDataTableHeaders.json",
+    "packages/docs/src/data/new-in.json",
+    "packages/docs/src/examples/v-data-table/prop-initial-sort-order.vue",
+    "packages/docs/src/pages/en/components/data-tables/data-and-display.md",
+    "packages/vuetify/src/components/VDataTable/VDataTableHeaders.tsx",
+    "packages/vuetify/src/components/VDataTable/__tests__/VDataTable.spec.browser.tsx",
+    "packages/vuetify/src/components/VDataTable/composables/sort.ts",
+    "packages/vuetify/src/components/VDataTable/types.ts"
+   ]
+  },
+  {
+   "number": 23402,
+   "title": "fix(VSwitch): center indeterminate thumb when model is true",
+   "additions": 2,
+   "deletions": 1,
+   "files": [
+    "packages/vuetify/src/components/VSwitch/VSwitch.sass"
+   ]
+  },
+  {
+   "number": 23414,
+   "title": "fix(VOverlay): respect zIndex when opened from other overlay",
+   "additions": 64,
+   "deletions": 4,
+   "files": [
+    "packages/api-generator/src/locale/en/VOverlay.json",
+    "packages/vuetify/src/components/VOverlay/__tests__/VOverlay.spec.browser.tsx",
+    "packages/vuetify/src/composables/stack.ts"
+   ]
+  },
+  {
+   "number": 23434,
+   "title": "docs: fix examples whose props were silently ignored",
+   "additions": 9,
+   "deletions": 14,
+   "files": [
+    "packages/docs/src/examples/v-chip/event-action-chips.vue",
+    "packages/docs/src/examples/v-pie/prop-size.vue",
+    "packages/docs/src/examples/v-progress-linear/prop-reverse.vue",
+    "packages/docs/src/examples/v-progress/prop-label.vue",
+    "packages/docs/src/examples/v-progress/slot-label-and-value.vue",
+    "packages/docs/src/examples/v-textarea/prop-rows.vue",
+    "packages/docs/src/pages/en/components/progress.md",
+    "packages/docs/src/pages/en/components/textareas.md"
+   ]
+  },
+  {
+   "number": 23405,
+   "title": "feat(locale): add Uzbek translations",
+   "additions": 219,
+   "deletions": 0,
+   "files": [
+    "packages/docs/src/pages/en/features/internationalization.md",
+    "packages/vuetify/src/composables/date/date.ts",
+    "packages/vuetify/src/composables/dateFormat.ts",
+    "packages/vuetify/src/composables/locale.ts",
+    "packages/vuetify/src/locale/index.ts",
+    "packages/vuetify/src/locale/uz.ts"
+   ]
+  },
+  {
+   "number": 23435,
+   "title": "feat(locale): add Tajik translations",
+   "additions": 217,
+   "deletions": 0,
+   "files": [
+    "packages/docs/src/pages/en/features/internationalization.md",
+    "packages/vuetify/src/composables/date/date.ts",
+    "packages/vuetify/src/composables/locale.ts",
+    "packages/vuetify/src/locale/index.ts",
+    "packages/vuetify/src/locale/tg.ts"
+   ]
+  },
+  {
+   "number": 23430,
+   "title": "fix(VFileInput): respect form state on drop and paste",
+   "additions": 38,
+   "deletions": 4,
+   "files": [
+    "packages/vuetify/src/components/VFileInput/VFileInput.tsx",
+    "packages/vuetify/src/components/VFileInput/__tests__/VFileInput.spec.browser.tsx"
+   ]
+  },
+  {
+   "number": 23426,
+   "title": "fix(locale): correct Persian aria labels and calendar text",
+   "additions": 10,
+   "deletions": 10,
+   "files": [
+    "packages/vuetify/src/locale/fa.ts"
+   ]
+  },
+  {
+   "number": 23173,
+   "title": "feat(VDateInput): localized format hint",
+   "additions": 264,
+   "deletions": 56,
+   "files": [
+    "packages/vuetify/src/components/VDateInput/VDateInput.sass",
+    "packages/vuetify/src/components/VDateInput/VDateInput.tsx",
+    "packages/vuetify/src/components/VDateInput/__tests__/VDateInput.spec.browser.tsx",
+    "packages/vuetify/src/composables/__tests__/dateFormat.spec.ts",
+    "packages/vuetify/src/composables/date/date.ts",
+    "packages/vuetify/src/composables/dateFormat.ts"
+   ]
+  },
+  {
+   "number": 23427,
+   "title": "fix(locale): correct Hebrew translations for sort labels and carousel",
+   "additions": 4,
+   "deletions": 4,
+   "files": [
+    "packages/vuetify/src/locale/he.ts"
+   ]
+  },
+  {
+   "number": 23425,
+   "title": "fix(VBtnGroup): override custom colors in forced-colors mode",
+   "additions": 34,
+   "deletions": 11,
+   "files": [
+    "packages/vuetify/src/components/VBtnGroup/VBtnGroup.sass",
+    "packages/vuetify/src/components/VBtnToggle/VBtnToggle.sass"
+   ]
+  },
+  {
+   "number": 23413,
+   "title": "fix(VCalendar): allow scrolling in category view",
+   "additions": 40,
+   "deletions": 1,
+   "files": [
+    "packages/vuetify/src/components/VCalendar/VCalendarCategory.sass",
+    "packages/vuetify/src/components/VCalendar/VCalendarCategory.tsx",
+    "packages/vuetify/src/components/VCalendar/__tests__/VCalendar.spec.browser.tsx"
+   ]
+  },
+  {
+   "number": 23334,
+   "title": "fix(VDialog): close on back to the landing page",
+   "additions": 38,
+   "deletions": 4,
+   "files": [
+    "packages/vuetify/src/components/VDialog/__tests__/VDialog.spec.browser.tsx",
+    "packages/vuetify/src/composables/router.tsx"
+   ]
+  },
+  {
+   "number": 23368,
+   "title": "fix(VOverlay): pull focus to trap when it briefly escapes",
+   "additions": 94,
+   "deletions": 24,
+   "files": [
+    "packages/vuetify/src/components/VDialog/__test__/VDialog.spec.browser.tsx",
+    "packages/vuetify/src/components/VOverlay/VOverlay.tsx",
+    "packages/vuetify/src/composables/focusTrap.ts"
+   ]
+  },
+  {
+   "number": 23408,
+   "title": "fix(VSnackbar): restore tonal variant background",
+   "additions": 4,
+   "deletions": 0,
+   "files": [
+    "packages/vuetify/src/components/VSnackbar/VSnackbar.sass"
+   ]
+  },
+  {
+   "number": 23400,
+   "title": "fix(VOverlay): close parent on click outside when a contained overlay is open",
+   "additions": 60,
+   "deletions": 3,
+   "files": [
+    "packages/vuetify/src/components/VMenu/__tests__/VMenu.spec.browser.tsx",
+    "packages/vuetify/src/components/VOverlay/VOverlay.tsx",
+    "packages/vuetify/src/composables/stack.ts"
+   ]
+  },
+  {
+   "number": 23396,
+   "title": "fix(VSnackbar): let Escape reach the overlay below it",
+   "additions": 68,
+   "deletions": 6,
+   "files": [
+    "packages/vuetify/src/components/VDialog/__tests__/VDialog.spec.browser.tsx",
+    "packages/vuetify/src/components/VOverlay/VOverlay.tsx",
+    "packages/vuetify/src/components/VSnackbar/VSnackbar.tsx",
+    "packages/vuetify/src/composables/stack.ts"
+   ]
+  }
+ ]
+}

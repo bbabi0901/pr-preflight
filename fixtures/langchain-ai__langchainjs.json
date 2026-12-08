@@ -1,0 +1,514 @@
+{
+ "repo": "langchain-ai/langchainjs",
+ "defaultBranch": "main",
+ "docs": [
+  {
+   "path": "AGENTS.md",
+   "text": "# AGENTS.md - AI Agent Guidelines for LangChain.js\n\nThis document provides guidance for AI coding agents working with the LangChain.js codebase.\n\n<corridor>\n\n## Corridor security analysis\n\nWhen Corridor's `analyzePlan` tool is available, create a plan and use the tool to analyze it before generating or modifying code. Apply the resulting security guidance before writing code.\n\n</corridor>\n\n## Project Overview\n\nLangChain.js is a TypeScript framework for building LLM-powered applications. It provides standard interfaces for agents, models, embeddings, vector stores, and more, enabling developers to chain together interoperable components and third-party integrations.\n\n### Supported Environments\n\n- Node.js (ESM and CommonJS) - 20.x, 22.x, 24.x\n- Cloudflare Workers\n- Vercel / Next.js (Browser, Serverless and Edge functions)\n- Supabase Edge Functions\n- Browser\n- Deno\n- Bun\n\n## Repository Structure\n\nThis is a **monorepo** managed with [pnpm workspaces](https://pnpm.io/) (v10.14.0) and [Turborepo](https://turbo.build/).\n\n### Key Packages\n\n| Package                    | Path                                  | Description                                                      |\n| -------------------------- | ------------------------------------- | ---------------------------------------------------------------- |\n| `langchain`                | `libs/langchain/`                     | Main LangChain package with agents, prompts, and orchestration   |\n| `@langchain/core`          | `libs/langchain-core/`                | Core abstractions and interfaces (base classes, runnables, etc.) |\n| `@langchain/textsplitters` | `libs/langchain-textsplitters/`       | Text splitting utilities                                         |\n| `@langchain/openai`        | `libs/providers/langchain-openai/`    | OpenAI integration                                               |\n| `@langchain/anthropic`     | `libs/providers/langchain-anthropic/` | Anthropic integration                                            |\n| Other providers            | `libs/providers/langchain-*/`         | First-party provider integrations                                |\n\n### Internal Packages\n\n| Package                     | Path                             | Description                          |\n| --------------------------- | -------------------------------- | ------------------------------------ |\n| `@langchain/build`          | `internal/build/`                | Build utilities                      |\n| `@langchain/tsconfig`       | `internal/tsconfig/`             | Shared TypeScript configuration      |\n| `@langchain/standard-tests` | `libs/langchain-standard-tests/` | Standard test suite for integrations |\n\n## Development Setup\n\n### Prerequisites\n\n- **Node.js v24.x** (check with `node -v`)\n- **pnpm v10.14.0** (package manager)\n\n### Initial Setup\n\n```bash\n# Install dependencies from root\npnpm install\n\n# Build the core package first (required before other packages)\npnpm --filter @langchain/core build\n```\n\n## Common Commands\n\nAll commands can be run from the project root using `pnpm --filter <package>` to target specific workspaces.\n\n### Package Filters\n\n- `--filter langchain` - the main `langchain` package\n- `--filter @langchain/core` - the core package\n- `--filter @langchain/openai` - OpenAI integration (and similarly for other providers)\n\n### Building\n\n```bash\npnpm --filter langchain build\npnpm --filter @langchain/core build\n```\n\n### Linting\n\n```bash\npnpm lint\n```\n\n### Formatting\n\n```bash\npnpm format        # Fix formatting\npnpm format:check  # Check only\n```\n\n### Testing\n\n```bash\n# Unit tests\npnpm --filter langchain test\npnpm --filter @langchain/core test\n\n# Integration tests (requires API keys)\npnpm --filter langchain test:integration\n\n# Single test file\npnpm --filter <package> test:single <path-to-test>\n```\n\n## Coding Standards\n\n### TypeScript Configuration\n\nThe project uses a shared TypeScript configuration from `internal/tsconfig/base.json`:\n\n- Target: ES2022\n- Module: ESNext with bundler resolution\n- Strict mode enabled\n- Source maps and declaration maps enabled\n\n### Lint Rules\n\nLint rules are defined in `.oxlintrc.json`. Key rules to follow:\n\n1. **No `process.env`** - Except in test files (`node/no-process-env: error`)\n2. **No explicit `any`** - Use proper types (`typescript/no-explicit-any: error`)\n3. **Prefer template literals** - Over string concatenation (`prefer-template: error`)\n4. **File extensions required** - In imports (`import/extensions: error`)\n\n### Import Conventions\n\n```typescript\n// Always include .js extension for local imports (ESM)\nimport { Something } from \"./something.js\";\n\n// Use named exports, not default exports\nexport { MyClass, myFunction };\n```\n\n### Zod Schema Support\n\nThe codebase supports both Zod v3 and v4:\n\n```typescript\nimport { z } from \"zod/v3\";\nimport { z as z4 } from \"zod/v4\";\n```\n\n## File Naming Conventions\n\n### Source Files\n\n- Regular modules: `my_module.ts` (snake_case)\n- Index files: `index.ts`\n- Type definitions: `types.ts`\n\n### Test Files\n\n- **Unit tests**: `*.test.ts` - Tests that don't require external APIs\n- **Integration tests**: `*.int.test.ts` - Tests that call external APIs\n- **Type tests**: `*.test-d.ts` - TypeScript type checking tests\n- **Standard tests**: `*.standard.test.ts` / `*.standard.int.test.ts` - Standard test suite\n\nTests should be placed in a `tests/` folder alongside the module being tested.\n\n## Core Abstractions\n\n### Runnables\n\nThe `Runnable` interface (`@langchain/core/runnables`) is the foundation of LangChain. All major components extend `Runnable`:\n\n```typescript\nimport {\n  Runnable,\n  RunnableConfig,\n  RunnableLike,\n} from \"@langchain/core/runnables\";\n```\n\nKey methods:\n\n- `invoke(input, config?)` - Single invocation\n- `stream(input, config?)` - Streaming invocation\n- `batch(inputs, config?)` - Batch invocation\n\n### Messages\n\nMessages are in `@langchain/core/messages`:\n\n```typescript\nimport {\n  HumanMessage,\n  AIMessage,\n  SystemMessage,\n  ToolMessage,\n  BaseMessage,\n} from \"@langchain/core/messages\";\n```\n\n### Tools\n\nTools extend `StructuredTool` from `@langchain/core/tools`:\n\n```typescript\nimport { StructuredTool, DynamicTool, tool } from \"@langchain/core/tools\";\n```\n\n### Chat Models\n\nChat models extend `BaseChatModel` from `@langchain/core/language_models/chat_models`:\n\n```typescript\nimport {\n  BaseChatModel,\n  BaseChatModelParams,\n} from \"@langchain/core/language_models/chat_models\";\n```\n\n## Writing Tests\n\n### Unit Tests\n\n```typescript\nimport { test, expect, describe } from \"vitest\";\nimport { FakeChatModel } from \"@langchain/core/utils/testing\";\n\ntest(\"should do something\", async () => {\n  const model = new FakeChatModel({});\n  const result = await model.invoke([[\"human\", \"Hello!\"]]);\n  expect(result.content).toBe(\"Hello!\");\n});\n```\n\n### Integration Tests\n\nIntegration tests require actual API credentials:\n\n```typescript\nimport { describe, test, expect } from \"vitest\";\nimport { ChatOpenAI } from \"../index.js\";\nimport { HumanMessage } from \"@langchain/core/messages\";\n\ntest(\"Test ChatOpenAI Generate\", async () => {\n  const chat = new ChatOpenAI({\n    model: \"gpt-4o-mini\",\n    maxTokens: 10,\n  });\n  const message = new HumanMessage(\"Hello!\");\n  const result = await chat.invoke([message]);\n  expect(typeof result.content).toBe(\"string\");\n});\n```\n\n### Type Tests\n\nUse `expectTypeOf` from vitest for type assertions:\n\n```typescript\nimport { expectTypeOf } from \"vitest\";\n\nexpectTypeOf(someFunction).returns.toMatchTypeOf<ExpectedType>();\n```\n\n### Standard Tests\n\nFor provider integrations, extend the standard test classes:\n\n```typescript\nimport { ChatModelUnitTests } from \"@langchain/standard-tests\";\n\nclass MyChatModelStandardUnitTests extends ChatModelUnitTests<\n  MyChatModelCallOptions,\n  AIMessageChunk\n> {\n  constructor() {\n    super({\n      Cls: MyChatModel,\n      chatModelHasToolCalling: true,\n      chatModelHasStructuredOutput: true,\n      constructorArgs: {},\n    });\n  }\n}\n```\n\n## Creating New Integrations\n\n### Provider Package Structure\n\nNew provider packages should follow this structure:\n\n```txt\nlibs/providers/langchain-{provider}/\n├── package.json\n├── tsconfig.json\n├── tsdown.config.ts\n├── vitest.config.ts\n├── turbo.json\n├── README.md\n├── LICENSE\n└── src/\n    ├── index.ts\n    ├── chat_models/\n    │   ├── index.ts\n    │   └── tests/\n    │       ├── index.test.ts\n    │       ├── index.int.test.ts\n    │       ├── index.standard.test.ts\n    │       └── index.standard.int.test.ts\n    └── embeddings.ts (if applicable)\n```\n\n### Package.json Requirements\n\n```json\n{\n  \"name\": \"@langchain/provider-name\",\n  \"type\": \"module\",\n  \"engines\": { \"node\": \">=20\" },\n  \"peerDependencies\": {\n    \"@langchain/core\": \"^1.0.0\"\n  },\n  \"devDependencies\": {\n    \"@langchain/core\": \"workspace:^\",\n    \"@langchain/standard-tests\": \"workspace:*\",\n    \"@langchain/tsconfig\": \"workspace:*\"\n  }\n}\n```\n\n### Scaffolding\n\nUse the CLI tool to create new integration packages:\n\n```bash\nnpx create-langchain-integration\n```\n\n## Best Practices\n\n### 1. Use Existing Abstractions\n\nBefore creating new classes, check if `@langchain/core` already provides what you need:\n\n- `Runnable` and its variants\n- `StructuredTool` for tools\n- `BaseChatModel` for chat models\n- `Embeddings` for embedding models\n- `BaseRetriever` for retrievers\n- `VectorStore` for vector stores\n\n### 2. Support Streaming\n\nAll LLM-related components should support streaming when possible:\n\n```typescript\nasync *_streamResponseChunks(\n  messages: BaseMessage[],\n  options: this[\"ParsedCallOptions\"],\n  runManager?: CallbackManagerForLLMRun\n): AsyncGenerator<ChatGenerationChunk> {\n  // Yield chunks as they arrive\n}\n```\n\n### 3. Handle Callbacks Properly\n\nUse the callback manager for tracing and observability:\n\n```typescript\nawait runManager?.handleLLMNewToken(token);\n```\n\n### 4. Environment Variables\n\nAccess environment variables using the utility:\n\n```typescript\nimport { getEnvironmentVariable } from \"@langchain/core/utils/env\";\n\nconst apiKey = getEnvironmentVariable(\"MY_API_KEY\");\n```\n\n### 5. Error Handling\n\nUse typed errors with proper error codes:\n\n```typescript\nthrow new Error(\"Model authentication failed\", {\n  cause: { lc_error_code: \"MODEL_AUTHENTICATION\" },\n});\n```\n\n### 6. Third-Party Dependencies\n\n- Add them as regular `dependencies` in standalone provider packages\n- Always use caret (`^`) for version ranges\n- Ensure dependencies are MIT or permissively licensed\n\n## Pull Request Checklist\n\nBefore submitting a PR:\n\n1. [ ] Run `pnpm lint` and fix any issues\n2. [ ] Run `pnpm format` to format code\n3. [ ] Add/update unit tests (`*.test.ts`)\n4. [ ] Add/update integration tests if applicable (`*.int.test.ts`)\n5. [ ] Add/update type tests if changing public APIs (`*.test-d.ts`)\n6. [ ] Update documentation if changing public APIs\n7. [ ] Keep changes focused - one feature/fix per PR\n8. [ ] Ensure no circular dependencies (checked by `lint:dpdm`)\n\n## Debugging Tips\n\n### Running Specific Tests\n\n```bash\n# Run a single test file\npnpm --filter @langchain/core test src/messages/tests/utils.test.ts\n\n# Run tests matching a pattern\npnpm --filter @langchain/core test --grep \"should handle\"\n\n# Watch mode\npnpm --filter @langchain/core test:watch\n```\n\n### Building in Watch Mode\n\n```bash\npnpm watch\n```\n\n### Checking for Circular Dependencies\n\n```bash\npnpm --filter @langchain/core lint:dpdm\n```\n\n## Resources\n\n- [Documentation](https://docs.langchain.com/oss/javascript/langchain/overview)\n- [API Reference](https://api.js.langchain.com)\n- [GitHub Issues](https://github.com/langchain-ai/langchainjs/issues)\n- [LangChain Forum](https://forum.langchain.com)\n- [Contributing Guide](./CONTRIBUTING.md)\n- [Integration Guide](./.github/contributing/INTEGRATIONS.md)\n"
+  },
+  {
+   "path": "CONTRIBUTING.md",
+   "text": "# Contributing to LangChain\n\n👋 Welcome! Thank you for your interest in contributing. LangChain has helped form the largest developer community in generative AI, and we're always open to new contributors. Whether you're fixing bugs, adding features, improving documentation, or sharing feedback, your involvement helps make LangChain and LangGraph better for everyone 🦜❤️\n\nTo contribute to this project, please follow a [\"fork and pull request\"](https://docs.github.com/en/get-started/quickstart/contributing-to-projects) workflow. Please do not try to push directly to this repo unless you are a maintainer.\n\n## Ways to Contribute\n\n### 🐛 Report Bugs\n\nFound a bug? Please help us fix it by following these steps:\n\n1. **Search**: Check if the issue already exists in our [GitHub Issues](https://github.com/langchain-ai/langchainjs/issues)\n2. **Create issue**: If no issue exists, create a new one. When writing, be sure to follow the template provided and include a [minimal, reproducible example](https://stackoverflow.com/help/minimal-reproducible-example). Attach any relevant labels to the final issue once created.\n3. **Wait**: A project maintainer will triage the issue and may ask for additional information. Please be patient as we manage a high volume of issues. Do not bump the issue unless you have new information to provide.\n\n> **Note**: If a project maintainer is unable to reproduce the issue, it is unlikely to be addressed in a timely manner.\n\nIf you are adding an issue, please try to keep it focused on a single topic. If two issues are related, or blocking, please link them rather than combining them. For example: \"This issue is blocked by #123 and related to #456.\"\n\n### 💡 Request Features\n\nHave an idea for a new feature or enhancement?\n\n1. **Search**: Search the [issues](https://github.com/langchain-ai/langchainjs/issues) for existing feature requests\n2. **Discuss**: If no requests exist, start a new discussion under the relevant category so that project maintainers and the community can provide feedback\n3. **Describe**: Be sure to describe the use case and why it would be valuable to others. If possible, provide examples or mockups where applicable. Outline test cases that should pass.\n\n### 📖 Improve Documentation\n\nDocumentation improvements are always welcome! We strive to keep our docs clear and comprehensive, and your perspective can make a big difference. See our [documentation contribution guide](https://docs.langchain.com/oss/javascript/contributing/documentation) for details.\n\n### 🛠️ Contribute Code\n\nWith a large userbase, it can be hard for our small team to keep up with all the feature requests and bug fixes. If you have the skills and time, we would love your help!\n\n- If you start working on an issue, please assign it to yourself or ask a maintainer to do so. This helps avoid duplicate work.\n- If you are looking for something to work on, check out the issues labeled [\"good first issue\"](https://github.com/langchain-ai/langchainjs/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) or [\"help wanted\"](https://github.com/langchain-ai/langchainjs/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22).\n\n### 🔌 Add an Integration\n\nIntegrations are a core component of LangChain. LangChain provides standard interfaces for several different components (language models, vector stores, etc) that are crucial when building LLM applications. Contributing an integration helps expand LangChain's ecosystem and makes your service discoverable to millions of developers.\n\n**Why contribute an integration to LangChain?**\n\n- **Discoverability**: LangChain is the most used framework for building LLM applications, with over 20 million monthly downloads.\n- **Interoperability**: LangChain components expose a standard interface, allowing developers to easily swap them for each other. If you implement a LangChain integration, any developer using a different component will easily be able to swap yours in.\n- **Best Practices**: Through their standard interface, LangChain components encourage and facilitate best practices (streaming, async, etc.) that improve developer experience and application performance.\n\nSee our dedicated [integration contribution guide](https://github.com/langchain-ai/langchainjs/blob/main/.github/contributing/INTEGRATIONS.md) for specific details and patterns. You can also check out the [guides on extending LangChain.js](https://docs.langchain.com/oss/javascript/langchain/how_to/#custom) in our docs.\n\n#### Integration Packages\n\n> **Important**: We no longer accept new integrations to this repository.\n\nNew integrations **must** be published as standalone packages. Here's how to contribute a new integration:\n\n1. **Create your own repository** to distribute LangChain integrations (e.g., `https://github.com/yourname/langchain-yourservice`)\n2. **Publish the package to npm** (e.g., `@yourname/langchain-yourservice` or `langchain-yourservice`)\n3. **Let us know** by opening an issue or discussion so we can add it to the list of recommended integrations\n\n## 📁 Project Structure\n\nThis is a monorepo managed with [pnpm workspaces](https://pnpm.io/workspaces) and [Turborepo](https://turbo.build/). Here's an overview of the main packages:\n\n| Package                    | Path                                 | Description                                                      |\n| -------------------------- | ------------------------------------ | ---------------------------------------------------------------- |\n| `langchain`                | `libs/langchain`                     | Main LangChain package with agents, prompts, and orchestration   |\n| `@langchain/core`          | `libs/langchain-core`                | Core abstractions and interfaces (base classes, runnables, etc.) |\n| `@langchain/textsplitters` | `libs/langchain-textsplitters`       | Text splitting utilities                                         |\n| `@langchain/openai`        | `libs/providers/langchain-openai`    | OpenAI integration                                               |\n| `@langchain/anthropic`     | `libs/providers/langchain-anthropic` | Anthropic integration                                            |\n| Other providers            | `libs/providers/langchain-*`         | First-party provider integrations                                |\n\n## 📝 Pull Request Guidelines\n\nWhen submitting a pull request:\n\n1. **Fill out the PR template** - Describe what your PR does, why it's needed, and any relevant context\n2. **Link related issues** - Use closing keywords like `Fixes #123` to automatically close issues when your PR is merged\n3. **Keep PRs focused** - One feature or fix per PR makes review easier and faster\n4. **Add tests** - Include unit tests for new functionality; integration tests for new external APIs\n5. **Update documentation** - If your change affects public APIs, update the relevant docs\n6. **Run checks locally** - Make sure `pnpm lint`, `pnpm format:check`, and `pnpm test` pass before pushing\n\n### Review Process\n\n- A maintainer will review your PR and may request changes\n- Please respond to feedback in a timely manner\n- Once approved, a maintainer will merge your PR\n\n> **Tip**: If you'd like a shout-out on Twitter when your contribution is released, include your Twitter handle in the PR description!\n\n## 💬 Communication\n\n- **[LangChain Forum](https://forum.langchain.com)**: Connect with the community for technical questions, ideas, and feedback\n- **[GitHub Issues](https://github.com/langchain-ai/langchainjs/issues)**: Bug reports and feature requests\n- **[Slack](https://www.langchain.com/join-community)**: LangChain Community Slack\n\n## 🙋 Getting Help\n\nAlthough we try to have a developer setup to make it as easy as possible for others to contribute (see below), it is possible that some pain point may arise around environment setup, linting, documentation, or other.\n\nShould that occur, please contact a maintainer! Not only do we want to help get you unblocked, but we also want to make sure that the process is smooth for future contributors.\n\nIn a similar vein, we do enforce certain linting, formatting, and documentation standards in the codebase. If you are finding these difficult (or even just annoying) to work with, feel free to contact a maintainer for help - we do not want these to get in the way of getting good code into the codebase.\n\n## 🏭 Release Process\n\nAs of now, LangChain has an ad hoc release process: releases are cut with high frequency by a developer and published to [npm](https://www.npmjs.com/package/langchain).\n\nIf your contribution has made its way into a release, we will want to give you credit on Twitter (only if you want though)! If you have a Twitter account you would like us to mention, please let us know in the PR or in another manner.\n\n### 🧪 Dev Releases\n\nFor testing unreleased changes, maintainers can publish dev releases of individual packages. Dev releases are published to npm with a special tag and version format that includes the git commit SHA.\n\n**To create a dev release:**\n\n1. Go to [Actions → 📦 Publish](https://github.com/langchain-ai/langchainjs/actions/workflows/release.yml)\n2. Click \"Run workflow\"\n3. Select the branch you want to release from (defaults to `main`, but you can choose your feature branch)\n4. Optionally change the npm tag (defaults to `dev`)\n5. Click \"Run workflow\"\n\n**Version format:** `x.y.z-<tag>.<short-sha>` (e.g., `1.1.0-dev.abc1234`)\n\n**To install a dev release:**\n\n```bash\n# Install the latest dev release\nnpm install @langchain/core@dev\n\n# Install a specific dev version\nnpm install @langchain/core@1.1.0-dev.abc1234\n```\n\nDev releases are useful for:\n\n- Testing bug fixes before an official release\n- Validating new features in downstream projects\n- CI/CD pipelines that need to test against the latest changes\n\n## 🛠️ Tooling\n\nThis project uses the following tools, which are worth getting familiar with if you plan to contribute:\n\n- **[pnpm](https://pnpm.io/) (v10.14.0)** - dependency management\n- **[oxlint](https://oxc.rs/docs/guide/usage/linter/)** - enforcing standard lint rules\n- **[oxfmt](https://oxc.rs/docs/guide/usage/formatter/)** - enforcing standard code formatting\n- **[vitest](https://vitest.dev/)** - testing code\n\n## 🚀 Quick Start\n\nClone this repo, then cd into it:\n\n```bash\ncd langchainjs\n```\n\nNext, try running the following common tasks:\n\n## ✅ Common Tasks\n\nOur goal is to make it as easy as possible for you to contribute to this project. All commands can be run from the project root using `pnpm --filter <package>` to target specific workspaces.\n\nCommon package filters:\n\n- `--filter langchain` - the main `langchain` package\n- `--filter @langchain/core` - the core package\n- `--filter @langchain/openai` - OpenAI integration (and similarly for other providers)\n\n### Setup\n\n**Prerequisite**: Node version v24.x is required. Please check node version `node -v` and update it if required.\n\nTo get started, install the dependencies for the project from the root:\n\n```bash\npnpm install\n```\n\nMake sure you have [`nvm`](https://github.com/nvm-sh/nvm?tab=readme-ov-file#installing-and-updating) installed and setup:\n\n```sh\n# switch to recommended Node.js version\nnvm use\n```\n\nThen, build the core package (required before working on other packages):\n\n```bash\npnpm --filter @langchain/core build\n```\n\n### Linting\n\nWe use [oxlint](https://oxc.rs/docs/guide/usage/linter/) to enforce standard lint rules. To run the linter:\n\n```bash\npnpm --filter langchain lint\n```\n\n### Formatting\n\nWe use [oxfmt](https://oxc.rs/docs/guide/usage/formatter/) to enforce code formatting style. To run the formatter:\n\n```bash\npnpm format\n```\n\nTo just check for formatting differences, without fixing them:\n\n```bash\npnpm format:check\n```\n\n### Testing\n\nIn general, tests should be added within a `tests/` folder alongside the modules they are testing.\n\n**Unit tests** cover modular logic that does not require calls to outside APIs.\n\nIf you add new logic, please add a unit test. Unit tests should be called `*.test.ts`.\n\nTo run unit tests for a specific package:\n\n```bash\npnpm --filter langchain test\npnpm --filter @langchain/core test\n```\n\n**Integration tests** cover logic that requires making calls to outside APIs (often integration with other services).\n\nIf you add support for a new external API, please add a new integration test. Integration tests should be called `*.int.test.ts`.\n\nNote that most integration tests require credentials or other setup. You will likely need to set up a `libs/langchain/.env` or `libs/community/langchain-community/.env` file based on the [`.env.example` file](https://github.com/langchain-ai/langchainjs/blob/main/libs/langchain/.env.example).\n\nWe generally recommend only running integration tests with `pnpm --filter <package> test:single`, but if you want to run all integration tests:\n\n```bash\npnpm --filter langchain test:integration\n```\n\n#### Type Tests\n\nWe use type tests to verify that TypeScript types work correctly. Type tests are files ending in `.test-d.ts` and use `expectTypeOf` from vitest to assert type behavior.\n\n```typescript\nimport { expectTypeOf } from \"vitest\";\n\nexpectTypeOf(someFunction).returns.toMatchTypeOf<ExpectedType>();\n```\n\nType tests ensure that:\n\n- Public APIs have correct type signatures\n- Generic types resolve correctly\n- Type inference works as expected\n\nTo run type tests along with unit tests:\n\n```bash\npnpm --filter langchain test\n```\n\nFind more information on writing type tests in the [Vitest docs](https://vitest.dev/guide/testing-types.html).\n\n### Building\n\nTo build a specific package:\n\n```bash\npnpm --filter langchain build\npnpm --filter @langchain/core build\n```\n\n## Advanced\n\n**Environment tests** test whether LangChain works across different JS environments, including Node.js (both ESM and CJS), Edge environments (eg. Cloudflare Workers), and browsers (using Webpack).\n\nTo run the environment tests with Docker, run the following command from the project root:\n\n```bash\npnpm test:exports:docker\n```\n"
+  }
+ ],
+ "prTemplates": [
+  {
+   "path": ".github/pull_request_template.md",
+   "text": "<!--\nThank you for contributing to LangChain.js! Your PR will appear in our next release under the title you set above. Please make sure it highlights your valuable contribution.\n\nTo help streamline the review process, please make sure you read our contribution guidelines:\nhttps://github.com/langchain-ai/langchainjs/blob/main/CONTRIBUTING.md\n\nIf you are adding an integration (e.g. a new LLM, vector store, or memory), please also read our additional guidelines for integrations. You must include tests (if applicable) and documentation for your integration:\nhttps://github.com/langchain-ai/langchainjs/blob/main/.github/contributing/INTEGRATIONS.md\n\nReplace this block with a description of the change, the issue it fixes (if applicable), and relevant context.\n\nFinally, we'd love to show appreciation for your contribution - if you'd like us to shout you out on Twitter, please also include your handle below!\n-->\n\n<!-- Remove if not applicable -->\n\nFixes # (issue)\n"
+  }
+ ],
+ "workflows": [
+  {
+   "path": ".github/workflows/benchmark-tests.yml",
+   "text": "# This workflow will do a clean installation of node dependencies, cache/restore them, build the source code and run tests across different versions of node\n# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-nodejs\n\nname: Benchmark Tests (LangChain)\n\non:\n  # push:\n  #   branches: [\"main\"]\n  # pull_request:\n  #   # Only run when LangChain, LangChain Core, or LangChain Classic code changes.\n  #   paths:\n  #     - \"libs/langchain/**\"\n  #     - \"libs/langchain-core/**\"\n  workflow_dispatch: # Allows triggering the workflow manually in GitHub UI\n\npermissions:\n  contents: read\n\n# If another push to the same PR or branch happens while this workflow is still running,\n# cancel the earlier run in favor of the next run.\n#\n# There's no point in testing an outdated version of the code. GitHub only allows\n# a limited number of job runners to be active at the same time, so it's better to cancel\n# pointless jobs early so that more useful jobs can run sooner.\nconcurrency:\n  group: ${{ github.workflow }}-${{ github.ref }}\n  cancel-in-progress: true\n\njobs:\n  benchmark-tests:\n    name: Benchmark Tests\n    strategy:\n      matrix:\n        os: [ubuntu-latest]\n    runs-on: ${{ matrix.os }}\n    steps:\n      - name: ⬇️ Checkout repo\n        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n      - name: 📦 Setup pnpm\n        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1\n      - name: ⎔ Setup node\n        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version-file: \".nvmrc\"\n          cache: \"pnpm\"\n      - name: 📥 Install dependencies\n        run: pnpm install --frozen-lockfile\n        # Running `test:unit:ci` from root will build first, however debugging\n        # in CI is easier if we separate the build step from the test step.\n      - name: 🏗️ Build LangChain\n        run: pnpm build --filter langchain\n      - name: 🧪 Test\n        run: pnpm run test:bench --filter langchain\n"
+  },
+  {
+   "path": ".github/workflows/ci.yml",
+   "text": "# This workflow will do a clean installation of node dependencies, cache/restore them, build the source code and run tests across different versions of node\n# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-nodejs\n\nname: CI\n\non:\n  pull_request:\n    paths-ignore:\n      - \"docs/**\"\n      - \"dependency_range_tests/**\"\n      - \"environment_tests/**\"\n      - \".github/**\"\n      - \"!.github/workflows/ci.yml\"\n  workflow_dispatch: # Allows triggering the workflow manually in GitHub UI\n\npermissions:\n  contents: read\n\n# If another push to the same PR or branch happens while this workflow is still running,\n# cancel the earlier run in favor of the next run.\n#\n# There's no point in testing an outdated version of the code. GitHub only allows\n# a limited number of job runners to be active at the same time, so it's better to cancel\n# pointless jobs early so that more useful jobs can run sooner.\nconcurrency:\n  group: ${{ github.workflow }}-${{ github.ref }}\n  cancel-in-progress: true\n\njobs:\n  lint:\n    name: Check linting\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n      - name: Setup pnpm\n        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1\n      - name: Use Node.js\n        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version-file: \".nvmrc\"\n          cache: \"pnpm\"\n      - name: Install dependencies\n        run: pnpm install --frozen-lockfile\n      - name: Check linting\n        run: pnpm run lint\n\n  build:\n    name: Build\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n      - name: Setup pnpm\n        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1\n      - name: Use Node.js\n        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version-file: \".nvmrc\"\n          cache: \"pnpm\"\n      - name: Install dependencies\n        run: pnpm install --frozen-lockfile\n      # Builds every package. Each build type-checks its package, tests\n      # included, unless the package opts out in its tsdown.config.ts.\n      - name: Build all packages\n        run: pnpm build\n"
+  },
+  {
+   "path": ".github/workflows/compatibility.yml",
+   "text": "name: Dependency compatibility tests\n\non:\n  push:\n    branches: [\"main\"]\n  pull_request:\n    # Only run this workflow if the following directories have changed.\n    paths:\n      - \"libs/**\"\n  workflow_dispatch: # Allows triggering the workflow manually in GitHub UI\n\npermissions:\n  contents: read\n\n# If another push to the same PR or branch happens while this workflow is still running,\n# cancel the earlier run in favor of the next run.\n#\n# There's no point in testing an outdated version of the code. GitHub only allows\n# a limited number of job runners to be active at the same time, so it's better to cancel\n# pointless jobs early so that more useful jobs can run sooner.\nconcurrency:\n  group: exports-${{ github.workflow }}-${{ github.ref }}\n  cancel-in-progress: true\n\nenv:\n  PUPPETEER_SKIP_DOWNLOAD: \"true\"\n  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: \"true\"\n  NODE_VERSION: \"22.23.4\"\n\n# Run a separate job for each check in the docker-compose file,\n# so that they run in parallel instead of overwhelming the default 2 CPU runner.\njobs:\n  get-changed-files:\n    runs-on: ubuntu-latest\n    outputs:\n      changed_files: ${{ steps.get_changes.outputs.changed_files }}\n    steps:\n      - name: Checkout\n        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          fetch-depth: 2\n      - name: Get changes\n        id: get_changes\n        run: |\n          echo \"changed_files<<EOF\" >> $GITHUB_OUTPUT\n          git diff --name-only -r HEAD^1 HEAD | while read line; do printf \"%s\\n\" \"$line\"; done >> $GITHUB_OUTPUT\n          echo \"EOF\" >> $GITHUB_OUTPUT\n\n  # LangChain\n  langchain-latest-deps:\n    runs-on: ubuntu-latest\n    needs: get-changed-files\n    if: (contains(needs.get-changed-files.outputs.changed_files, 'dependency_range_tests/scripts/langchain/') || contains(needs.get-changed-files.outputs.changed_files, 'libs/langchain/') || contains(needs.get-changed-files.outputs.changed_files, 'libs/langchain-core/') || contains(needs.get-changed-files.outputs.changed_files, 'libs/providers/langchain-openai/') || contains(needs.get-changed-files.outputs.changed_files, 'libs/langchain-textsplitters/'))\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n      - name: Setup pnpm\n        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1\n      - name: Use Node.js ${{ env.NODE_VERSION }}\n        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version: ${{ env.NODE_VERSION }}\n      - name: Install dependencies\n        run: pnpm install --frozen-lockfile\n      - name: Build required workspace packages\n        run: pnpm build --filter=@langchain/openai --filter=@langchain/anthropic --filter=@langchain/aws --filter=@langchain/textsplitters\n      - name: Test LangChain with latest deps\n        run: docker compose -f dependency_range_tests/docker-compose.yml run langchain-latest-deps\n\n  langchain-lowest-deps:\n    runs-on: ubuntu-latest\n    needs: get-changed-files\n    if: (contains(needs.get-changed-files.outputs.changed_files, 'dependency_range_tests/scripts/langchain/') || contains(needs.get-changed-files.outputs.changed_files, 'libs/langchain/'))\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n      - name: Setup pnpm\n        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1\n      - name: Use Node.js ${{ env.NODE_VERSION }}\n        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version: ${{ env.NODE_VERSION }}\n      - name: Install dependencies\n        run: pnpm install --frozen-lockfile\n      - name: Build required workspace packages\n        run: pnpm build --filter=@langchain/openai --filter=@langchain/anthropic --filter=@langchain/aws --filter=@langchain/textsplitters\n      - name: Test LangChain with lowest deps\n        run: docker compose -f dependency_range_tests/docker-compose.yml run langchain-lowest-deps\n\n  # OpenAI\n  # openai-latest-deps:\n  #   runs-on: ubuntu-latest\n  #   needs: get-changed-files\n  #   if: (contains(needs.get-changed-files.outputs.changed_files, 'dependency_range_tests/scripts/with_standard_tests/openai/') || contains(needs.get-changed-files.outputs.changed_files, 'libs/langchain-core/') || contains(needs.get-changed-files.outputs.changed_files, 'libs/providers/langchain-openai/'))\n  #   steps:\n  #     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n  #     - name: Setup pnpm\n  #       uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1\n  #     - name: Use Node.js ${{ env.NODE_VERSION }}\n  #       uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n  #       with:\n  #         node-version: ${{ env.NODE_VERSION }}\n  #         cache: \"pnpm\"\n  #     - name: Install dependencies\n  #       run: pnpm install --frozen-lockfile\n  #     - name: Build `@langchain/standard-tests`\n  #       run: pnpm build --filter=@langchain/standard-tests\n  #     - name: Test `@langchain/openai` with latest deps\n  #       run: docker compose -f dependency_range_tests/docker-compose.yml run openai-latest-deps\n\n  # openai-lowest-deps:\n  #   runs-on: ubuntu-latest\n  #   needs: get-changed-files\n  #   if: (contains(needs.get-changed-files.outputs.changed_files, 'dependency_range_tests/scripts/with_standard_tests/openai/') || contains(needs.get-changed-files.outputs.changed_files, 'libs/providers/langchain-openai/'))\n  #   steps:\n  #     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n  #     - name: Setup pnpm\n  #       uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1\n  #     - name: Use Node.js ${{ env.NODE_VERSION }}\n  #       uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n  #       with:\n  #         node-version: ${{ env.NODE_VERSION }}\n  #         cache: \"pnpm\"\n  #     - name: Install dependencies\n  #       run: pnpm install --frozen-lockfile\n  #     - name: Build `@langchain/standard-tests`\n  #       run: pnpm build --filter=@langchain/standard-tests\n  #     - name: Test `@langchain/openai` with lowest deps\n  #       run: docker compose -f dependency_range_tests/docker-compose.yml run openai-lowest-deps\n\n  # Anthropic\n  # anthropic-latest-deps:\n  #   runs-on: ubuntu-latest\n  #   needs: get-changed-files\n  #   if: (contains(needs.get-changed-files.outputs.changed_files, 'dependency_range_tests/scripts/with_standard_tests/anthropic/') || contains(needs.get-changed-files.outputs.changed_files, 'libs/langchain-core/') || contains(needs.get-changed-files.outputs.changed_files, 'libs/langchain-anthropic/'))\n  #   steps:\n  #     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n  #     - name: Setup pnpm\n  #       uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1\n  #     - name: Use Node.js ${{ env.NODE_VERSION }}\n  #       uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n  #       with:\n  #         node-version: ${{ env.NODE_VERSION }}\n  #         cache: \"pnpm\"\n  #     - name: Install dependencies\n  #       run: pnpm install --frozen-lockfile\n  #     - name: Build `@langchain/standard-tests`\n  #       run: pnpm build --filter=@langchain/standard-tests\n  #     - name: Test `@langchain/anthropic` with latest deps\n  #       run: docker compose -f dependency_range_tests/docker-compose.yml run anthropic-latest-deps\n\n  # anthropic-lowest-deps:\n  #   runs-on: ubuntu-latest\n  #   needs: get-changed-files\n  #   if: (contains(needs.get-changed-files.outputs.changed_files, 'dependency_range_tests/scripts/with_standard_tests/anthropic/') || contains(needs.get-changed-files.outputs.changed_files, 'libs/langchain-anthropic/'))\n  #   steps:\n  #     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n  #     - name: Setup pnpm\n  #       uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1\n  #     - name: Use Node.js ${{ env.NODE_VERSION }}\n  #       uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n  #       with:\n  #         node-version: ${{ env.NODE_VERSION }}\n  #         cache: \"pnpm\"\n  #     - name: Install dependencies\n  #       run: pnpm install --frozen-lockfile\n  #     - name: Build `@langchain/standard-tests`\n  #       run: pnpm build --filter=@langchain/standard-tests\n  #     - name: Test `@langchain/anthropic` with lowest deps\n  #       run: docker compose -f dependency_range_tests/docker-compose.yml run anthropic-lowest-deps\n\n  # Google VertexAI\n  # google-vertexai-latest-deps:\n  #   runs-on: ubuntu-latest\n  #   needs: get-changed-files\n  #   if: (contains(needs.get-changed-files.outputs.changed_files, 'dependency_range_tests/scripts/with_standard_tests/google-vertexai/') || contains(needs.get-changed-files.outputs.changed_files, 'libs/langchain-core/') || contains(needs.get-changed-files.outputs.changed_files, 'libs/providers/langchain-google-vertexai/') || contains(needs.get-changed-files.outputs.changed_files, 'libs/providers/langchain-google-gauth/') || contains(needs.get-changed-files.outputs.changed_files, 'libs/providers/langchain-google-common/'))\n  #   steps:\n  #     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n  #     - name: Setup pnpm\n  #       uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1\n  #     - name: Use Node.js ${{ env.NODE_VERSION }}\n  #       uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n  #       with:\n  #         node-version: ${{ env.NODE_VERSION }}\n  #         cache: \"pnpm\"\n  #     - name: Install dependencies\n  #       run: pnpm install --frozen-lockfile\n  #     - name: Build `@langchain/standard-tests`\n  #       run: pnpm build --filter=@langchain/standard-tests\n  #     - name: Test `@langchain/google-vertexai` with latest deps\n  #       run: docker compose -f dependency_range_tests/docker-compose.yml run google-vertexai-latest-deps\n\n  # google-vertexai-lowest-deps:\n  #   runs-on: ubuntu-latest\n  #   needs: get-changed-files\n  #   if: (contains(needs.get-changed-files.outputs.changed_files, 'dependency_range_tests/scripts/with_standard_tests/google-vertexai/') || contains(needs.get-changed-files.outputs.changed_files, 'libs/providers/langchain-google-vertexai/'))\n  #   steps:\n  #     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n  #     - name: Setup pnpm\n  #       uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1\n  #     - name: Use Node.js ${{ env.NODE_VERSION }}\n  #       uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n  #       with:\n  #         node-version: ${{ env.NODE_VERSION }}\n  #         cache: \"pnpm\"\n  #     - name: Install dependencies\n  #       run: pnpm install --frozen-lockfile\n  #     - name: Build `@langchain/standard-tests`\n  #       run: pnpm build --filter=@langchain/standard-tests\n  #     - name: Test `@langchain/google-vertexai` with lowest deps\n  #       run: docker compose -f dependency_range_tests/docker-compose.yml run google-vertexai-lowest-deps\n\n  # Cohere\n  # cohere-latest-deps:\n  #   runs-on: ubuntu-latest\n  #   needs: get-changed-files\n  #   if: (contains(needs.get-changed-files.outputs.changed_files, 'dependency_range_tests/scripts/with_standard_tests/cohere/') || contains(needs.get-changed-files.outputs.changed_files, 'libs/langchain-core/') || contains(needs.get-changed-files.outputs.changed_files, 'libs/providers/langchain-cohere/'))\n  #   steps:\n  #     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n  #     - name: Setup pnpm\n  #       uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1\n  #     - name: Use Node.js ${{ env.NODE_VERSION }}\n  #       uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n  #       with:\n  #         node-version: ${{ env.NODE_VERSION }}\n  #         cache: \"pnpm\"\n  #     - name: Install dependencies\n  #       run: pnpm install --frozen-lockfile\n  #     - name: Build `@langchain/standard-tests`\n  #       run: pnpm build --filter=@langchain/standard-tests\n  #     - name: Test `@langchain/cohere` with latest deps\n  #       run: docker compose -f dependency_range_tests/docker-compose.yml run cohere-latest-deps\n\n  # cohere-lowest-deps:\n  #   runs-on: ubuntu-latest\n  #   needs: get-changed-files\n  #   if: (contains(needs.get-changed-files.outputs.changed_files, 'dependency_range_tests/scripts/with_standard_tests/cohere/') || contains(needs.get-changed-files.outputs.changed_files, 'libs/providers/langchain-cohere/'))\n  #   steps:\n  #     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n  #     - name: Setup pnpm\n  #       uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1\n  #     - name: Use Node.js ${{ env.NODE_VERSION }}\n  #       uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n  #       with:\n  #         node-version: ${{ env.NODE_VERSION }}\n  #         cache: \"pnpm\"\n  #     - name: Install dependencies\n  #       run: pnpm install --frozen-lockfile\n  #     - name: Build `@langchain/standard-tests`\n  #       run: pnpm build --filter=@langchain/standard-tests\n  #     - name: Test `@langchain/cohere` with lowest deps\n  #       run: docker compose -f dependency_range_tests/docker-compose.yml run cohere-lowest-deps\n"
+  },
+  {
+   "path": ".github/workflows/dev-release.yml",
+   "text": "name: Dev Release\n\n# Called by publish.yml (the npm Trusted Publisher entry point)\non:\n  workflow_call:\n    inputs:\n      npm_tag:\n        description: \"NPM tag for the release\"\n        required: false\n        default: \"dev\"\n        type: string\n\npermissions:\n  contents: read\n\nenv:\n  CI: true\n\njobs:\n  release:\n    name: Dev Release\n    if: github.repository == 'langchain-ai/langchainjs'\n    runs-on: ubuntu-latest\n    permissions:\n      contents: read\n      id-token: write\n      pull-requests: write\n    steps:\n      - name: ⬇️ Checkout repo\n        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          fetch-depth: 0\n\n      - name: 📦 Setup pnpm\n        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1\n\n      - name: ⎔ Setup node\n        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version-file: \".nvmrc\"\n          cache: \"pnpm\"\n\n      - name: 📥 Install deps\n        run: pnpm install --frozen-lockfile\n\n      - name: 🔍 Check for changesets\n        id: changesets\n        run: |\n          # Check if there are any changeset files (excluding README.md)\n          CHANGESET_COUNT=$(find .changeset -name \"*.md\" ! -name \"README.md\" | wc -l | tr -d ' ')\n          echo \"count=$CHANGESET_COUNT\" >> $GITHUB_OUTPUT\n          if [ \"$CHANGESET_COUNT\" -eq 0 ]; then\n            echo \"::error::No changesets found. Please add a changeset before running a dev release.\"\n            echo \"::error::Run 'pnpm changeset' to create a changeset for your changes.\"\n            exit 1\n          fi\n          echo \"Found $CHANGESET_COUNT changeset(s)\"\n\n      - name: 🧹 Prepare for snapshot release\n        run: |\n          # Disable changelog generation for snapshot releases\n          # Enable useCalculatedVersion to preserve current version (e.g., 1.2.0-dev-xxx instead of 0.0.0-dev-xxx)\n          pnpm dlx json -I -f .changeset/config.json -e \"this.changelog = false; this.snapshot = { useCalculatedVersion: true, prereleaseTemplate: '{tag}-{timestamp}' }\"\n\n      - name: 📦 Version packages (snapshot)\n        id: version\n        run: |\n          # Version all packages with changesets using snapshot mode\n          # This will also update internal dependencies automatically\n          OUTPUT=$(pnpm changeset version --snapshot ${{ inputs.npm_tag }} 2>&1) || true\n          echo \"$OUTPUT\"\n          if echo \"$OUTPUT\" | grep -q \"No unreleased changesets found\"; then\n            echo \"success=0\" >> $GITHUB_OUTPUT\n          else\n            echo \"success=1\" >> $GITHUB_OUTPUT\n          fi\n\n      - name: 📥 Reinstall deps after versioning\n        if: steps.version.outputs.success == '1'\n        run: |\n          # Re-run install to update workspace links after changeset version modified package.json files\n          # This ensures pnpm pack can resolve workspace:* protocols correctly during build validation\n          pnpm install --no-frozen-lockfile\n\n      - name: 🔨 Build packages\n        if: steps.version.outputs.success == '1'\n        run: |\n          # Build all packages (turbo will handle dependency order)\n          pnpm run build\n\n      - name: 🔐 Setup npm auth\n        if: steps.version.outputs.success == '1'\n        run: |\n          echo \"registry=https://registry.npmjs.org\" >> ~/.npmrc\n          echo \"//registry.npmjs.org/:_authToken=${{ secrets.NPM_TOKEN }}\" >> ~/.npmrc\n\n      - name: 🚀 Publish to npm\n        if: steps.version.outputs.success == '1'\n        run: |\n          # Only publish packages with snapshot versions (ignore pending regular releases)\n          echo \"🔍 Searching for packages to publish...\"\n          echo \"📋 Looking for versions containing: -${{ inputs.npm_tag }}-\"\n\n          PUBLISHED_COUNT=0\n          SKIPPED_COUNT=0\n\n          for pkg_json in $(find libs -name \"package.json\" -not -path \"*/node_modules/*\"); do\n            version=$(jq -r '.version' \"$pkg_json\")\n            name=$(jq -r '.name' \"$pkg_json\")\n            private=$(jq -r '.private // false' \"$pkg_json\")\n\n            if [[ \"$private\" == \"true\" ]]; then\n              echo \"⏭️  Skipping $name (private package)\"\n              continue\n            fi\n\n            if [[ \"$version\" == *\"-${{ inputs.npm_tag }}-\"* ]]; then\n              echo \"📦 Publishing $name@$version\"\n              dir=$(dirname \"$pkg_json\")\n              (cd \"$dir\" && pnpm publish --tag ${{ inputs.npm_tag }} --no-git-checks --access public)\n              PUBLISHED_COUNT=$((PUBLISHED_COUNT + 1))\n            else\n              echo \"⏭️  Skipping $name@$version (no snapshot suffix)\"\n              SKIPPED_COUNT=$((SKIPPED_COUNT + 1))\n            fi\n          done\n\n          echo \"\"\n          echo \"✅ Published: $PUBLISHED_COUNT packages\"\n          echo \"⏭️  Skipped: $SKIPPED_COUNT packages\"\n\n          if [[ \"$PUBLISHED_COUNT\" -eq 0 ]]; then\n            echo \"::warning::No packages with snapshot versions were found to publish\"\n          fi\n        env:\n          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}\n          NPM_CONFIG_PROVENANCE: true\n\n      - name: 📋 Get published packages\n        if: steps.version.outputs.success == '1' && github.ref != 'refs/heads/main'\n        id: published\n        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0\n        with:\n          script: |\n            const fs = require('fs');\n            const path = require('path');\n\n            // Find all package.json files in libs directory using built-in fs\n            const libsDir = path.join(process.cwd(), 'libs');\n            const allFiles = fs.readdirSync(libsDir, { recursive: true });\n            const files = allFiles\n              .filter(f => f.endsWith('package.json') && !f.includes('node_modules'))\n              .map(f => path.join(libsDir, f));\n\n            const tag = '${{ inputs.npm_tag }}';\n            const packages = [];\n\n            for (const file of files) {\n              try {\n                const content = fs.readFileSync(file, 'utf8');\n                const pkg = JSON.parse(content);\n\n                // Check if this package has a snapshot version\n                if (pkg.version && pkg.version.includes(`-${tag}`)) {\n                  packages.push({\n                    name: pkg.name,\n                    version: pkg.version\n                  });\n                }\n              } catch (e) {\n                // Skip files that can't be parsed\n              }\n            }\n\n            if (packages.length === 0) {\n              console.log('No packages with snapshot versions found');\n              core.setOutput('packages', '[]');\n              core.setOutput('count', '0');\n              return;\n            }\n\n            // Sort packages alphabetically\n            packages.sort((a, b) => a.name.localeCompare(b.name));\n\n            console.log(`Found ${packages.length} published package(s):`);\n            packages.forEach(p => console.log(`  - ${p.name}@${p.version}`));\n\n            core.setOutput('packages', JSON.stringify(packages));\n            core.setOutput('count', packages.length.toString());\n\n            // Write to step summary\n            const summary = core.summary\n              .addHeading('📦 Published Packages', 3)\n              .addTable([\n                [{data: 'Package', header: true}, {data: 'Version', header: true}],\n                ...packages.map(p => [p.name, `\\`${p.version}\\``])\n              ])\n              .addHeading('Install', 4)\n              .addCodeBlock(\n                packages.map(p => `npm i ${p.name}@${p.version} --save-exact`).join('\\n'),\n                'sh'\n              );\n\n            await summary.write();\n\n      - name: 💬 Comment on PR\n        if: steps.version.outputs.success == '1' && steps.published.outputs.count != '0' && github.ref != 'refs/heads/main'\n        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0\n        with:\n          script: |\n            // Get the current branch name\n            const branch = context.ref.replace('refs/heads/', '');\n\n            // Find open PRs where this branch is the head\n            const { data: prs } = await github.rest.pulls.list({\n              owner: context.repo.owner,\n              repo: context.repo.repo,\n              state: 'open',\n              head: `${context.repo.owner}:${branch}`\n            });\n\n            if (prs.length === 0) {\n              console.log(`No open PRs found for branch: ${branch}`);\n              return;\n            }\n\n            const packages = JSON.parse('${{ steps.published.outputs.packages }}');\n            const run_url = `${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}`;\n\n            // Build the package table\n            const tableRows = packages.map(p => `| ${p.name} | \\`${p.version}\\` |`).join('\\n');\n\n            // Build install commands\n            const packageVersions = packages.map(p => `${p.name}@${p.version}`).join(' ');\n\n            const body = `## 📦 Dev Release Published\n\n            A dev release has been published for this PR!\n\n            | Package | Version |\n            | --- | --- |\n            ${tableRows}\n\n            **Install:**\n            \\`\\`\\`sh\n            npm i ${packageVersions} --save-exact\n            \\`\\`\\`\n\n            [View workflow run](${run_url})`;\n\n            // Comment on each PR\n            for (const pr of prs) {\n              console.log(`Commenting on PR #${pr.number}`);\n              await github.rest.issues.createComment({\n                owner: context.repo.owner,\n                repo: context.repo.repo,\n                issue_number: pr.number,\n                body: body.split('\\n').map(line => line.trim()).join('\\n')\n              });\n            }\n"
+  },
+  {
+   "path": ".github/workflows/format.yml",
+   "text": "# Run formatting on all PRs\n\nname: Format\n\non:\n  pull_request:\n    paths-ignore:\n      - \".github/**\"\n  workflow_dispatch: # Allows triggering the workflow manually in GitHub UI\n\npermissions:\n  contents: read\n\n# If another push to the same PR or branch happens while this workflow is still running,\n# cancel the earlier run in favor of the next run.\n#\n# There's no point in testing an outdated version of the code. GitHub only allows\n# a limited number of job runners to be active at the same time, so it's better to cancel\n# pointless jobs early so that more useful jobs can run sooner.\nconcurrency:\n  group: ${{ github.workflow }}-${{ github.ref }}\n  cancel-in-progress: true\n\njobs:\n  format:\n    name: Check formatting\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n      - name: Setup pnpm\n        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1\n      - name: Use Node.js\n        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version-file: \".nvmrc\"\n          cache: \"pnpm\"\n      - name: Install dependencies\n        run: pnpm install --frozen-lockfile\n      - name: Check formatting\n        run: pnpm run format:check\n"
+  },
+  {
+   "path": ".github/workflows/integration.yml",
+   "text": "# This workflow will do a clean installation of node dependencies, cache/restore them, build the source code and run tests across different versions of node\n# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-nodejs\n\nname: Node.js Integration Tests\n\non:\n  workflow_dispatch:\n\npermissions:\n  contents: read\n\njobs:\n  build:\n    strategy:\n      matrix:\n        os: [macos-latest, windows-latest, ubuntu-latest]\n        node-version: [22.23.4]\n        # See supported Node.js release schedule at https://nodejs.org/en/about/releases/\n\n    runs-on: ${{ matrix.os }}\n\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n      - name: Setup pnpm\n        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1\n      - name: Use Node.js ${{ matrix.node-version }}\n        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version: ${{ matrix.node-version }}\n          cache: \"pnpm\"\n      - name: Install dependencies\n        run: pnpm install --frozen-lockfile\n      - run: pnpm --filter langchain build\n      - run: pnpm --filter langchain run test:integration\n"
+  },
+  {
+   "path": ".github/workflows/labeler.yml",
+   "text": "# Automatically label PRs based on the files changed\nname: \"Pull Request Labeler\"\n\non:\n  pull_request_target:\n    types: [opened, synchronize, reopened, ready_for_review]\n\npermissions:\n  contents: read\n  pull-requests: write\n\njobs:\n  label:\n    runs-on: ubuntu-latest\n    # Skip labeling for release PRs\n    if: |\n      !contains(github.event.pull_request.title, 'Version Packages') &&\n      !contains(github.event.pull_request.title, 'version packages') &&\n      !contains(github.event.pull_request.title, 'chore: version packages')\n    steps:\n      - name: Label PR based on file paths\n        uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0\n        with:\n          repo-token: \"${{ secrets.GITHUB_TOKEN }}\"\n          sync-labels: true # Remove labels when files no longer match\n"
+  },
+  {
+   "path": ".github/workflows/no-response.yml",
+   "text": "name: No Response\n\non:\n  schedule:\n    # Schedule for five minutes after the hour, every hour\n    - cron: \"5 * * * *\"\n\npermissions:\n  issues: write\n  pull-requests: write\n\njobs:\n  stale:\n    if: github.repository == 'langchain-ai/langchainjs'\n    runs-on: ubuntu-latest\n    steps:\n      - name: Handle Ghosting\n        uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 # v11.0.0\n        with:\n          days-before-close: 10\n          close-issue-message: >\n            This issue has been automatically closed because we haven't received a\n            response from the original author. This automation helps keep the issue\n            tracker clean from issues that aren't actionable. Please reach out if you\n            have more information for us! 🙂\n          close-pr-message: >\n            This PR has been automatically closed because we haven't received a\n            response from the original author. This automation helps keep the issue\n            tracker clean from PRs that aren't actionable. Please reach out if you\n            have more information for us! 🙂\n          # don't automatically mark issues/PRs as stale\n          days-before-stale: -1\n          stale-issue-label: needs-response\n          stale-pr-label: needs-response\n"
+  },
+  {
+   "path": ".github/workflows/people.yml",
+   "text": "name: LangChain People\n\non:\n  schedule:\n    - cron: \"0 2 1 * *\"\n  push:\n    branches: [jacob/people]\n  workflow_dispatch:\n\npermissions:\n  contents: read\n\njobs:\n  langchain-people:\n    if: github.repository_owner == 'langchain-ai'\n    runs-on: ubuntu-latest\n    permissions:\n      contents: write\n      pull-requests: write\n    steps:\n      - name: Dump GitHub context\n        env:\n          GITHUB_CONTEXT: ${{ toJson(github) }}\n        run: echo \"$GITHUB_CONTEXT\"\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n      # Ref: https://github.com/actions/runner/issues/2033\n      - name: Fix git safe.directory in container\n        run: mkdir -p /home/runner/work/_temp/_github_home && printf \"[safe]\\n\\tdirectory = /github/workspace\" > /home/runner/work/_temp/_github_home/.gitconfig\n      - uses: ./.github/actions/people\n        with:\n          token: ${{ secrets.LANGCHAIN_PEOPLE_GITHUB_TOKEN }}\n"
+  },
+  {
+   "path": ".github/workflows/platform-compatibility.yml",
+   "text": "# This workflow will do a clean installation of node dependencies, cache/restore them, build the source code and run tests across different versions of node\n# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-nodejs\n\nname: Platform Compatibility\n\non:\n  pull_request:\n    # Only run this workflow if the following directories have changed.\n    paths:\n      - \"libs/**\"\n  workflow_dispatch: # Allows triggering the workflow manually in GitHub UI\n\npermissions:\n  contents: read\n\n# If another push to the same PR or branch happens while this workflow is still running,\n# cancel the earlier run in favor of the next run.\n#\n# There's no point in testing an outdated version of the code. GitHub only allows\n# a limited number of job runners to be active at the same time, so it's better to cancel\n# pointless jobs early so that more useful jobs can run sooner.\nconcurrency:\n  group: ${{ github.workflow }}-${{ github.ref }}\n  cancel-in-progress: true\n\njobs:\n  platform-compatibility:\n    runs-on: ${{ matrix.os }}\n    strategy:\n      matrix:\n        os: [ubuntu-latest, windows-latest, macos-latest]\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n      - name: Setup pnpm\n        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1\n      - name: Use Node.js\n        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version-file: \".nvmrc\"\n          cache: \"pnpm\"\n      - name: Install dependencies\n        run: pnpm install\n      - name: Build `@langchain/core`\n        run: pnpm build --filter @langchain/core\n"
+  },
+  {
+   "path": ".github/workflows/pr-approval-label.yml",
+   "text": "name: \"PR Approval Label\"\n\non:\n  pull_request_review:\n    types: [submitted]\n\npermissions:\n  contents: read\n  pull-requests: write\n\njobs:\n  add-ready-label:\n    runs-on: ubuntu-latest\n    # Only run when an org member approves and PR is not from a fork\n    # (fork PRs don't have write permissions to add labels)\n    if: |\n      github.event.review.state == 'approved' &&\n      github.event.review.author_association == 'MEMBER' &&\n      github.event.pull_request.head.repo.full_name == github.repository\n    steps:\n      - name: Add ready label\n        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0\n        with:\n          github-token: ${{ secrets.GITHUB_TOKEN }}\n          script: |\n            await github.rest.issues.addLabels({\n              owner: context.repo.owner,\n              repo: context.repo.repo,\n              issue_number: context.payload.pull_request.number,\n              labels: ['ready']\n            });\n"
+  },
+  {
+   "path": ".github/workflows/pr_lint.yml",
+   "text": "# PR title linting.\n#\n# Enforces Conventional Commits format for pull request titles.\nname: \"PR Title Lint\"\n\npermissions:\n  pull-requests: read\n\non:\n  pull_request:\n    types: [opened, edited, synchronize]\n\njobs:\n  lint-pr-title:\n    name: \"validate format\"\n    runs-on: ubuntu-latest\n    steps:\n      - name: \"Reject empty scope\"\n        env:\n          PR_TITLE: ${{ github.event.pull_request.title }}\n        run: |\n          if [[ \"$PR_TITLE\" =~ ^[a-z]+\\(\\)[!]?: ]]; then\n            echo \"::error::PR title has empty scope parentheses: '$PR_TITLE'\"\n            echo \"Either remove the parentheses or provide a scope (e.g., 'fix(core): ...').\"\n            exit 1\n          fi\n\n      - name: \"Validate Conventional Commits format\"\n        uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6\n        env:\n          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n        with:\n          types: |\n            feat\n            fix\n            docs\n            style\n            refactor\n            perf\n            test\n            build\n            ci\n            chore\n            revert\n            release\n            hotfix\n          scopes: |\n            core\n            langchain\n            langchain-classic\n            mcp-adapters\n            textsplitters\n            standard-tests\n            docs\n            anthropic\n            aws\n            cloudflare\n            cohere\n            deepseek\n            exa\n            fireworks\n            google\n            google-common\n            google-gauth\n            google-genai\n            google-vertexai\n            google-vertexai-web\n            google-webauth\n            groq\n            ibm\n            mistralai\n            mongodb\n            neo4j\n            ollama\n            openai\n            openrouter\n            perplexity\n            pgvector\n            pinecone\n            qdrant\n            redis\n            tavily\n            together-ai\n            typesafe\n            weaviate\n            xai\n            internal\n            infra\n            examples\n            deps\n            deps-dev\n          requireScope: false\n          disallowScopes: |\n            release\n            [A-Z]+\n          ignoreLabels: |\n            ignore-lint-pr-title\n"
+  }
+ ],
+ "packageJson": "{\n  \"name\": \"langchainjs\",\n  \"author\": \"LangChain\",\n  \"license\": \"MIT\",\n  \"private\": true,\n  \"homepage\": \"https://github.com/langchain-ai/langchainjs/tree/main/\",\n  \"repository\": {\n    \"type\": \"git\",\n    \"url\": \"https://github.com/langchain-ai/langchainjs.git\"\n  },\n  \"packageManager\": \"pnpm@10.14.0\",\n  \"scripts\": {\n    \"build\": \"turbo build:compile\",\n    \"watch\": \"turbo watch build:compile\",\n    \"clean\": \"turbo clean\",\n    \"dev\": \"pnpm --filter @langchain/build watch\",\n    \"format\": \"oxfmt .\",\n    \"format:check\": \"oxfmt --check .\",\n    \"lint\": \"oxlint .\",\n    \"lint:fix\": \"oxlint . --fix\",\n    \"prerelease\": \"BUILD_MODE=prerelease pnpm build\",\n    \"release\": \"changeset publish\",\n    \"test\": \"pnpm test:unit && pnpm test:exports:docker\",\n    \"test:bench\": \"turbo test:bench\",\n    \"test:unit\": \"turbo test --filter=\\\"!test-exports-*\\\" --filter=!examples --filter=!create-langchain-integration\",\n    \"test:unit:ci\": \"turbo test\",\n    \"test:ranges:docker\": \"docker compose -f dependency_range_tests/docker-compose.yml up --force-recreate\",\n    \"test:exports:docker\": \"docker compose -f environment_tests/docker-compose.yml up --force-recreate\",\n    \"test:standard:unit\": \"turbo test:standard:unit\",\n    \"test:standard:int\": \"turbo test:standard:int\",\n    \"test:standard\": \"pnpm test:standard:unit && pnpm test:standard:int\",\n    \"changeset\": \"changeset\",\n    \"changeset:version\": \"changeset version\"\n  },\n  \"devDependencies\": {\n    \"@changesets/changelog-github\": \"^1.0.1\",\n    \"@changesets/cli\": \"^3.0.3\",\n    \"@langchain/build\": \"workspace:*\",\n    \"@langchain/tsconfig\": \"workspace:*\",\n    \"@tsconfig/recommended\": \"^1.0.14\",\n    \"@types/jest\": \"^30.0.0\",\n    \"@types/semver\": \"^7\",\n    \"commander\": \"^15.0.0\",\n    \"dotenv\": \"^18.0.9\",\n    \"lint-staged\": \"^17.6.0\",\n    \"oxfmt\": \"^0.75.0\",\n    \"oxlint\": \"^1.90.0\",\n    \"semver\": \"^7.8.5\",\n    \"tsdown\": \"^0.23.7\",\n    \"tsx\": \"^4.23.15\",\n    \"turbo\": \"^2.11.13\",\n    \"typescript\": \"^7.0.2\"\n  },\n  \"pnpm\": {\n    \"overrides\": {\n      \"@langchain/core\": \"workspace:^\",\n      \"langchain\": \"workspace:^\",\n      \"protobufjs\": \">=7.6.3 <8\",\n      \"form-data\": \">=4.0.6\",\n      \"tar\": \">=7.5.24 <8\",\n      \"postcss\": \">=8.5.18\",\n      \"valibot\": \">=1.4.2\",\n      \"fast-uri\": \">=4.1.5 <5\",\n      \"body-parser\": \">=2.3.0\",\n      \"node-forge\": \">=1.4.0\",\n      \"minimatch@3\": \">=3.1.5 <4\",\n      \"minimatch@>=7 <11.0.1\": \"11.0.7\",\n      \"glob@>=9 <14.0.2\": \"14.0.4\",\n      \"effect@<3.22.1\": \"3.22.1\",\n      \"underscore\": \">=1.13.8\",\n      \"esbuild\": \">=0.28.1\",\n      \"@opentelemetry/core\": \">=2.8.0\",\n      \"uuid@<11.1.1\": \"11.1.1\",\n      \"undici\": \">=8.12.2\",\n      \"zod@4\": \">=4.6.6 <5\",\n      \"qs\": \">=6.16.1\",\n      \"mysql2\": \">=3.23.1\",\n      \"ws@8\": \">=8.20.1\",\n      \"ip-address\": \">=10.7.1 <11\",\n      \"postcss-selector-parser\": \">=7.1.6 <8\",\n      \"ajv@8\": \">=8.18.0\",\n      \"yauzl\": \">=3.2.1\",\n      \"fast-xml-parser\": \">=5.12.0 <6\",\n      \"@grpc/grpc-js\": \">=1.14.5\",\n      \"@google-cloud/firestore@9\": \">=9.4.1 <10\",\n      \"thrift\": \">=0.23.0 <0.24\",\n      \"flatted\": \">=3.4.2\",\n      \"simple-git\": \">=3.32.3\",\n      \"sharp\": \">=0.35.3\",\n      \"hono\": \">=4.12.33\",\n      \"@hono/node-server\": \">=2.0.12\",\n      \"express-rate-limit\": \">=8.2.2\",\n      \"basic-ftp\": \">=5.3.0\",\n      \"vite\": \"^7.3.7\",\n      \"vitest@4\": \">=4.1.12 <5\",\n      \"launch-editor\": \">=2.14.2 <3\",\n      \"follow-redirects\": \">=1.16.1 <2\",\n      \"websocket-driver\": \">=0.7.5\",\n      \"defu\": \"^6.1.5\",\n      \"axios\": \">=0.30.3\",\n      \"@tootallnate/once\": \">=3.0.1\",\n      \"convict\": \">=6.2.5\",\n      \"lodash\": \">=4.18.0\",\n      \"path-to-regexp\": \">=8.4.0\",\n      \"brace-expansion\": \">=5.0.12\",\n      \"proxy-addr\": \">=2.0.8\",\n      \"deepmerge-ts\": \">=8.0.0\",\n      \"micromatch>picomatch\": \"2.3.2\",\n      \"anymatch>picomatch\": \"2.3.2\",\n      \"readdirp>picomatch\": \"2.3.2\",\n      \"express>path-to-regexp\": \"0.1.13\",\n      \"router>path-to-regexp\": \">=8.4.0\",\n      \"picomatch@2\": \">=2.3.2\",\n      \"picomatch@4\": \">=4.0.4\",\n      \"es-define-property\": \"npm:@socketregistry/es-define-property@^1\",\n      \"es-set-tostringtag\": \"npm:@socketregistry/es-set-tostringtag@^1\",\n      \"function-bind\": \"npm:@socketregistry/function-bind@^1\",\n      \"gopd\": \"npm:@socketregistry/gopd@^1\",\n      \"has-symbols\": \"npm:@socketregistry/has-symbols@^1\",\n      \"has-tostringtag\": \"npm:@socketregistry/has-tostringtag@^1\",\n      \"hasown\": \"npm:@socketregistry/hasown@^1\",\n      \"indent-string\": \"npm:@socketregistry/indent-string@^1\",\n      \"is-interactive\": \"npm:@socketregistry/is-interactive@^1\",\n      \"is-unicode-supported\": \"npm:@socketregistry/is-unicode-supported@^1\",\n      \"isarray\": \"npm:@socketregistry/isarray@^1\",\n      \"object-assign\": \"npm:@socketregistry/object-assign@^1\",\n      \"safe-buffer\": \"npm:@socketregistry/safe-buffer@^1\",\n      \"safer-buffer\": \"npm:@socketregistry/safer-buffer@^1\",\n      \"side-channel\": \"npm:@socketregistry/side-channel@^1\",\n      \"shell-quote\": \"npm:shell-quote@^1\"\n    }\n  },\n  \"lint-staged\": {\n    \"**/*.{ts,tsx}\": [\n      \"oxfmt --write\"\n    ]\n  }\n}\n",
+ "has": {
+  "changesets": true,
+  "commitlint": false,
+  "dcoConfig": false,
+  "clabot": false
+ },
+ "sample": [
+  {
+   "number": 12471,
+   "title": "feat(core,google): describe supported reasoning-effort levels in model profiles",
+   "additions": 194,
+   "deletions": 23,
+   "files": [
+    ".changeset/core-reasoning-effort-levels.md",
+    ".changeset/google-thinking-levels-in-profiles.md",
+    "internal/model-profiles/src/config.ts",
+    "libs/langchain-core/src/language_models/profile.ts",
+    "libs/providers/langchain-google/profiles.toml",
+    "libs/providers/langchain-google/src/chat_models/profiles.ts",
+    "libs/providers/langchain-google/src/converters/generate_content/params.ts",
+    "libs/providers/langchain-google/src/converters/tests/params.test.ts"
+   ]
+  },
+  {
+   "number": 12481,
+   "title": "fix(xai): refresh model profiles and default to `grok-4.7`",
+   "additions": 88,
+   "deletions": 186,
+   "files": [
+    ".changeset/model-profiles-langchain-xai.md",
+    ".changeset/xai-default-grok-4-7.md",
+    "libs/providers/langchain-xai/README.md",
+    "libs/providers/langchain-xai/src/chat_models/completions.ts",
+    "libs/providers/langchain-xai/src/chat_models/responses-types.ts",
+    "libs/providers/langchain-xai/src/chat_models/responses.ts",
+    "libs/providers/langchain-xai/src/chat_models/tests/completions.test.ts",
+    "libs/providers/langchain-xai/src/chat_models/tests/responses.test.ts",
+    "libs/providers/langchain-xai/src/profiles.ts",
+    "libs/providers/langchain-xai/src/tools/live_search.ts"
+   ]
+  },
+  {
+   "number": 12479,
+   "title": "chore(openai): refresh model profiles from models.dev",
+   "additions": 183,
+   "deletions": 312,
+   "files": [
+    ".changeset/model-profiles-langchain-openai.md",
+    "libs/providers/langchain-openai/src/chat_models/profiles.ts",
+    "libs/providers/langchain-openai/src/chat_models/tests/index.test.ts"
+   ]
+  },
+  {
+   "number": 12480,
+   "title": "chore(openrouter): refresh model profiles from models.dev",
+   "additions": 3535,
+   "deletions": 1008,
+   "files": [
+    ".changeset/model-profiles-langchain-openrouter.md",
+    "libs/providers/langchain-openrouter/src/profiles.ts"
+   ]
+  },
+  {
+   "number": 12478,
+   "title": "chore(groq): refresh model profiles from models.dev",
+   "additions": 58,
+   "deletions": 107,
+   "files": [
+    ".changeset/model-profiles-langchain-groq.md",
+    "libs/providers/langchain-groq/src/profiles.ts"
+   ]
+  },
+  {
+   "number": 12474,
+   "title": "chore(anthropic): refresh model profiles from models.dev",
+   "additions": 60,
+   "deletions": 87,
+   "files": [
+    ".changeset/model-profiles-langchain-anthropic.md",
+    "libs/providers/langchain-anthropic/src/profiles.ts"
+   ]
+  },
+  {
+   "number": 12477,
+   "title": "chore(google-genai): refresh model profiles from models.dev",
+   "additions": 248,
+   "deletions": 101,
+   "files": [
+    ".changeset/model-profiles-langchain-google-genai.md",
+    "libs/providers/langchain-google-genai/src/profiles.ts"
+   ]
+  },
+  {
+   "number": 12476,
+   "title": "chore(google-common): refresh model profiles from models.dev",
+   "additions": 514,
+   "deletions": 59,
+   "files": [
+    ".changeset/model-profiles-langchain-google-common.md",
+    "libs/providers/langchain-google-common/src/profiles.ts"
+   ]
+  },
+  {
+   "number": 12475,
+   "title": "chore(deepseek): refresh model profiles from models.dev",
+   "additions": 25,
+   "deletions": 18,
+   "files": [
+    ".changeset/model-profiles-langchain-deepseek.md",
+    "libs/providers/langchain-deepseek/src/profiles.ts"
+   ]
+  },
+  {
+   "number": 12472,
+   "title": "chore(google): refresh model profiles from models.dev",
+   "additions": 212,
+   "deletions": 121,
+   "files": [
+    ".changeset/model-profiles-langchain-google.md",
+    "libs/providers/langchain-google/src/chat_models/profiles.ts"
+   ]
+  },
+  {
+   "number": 12469,
+   "title": "fix(internal): generate model profiles without the TypeScript compiler API",
+   "additions": 179,
+   "deletions": 149,
+   "files": [
+    "internal/model-profiles/package.json",
+    "internal/model-profiles/src/generator.ts",
+    "internal/model-profiles/src/tests/generator.test.ts",
+    "pnpm-lock.yaml"
+   ]
+  },
+  {
+   "number": 12188,
+   "title": "feat(core): trace deliberate cancels as cancelled run status",
+   "additions": 337,
+   "deletions": 12,
+   "files": [
+    ".changeset/cancelled-run-status.md",
+    "libs/langchain-core/src/errors/index.ts",
+    "libs/langchain-core/src/language_models/chat_models.ts",
+    "libs/langchain-core/src/tracers/base.ts",
+    "libs/langchain-core/src/tracers/tests/run_status.test.ts"
+   ]
+  },
+  {
+   "number": 12443,
+   "title": "fix(core,langchain,langchain-classic): gate optional entrypoints in load() on the resolved import map key",
+   "additions": 165,
+   "deletions": 63,
+   "files": [
+    ".changeset/load-optional-entrypoints-gate.md",
+    "internal/build/src/plugins/import-map.ts",
+    "libs/langchain-classic/src/load/import_map.ts",
+    "libs/langchain-classic/tsdown.config.ts",
+    "libs/langchain-core/src/load/index.ts",
+    "libs/langchain-core/src/load/tests/index.test.ts",
+    "libs/langchain/src/load/import_map.ts",
+    "libs/langchain/src/load/tests/load.test.ts",
+    "libs/langchain/tsdown.config.ts"
+   ]
+  },
+  {
+   "number": 12463,
+   "title": "fix(deps): apply the latest tar 7 security patch",
+   "additions": 9,
+   "deletions": 9,
+   "files": [
+    "package.json",
+    "pnpm-lock.yaml"
+   ]
+  },
+  {
+   "number": 12423,
+   "title": "perf(core): merge streamed chat chunks in place instead of folding concat",
+   "additions": 1321,
+   "deletions": 30,
+   "files": [
+    ".changeset/nary-stream-chunk-merge.md",
+    "libs/langchain-core/src/language_models/chat_models.ts",
+    "libs/langchain-core/src/language_models/stream_aggregation.ts",
+    "libs/langchain-core/src/language_models/tests/chat_models.test.ts",
+    "libs/langchain-core/src/language_models/tests/stream_aggregation.test.ts",
+    "libs/langchain-core/src/messages/base.ts",
+    "libs/langchain-core/src/messages/tests/base_message.test.ts",
+    "libs/langchain-core/src/tracers/tests/tracer.test.ts"
+   ]
+  },
+  {
+   "number": 12424,
+   "title": "test(core): fix tracer payload test for langsmith 0.14",
+   "additions": 4,
+   "deletions": 6,
+   "files": [
+    "libs/langchain-core/src/tracers/tests/tracer.test.ts"
+   ]
+  },
+  {
+   "number": 12422,
+   "title": "feat(langchain): add `anthropicPauseTurnMiddleware` to finish paused turns",
+   "additions": 562,
+   "deletions": 0,
+   "files": [
+    ".changeset/anthropic-pause-turn.md",
+    "libs/langchain/src/agents/middleware/index.ts",
+    "libs/langchain/src/agents/middleware/provider/anthropic/pauseTurn.ts",
+    "libs/langchain/src/agents/middleware/provider/anthropic/tests/pauseTurn.test.ts"
+   ]
+  },
+  {
+   "number": 12387,
+   "title": "revert: restore CodeQL workflow",
+   "additions": 50,
+   "deletions": 0,
+   "files": [
+    ".github/workflows/codeql.yml"
+   ]
+  },
+  {
+   "number": 12385,
+   "title": "ci: remove CodeQL workflow",
+   "additions": 0,
+   "deletions": 50,
+   "files": [
+    ".github/workflows/codeql.yml"
+   ]
+  },
+  {
+   "number": 12354,
+   "title": "fix(google): handle Gemini 2.5 reroute to Gemini 3.x models",
+   "additions": 387,
+   "deletions": 9,
+   "files": [
+    ".changeset/gemini-25-reroute-google-genai.md",
+    ".changeset/gemini-25-reroute-google.md",
+    "libs/providers/langchain-google-genai/src/chat_models.ts",
+    "libs/providers/langchain-google-genai/src/tests/common.test.ts",
+    "libs/providers/langchain-google-genai/src/utils/common.ts",
+    "libs/providers/langchain-google/src/chat_models/handlers/generate_content.ts",
+    "libs/providers/langchain-google/src/chat_models/tests/index.test.ts",
+    "libs/providers/langchain-google/src/converters/generate_content/messages.ts",
+    "libs/providers/langchain-google/src/converters/generate_content/params.ts",
+    "libs/providers/langchain-google/src/converters/shared/params.ts",
+    "libs/providers/langchain-google/src/converters/tests/messages.test.ts",
+    "libs/providers/langchain-google/src/converters/tests/params.test.ts"
+   ]
+  },
+  {
+   "number": 12269,
+   "title": "fix(anthropic): keep streamed refusals as a refusal content block",
+   "additions": 75,
+   "deletions": 0,
+   "files": [
+    ".changeset/anthropic-stream-refusal-block.md",
+    "libs/providers/langchain-anthropic/src/tests/refusal.test.ts",
+    "libs/providers/langchain-anthropic/src/utils/stream_events.ts"
+   ]
+  },
+  {
+   "number": 12182,
+   "title": "fix(openai): support native Responses function tool choices",
+   "additions": 97,
+   "deletions": 1,
+   "files": [
+    ".changeset/native-function-choice.md",
+    "libs/providers/langchain-openai/src/chat_models/responses.ts",
+    "libs/providers/langchain-openai/src/chat_models/tests/responses.test.ts"
+   ]
+  },
+  {
+   "number": 11333,
+   "title": "fix(openai): forward string tool_choice values on the Responses API",
+   "additions": 57,
+   "deletions": 0,
+   "files": [
+    ".changeset/tidy-pugs-smile.md",
+    "libs/providers/langchain-openai/src/chat_models/responses.ts",
+    "libs/providers/langchain-openai/src/chat_models/tests/responses.test.ts"
+   ]
+  },
+  {
+   "number": 12290,
+   "title": "fix(core,langchain): stop marking streamEvents v2 deprecated",
+   "additions": 49,
+   "deletions": 41,
+   "files": [
+    ".changeset/stream-events-v2-not-deprecated.md",
+    "libs/langchain-core/src/language_models/chat_models.ts",
+    "libs/langchain/src/agents/ReactAgent.ts",
+    "libs/langchain/src/agents/middleware.ts",
+    "libs/langchain/src/agents/middleware/types.ts",
+    "libs/langchain/src/agents/transformers/subagent.ts",
+    "libs/langchain/src/agents/transformers/tool-call.ts",
+    "libs/langchain/src/agents/transformers/types.ts",
+    "libs/langchain/src/agents/types.ts",
+    "libs/langchain/src/chat_models/universal.ts"
+   ]
+  },
+  {
+   "number": 12252,
+   "title": "feat(core): standardize finish reason on message-finish events",
+   "additions": 3484,
+   "deletions": 264,
+   "files": [
+    ".changeset/finish-reason-anthropic.md",
+    ".changeset/finish-reason-aws.md",
+    ".changeset/finish-reason-cloudflare.md",
+    ".changeset/finish-reason-cohere.md",
+    ".changeset/finish-reason-core.md",
+    ".changeset/finish-reason-google-common.md",
+    ".changeset/finish-reason-google-genai.md",
+    ".changeset/finish-reason-google.md",
+    ".changeset/finish-reason-groq.md",
+    ".changeset/finish-reason-ibm.md",
+    ".changeset/finish-reason-mistralai.md",
+    ".changeset/finish-reason-ollama.md",
+    ".changeset/finish-reason-openai.md",
+    ".changeset/finish-reason-openrouter.md",
+    ".changeset/finish-reason-perplexity.md",
+    "libs/langchain-core/src/language_models/chat_models.ts",
+    "libs/langchain-core/src/language_models/compat.ts",
+    "libs/langchain-core/src/language_models/event.ts",
+    "libs/langchain-core/src/language_models/finish_reason.ts",
+    "libs/langchain-core/src/language_models/openai_completions_stream.ts",
+    "libs/langchain-core/src/language_models/stream.ts",
+    "libs/langchain-core/src/language_models/tests/finish_reason.test.ts",
+    "libs/langchain-core/src/language_models/tests/finish_reason_invoke.test.ts",
+    "libs/langchain-core/src/language_models/tests/openai_completions_stream.test.ts",
+    "libs/langchain-core/src/language_models/tests/stream.test.ts",
+    "libs/langchain-core/src/language_models/tests/stream_bridge.test.ts",
+    "libs/langchain-core/src/utils/testing/tests/stream.test.ts",
+    "libs/providers/langchain-anthropic/src/tests/chat_models_stream_events.test.ts",
+    "libs/providers/langchain-anthropic/src/tests/finish_reason.test.ts",
+    "libs/providers/langchain-anthropic/src/tests/refusal.test.ts",
+    "libs/providers/langchain-anthropic/src/utils/finish_reason.ts",
+    "libs/providers/langchain-anthropic/src/utils/message_outputs.ts",
+    "libs/providers/langchain-anthropic/src/utils/stream_events.ts",
+    "libs/providers/langchain-anthropic/src/utils/tests/message_outputs.test.ts",
+    "libs/providers/langchain-anthropic/src/utils/tests/stream_events.test.ts",
+    "libs/providers/langchain-aws/src/chat_models.ts",
+    "libs/providers/langchain-aws/src/tests/chat_models.test.ts",
+    "libs/providers/langchain-aws/src/utils/finish_reason.ts",
+    "libs/providers/langchain-aws/src/utils/message_outputs.ts",
+    "libs/providers/langchain-aws/src/utils/stream_events.ts",
+    "libs/providers/langchain-aws/src/utils/tests/stream_events.test.ts",
+    "libs/providers/langchain-cloudflare/src/utils/stream_events.ts",
+    "libs/providers/langchain-cohere/src/chat_models.ts",
+    "libs/providers/langchain-cohere/src/tests/chat_models.test.ts",
+    "libs/providers/langchain-cohere/src/utils/finish_reason.ts",
+    "libs/providers/langchain-cohere/src/utils/stream_events.ts",
+    "libs/providers/langchain-google-common/src/utils/finish_reason.ts",
+    "libs/providers/langchain-google-common/src/utils/gemini.ts",
+    "libs/providers/langchain-google-common/src/utils/stream_events.ts",
+    "libs/providers/langchain-google-common/src/utils/tests/finish_reason.test.ts"
+   ]
+  },
+  {
+   "number": 12274,
+   "title": "fix(deps): patch vulnerable effect, glob, and minimatch resolutions",
+   "additions": 18,
+   "deletions": 134,
+   "files": [
+    "package.json",
+    "pnpm-lock.yaml"
+   ]
+  },
+  {
+   "number": 12263,
+   "title": "feat(google): add Gemini 4 Neon model profile and xhigh support",
+   "additions": 32,
+   "deletions": 1,
+   "files": [
+    ".changeset/gemini-4-neon.md",
+    "libs/providers/langchain-google/src/chat_models/profiles.ts",
+    "libs/providers/langchain-google/src/chat_models/tests/index.int.test.ts",
+    "libs/providers/langchain-google/src/chat_models/tests/index.test.ts",
+    "libs/providers/langchain-google/src/converters/generate_content/params.ts"
+   ]
+  },
+  {
+   "number": 12264,
+   "title": "fix(langchain): rename HITL notification source to hitl_interrupt_decision",
+   "additions": 9,
+   "deletions": 6,
+   "files": [
+    ".changeset/hitl-tool-message-source.md",
+    "libs/langchain-core/src/messages/tests/notification.test.ts",
+    "libs/langchain/src/agents/middleware/hitl.ts",
+    "libs/langchain/src/agents/middleware/tests/hitl.test.ts"
+   ]
+  },
+  {
+   "number": 12243,
+   "title": "feat(google): gemini-decisions-1 and Decisions API support",
+   "additions": 7189,
+   "deletions": 4115,
+   "files": [
+    ".changeset/google-decisions-api.md",
+    ".oxfmtrc.jsonc",
+    "libs/providers/langchain-google/package.json",
+    "libs/providers/langchain-google/src/api_types/interactions.ts",
+    "libs/providers/langchain-google/src/chat_models/base.ts",
+    "libs/providers/langchain-google/src/chat_models/node.ts",
+    "libs/providers/langchain-google/src/chat_models/types.ts",
+    "libs/providers/langchain-google/src/converters/decisions/index.ts",
+    "libs/providers/langchain-google/src/converters/decisions/questions.ts",
+    "libs/providers/langchain-google/src/converters/decisions/responses.ts",
+    "libs/providers/langchain-google/src/converters/decisions/state.ts",
+    "libs/providers/langchain-google/src/converters/interactions/messages.ts",
+    "libs/providers/langchain-google/src/converters/interactions/stream_events.ts",
+    "libs/providers/langchain-google/src/converters/interactions/tools.ts",
+    "libs/providers/langchain-google/src/decisions/base.ts",
+    "libs/providers/langchain-google/src/decisions/index.ts",
+    "libs/providers/langchain-google/src/decisions/node.ts",
+    "libs/providers/langchain-google/src/decisions/tests/converters.test.ts",
+    "libs/providers/langchain-google/src/decisions/tests/index.int.test.ts",
+    "libs/providers/langchain-google/src/decisions/tests/index.test-d.ts",
+    "libs/providers/langchain-google/src/decisions/tests/index.test.ts",
+    "libs/providers/langchain-google/src/decisions/types.ts",
+    "libs/providers/langchain-google/src/index.ts",
+    "libs/providers/langchain-google/src/node.ts",
+    "libs/providers/langchain-google/src/openapi/interactions-openapi.json",
+    "libs/providers/langchain-google/src/utils/connection.ts",
+    "libs/providers/langchain-google/src/utils/errors.ts",
+    "libs/providers/langchain-google/typegen.jsonc"
+   ]
+  },
+  {
+   "number": 12257,
+   "title": "feat(core,langchain): tag HITL tool messages with source metadata",
+   "additions": 161,
+   "deletions": 33,
+   "files": [
+    ".changeset/hitl-tool-message-source.md",
+    "libs/langchain-core/src/messages/notification.ts",
+    "libs/langchain-core/src/messages/tests/notification.test.ts",
+    "libs/langchain/src/agents/middleware/hitl.ts",
+    "libs/langchain/src/agents/middleware/tests/hitl.test.ts"
+   ]
+  }
+ ]
+}

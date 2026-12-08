@@ -1,0 +1,429 @@
+{
+ "repo": "unovue/reka-ui",
+ "defaultBranch": "v2",
+ "docs": [
+  {
+   "path": "CONTRIBUTING.md",
+   "text": "# Contributing to Reka UI\n\nThanks for your interest in improving Reka UI! This guide covers everything you\nneed to get a local checkout running, find your way around the monorepo, and\nopen a pull request that fits the project's conventions.\n\n## Welcome & getting help\n\nWe would love your contributions — PRs for core components, docs, tests, and\nstories are all welcome. The best place to ask questions or pair up is our\nDiscord: [chat.unovue.com](https://chat.unovue.com). Bugs and feature requests\nbelong in the [issue tracker](https://github.com/unovue/reka-ui/issues).\n\nBy participating you agree to abide by our [Code of Conduct](./CODE_OF_CONDUCT.md).\n\n## Repository layout\n\nThis is a pnpm monorepo. The pieces you are most likely to touch:\n\n| Path | What it is |\n|---|---|\n| `packages/core` | The published `reka-ui` package. All components and composables live in `src/`. |\n| `packages/plugins` | Build-tool integration (auto-import resolver, Nuxt module). |\n| `docs/` | The VitePress documentation site (its own workspace — install separately). |\n| `playground/` | Local sandboxes for trying things out. |\n| `.histoire/` | Histoire setup for the component stories. |\n\nInside `packages/core/src/`:\n\n- One directory per **component family** (e.g. `Accordion/`, `Dialog/`,\n  `Checkbox/` … through the date pickers).\n- `shared/` — shared composables (`createContext`, `useForwardExpose`, the\n  prop/emit forwarding helpers, typeahead, selection, etc.).\n- `date/` — date/calendar utilities used by the date-family components.\n\n## Getting started\n\n**Prerequisites:** Node ≥ 22 and pnpm 12 (the repo pins `pnpm@12.26.0` via the\n`packageManager` field). Use any method from the\n[pnpm installation guide](https://pnpm.io/installation). If you rely on\n[Corepack](https://nodejs.org/api/corepack.html), it needs version 0.35 or\nlater: the one bundled with Node 22 is older and cannot start pnpm 12.\n\n```bash\ngit clone https://github.com/unovue/reka-ui.git\ncd reka-ui\npnpm i\n```\n\nRecommended dev loops, depending on what you're working on:\n\n- **Visual / interactive work** — `pnpm story:dev` opens Histoire with the\n  component stories.\n- **TDD on a component or composable** — `pnpm --filter reka-ui exec vitest <path>`\n  runs that file in watch mode.\n- **Testing against an external app** — `pnpm --filter reka-ui watch` rebuilds\n  the package on change so a linked app sees your edits.\n\n## Project commands\n\nAll commands run from the repo root.\n\n| Task | Command |\n|---|---|\n| Install | `pnpm i` |\n| Build core | `pnpm --filter reka-ui build` (vue-tsc type-check + tsdown bundle) |\n| Watch build | `pnpm --filter reka-ui watch` |\n| Type-check only | `pnpm --filter reka-ui type-check` |\n| Tests (watch) | `pnpm test` |\n| Tests (one-shot) | `pnpm --filter reka-ui exec vitest run [path]` |\n| Test coverage | `pnpm --filter reka-ui test:coverage` |\n| Browser tests | `pnpm test:browser` |\n| Lint / auto-fix | `pnpm lint` / `pnpm lint:fix` |\n| Stories | `pnpm story:dev` |\n| Docs dev | `pnpm --filter reka-ui build && pnpm docs:install && pnpm docs:dev` |\n| Docs API regen | `pnpm docs:gen` (regenerates `docs/content/meta/*.md`) |\n| Bundle size | `pnpm --filter reka-ui size` |\n| Published package (exports, types, Node load) | `pnpm build && pnpm package:check` |\n\n> - `pnpm test` is **watch mode**. For a one-shot run (CI-style) use\n>   `pnpm --filter reka-ui exec vitest run`.\n> - The docs site needs `packages/core/dist` to exist — `docs/.vitepress/config.ts`\n>   imports `reka-ui/dist/constant.js` through the workspace link. On a fresh\n>   checkout run `pnpm --filter reka-ui build` first, or `pnpm docs:dev` fails\n>   with `Cannot find module … /dist/constant.js`.\n\n## Component architecture\n\nA few patterns recur in every component family — learn them once and the rest of\nthe codebase reads the same way. `packages/core/src/Checkbox/` is a small,\ncomplete example to read alongside this section.\n\n- **Family folders & naming.** Components are Vue SFCs named\n  `<Family><Part>.vue` — `CheckboxRoot.vue`, `CheckboxIndicator.vue`,\n  `DialogRoot.vue`, `DialogContent.vue`, and so on. Each family has an\n  `index.ts` re-exporting its parts and prop types, and every family is\n  re-exported from `packages/core/src/index.ts` (the public surface).\n- **Context.** State flows from a root to its descendants via\n  `createContext('<ComponentName>')` (see\n  `packages/core/src/shared/createContext.ts`). It returns\n  `[injectContext, provideContext]` around a typed `InjectionKey`: the\n  `*Root.vue` calls the provide function, descendants call inject.\n- **Rendering.** Output goes through `Primitive`\n  (`packages/core/src/Primitive`) which implements the `as` / `asChild` props\n  (`asChild` merges props onto the consumer's own element instead of rendering\n  a wrapper). Expose template refs with `useForwardExpose()`, and forward\n  props/emits with `useForwardProps`, `useEmitAsProps`, or\n  `useForwardPropsEmits` from `src/shared/`.\n\n## Testing\n\n- Tests are **colocated** with the code as `<Name>.test.ts` inside each family\n  (e.g. `packages/core/src/Checkbox/Checkbox.test.ts`).\n- Stack: [Vitest](https://vitest.dev) + jsdom, with\n  [`@testing-library/vue`](https://testing-library.com/docs/vue-testing-library/intro/)\n  and `@vue/test-utils` for mounting, and `vitest-axe` for accessibility\n  assertions: `expect(await axe(el)).toHaveNoViolations()`.\n- jsdom quirks (a stubbed `scrollIntoView`, a patched `getComputedStyle` that\n  axe relies on) are handled globally in `packages/core/vitest.setup.ts` — you\n  don't need to repeat that per test.\n- New components and composables should ship with colocated tests, including an\n  axe check for anything that renders.\n- **Browser tests** (`<Name>.browser.test.ts`, also colocated) run in headless\n  Chromium through Vitest browser mode and Playwright. Use them for behaviour\n  jsdom cannot represent: native focus order (`Tab`), form submission, the\n  default action of a key press, and layout or positioning. Drive them with\n  `userEvent` from `vitest/browser`, which sends trusted events. Run\n  `pnpm test:browser`; the first time, install the browser with\n  `pnpm --filter reka-ui exec playwright install chromium`. Pick other engines\n  with `BROWSER_ENGINES`, for example `BROWSER_ENGINES=firefox,webkit pnpm test:browser src/Carousel`\n  after `pnpm --filter reka-ui exec playwright install firefox webkit`. CI runs the\n  whole suite in Chromium and the Carousel tests in Firefox and WebKit too.\n\n## Documentation\n\nEach component has a page under `docs/content/`. The **API tables**\n(props / emits / slots) are **auto-generated** — after changing a component's\npublic props, emits, or slots, run `pnpm docs:gen` and commit the regenerated\n`docs/content/meta/*.md`. Never hand-edit those generated files.\n\n## Commits & pull requests\n\n- **Conventional Commits**, enforced by commitlint via a pre-commit hook\n  (simple-git-hooks). The scope is the component family:\n  `feat(Dialog): …`, `fix(shared): …`, `docs: …`, `ci: …`.\n- **lint-staged** runs `eslint --fix` on staged files when you commit (the\n  `@antfu/eslint-config` lints JSON / Markdown / YAML too — that's intentional).\n- Open PRs against the default branch. CI runs build, tests, and bundle-size\n  checks; please make sure they're green.\n\n## Releases\n\nReleasing is maintainer-only: versions are bumped with `pnpm bumpp` and\n`reka-ui` is published from `packages/core` with npm provenance. As a\ncontributor you don't need to run anything release-related — just land\nconventional commits and a maintainer will cut the release.\n"
+  }
+ ],
+ "prTemplates": [
+  {
+   "path": ".github/PULL_REQUEST_TEMPLATE.md",
+   "text": "<!---☝️ PR title should follow conventional commits (https://conventionalcommits.org) -->\n\n### 🔗 Linked issue\n\n<!-- Please ensure there is an open issue and mention its number as #123 -->\n\n### ❓ Type of change\n\n<!-- What types of changes does your code introduce? Put an `x` in all the boxes that apply. -->\n\n- [ ] 📖 Documentation (updates to the documentation, readme or JSdoc annotations)\n- [ ] 🐞 Bug fix (a non-breaking change that fixes an issue)\n- [ ] 👌 Enhancement (improving an existing functionality like performance)\n- [ ] ✨ New feature (a non-breaking change that adds functionality)\n- [ ] 🧹 Chore (updates to the build process or auxiliary tools and libraries)\n- [ ] ⚠️ Breaking change (fix or feature that would cause existing functionality to change)\n\n### 📚 Description\n\n<!-- Describe your changes in detail -->\n<!-- Why is this change required? What problem does it solve? -->\n<!-- If it resolves an open issue, please link to the issue here. For example \"Resolves #1337\" -->\n\n### 📸 Screenshots (if appropriate)\n\n<!-- Add screenshots to help explain the change. -->\n\n### 📝 Checklist\n\n<!-- Put an `x` in all the boxes that apply. -->\n<!-- If your change requires a documentation PR, please link it appropriately -->\n<!-- If you're unsure about any of these, don't hesitate to ask. We're here to help! -->\n\n- [ ] I have linked an issue or discussion.\n- [ ] I have updated the documentation accordingly.\n"
+  }
+ ],
+ "workflows": [
+  {
+   "path": ".github/workflows/build.yaml",
+   "text": "name: Build\n\n# Root files that change what gets installed, built or tested are listed next to\n# `packages/**`, so a lockfile bump or a workflow edit is tested too. Docs-only\n# changes stay out: they are covered by the Lint workflow.\non:\n  push:\n    branches:\n      - v2\n    paths:\n      - 'packages/**'\n      - package.json\n      - pnpm-lock.yaml\n      - pnpm-workspace.yaml\n      - eslint.config.mjs\n      - '.github/workflows/**'\n      - '.github/actions/**'\n\n  pull_request:\n    paths:\n      - 'packages/**'\n      - package.json\n      - pnpm-lock.yaml\n      - pnpm-workspace.yaml\n      - eslint.config.mjs\n      - '.github/workflows/**'\n      - '.github/actions/**'\n\n  # The Release workflow calls this one and publishes only when every job passes.\n  workflow_call:\n\n# A new push to a pull request replaces the run in progress. Every other run\n# (a push to v2, a release) gets a group of its own and is never cancelled.\nconcurrency:\n  group: build-${{ github.event.pull_request.number || github.run_id }}\n  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n\npermissions:\n  contents: read\n\njobs:\n  build:\n    runs-on: ubuntu-latest\n\n    steps:\n      - name: Checkout repository\n        uses: actions/checkout@v7\n\n      - name: Setup (Install node & pnpm)\n        uses: ./.github/actions/setup\n\n      # The whole workspace: reka-ui, then the plugins package, which writes\n      # `dist/nuxt`, `dist/resolver` and `dist/namespaced` into packages/core/dist\n      - name: Build\n        run: pnpm build\n\n      - name: Upload dist artifact\n        uses: actions/upload-artifact@v7\n        with:\n          name: reka-ui-dist\n          path: packages/core/dist\n          retention-days: 1\n\n  test:\n    needs: build\n    runs-on: ubuntu-latest\n\n    steps:\n      - name: Checkout repository\n        uses: actions/checkout@v7\n\n      - name: Setup (Install node & pnpm)\n        uses: ./.github/actions/setup\n\n      - name: Test (with coverage)\n        run: pnpm --filter reka-ui test:coverage\n\n      - name: Upload coverage report\n        if: always()\n        uses: actions/upload-artifact@v7\n        with:\n          name: coverage-report\n          path: packages/core/coverage\n          retention-days: 7\n\n  test-browser:\n    needs: build\n    runs-on: ubuntu-latest\n\n    steps:\n      - name: Checkout repository\n        uses: actions/checkout@v7\n\n      - name: Setup (Install node & pnpm)\n        uses: ./.github/actions/setup\n\n      - name: Install Chromium\n        run: pnpm --filter reka-ui exec playwright install --with-deps chromium\n\n      - name: Test (browser)\n        run: pnpm --filter reka-ui test:browser\n\n  # Experimental `reka-ui/vapor` entry: its own suite, compiled in Vapor mode against Vue 3.6.\n  test-vapor:\n    needs: build\n    runs-on: ubuntu-latest\n\n    steps:\n      - name: Checkout repository\n        uses: actions/checkout@v7\n\n      - name: Setup (Install node & pnpm)\n        uses: ./.github/actions/setup\n\n      - name: Install Chromium\n        run: pnpm --filter reka-ui exec playwright install --with-deps chromium\n\n      - name: Test (Vapor build plugins, Node)\n        run: pnpm --filter reka-ui test:vapor:node\n\n      - name: Test (Vapor)\n        run: pnpm --filter reka-ui test:vapor\n\n      # The same tests against the VDOM components, so a failure that is not Vapor-specific shows up here too\n      - name: Test (VDOM parity)\n        run: pnpm --filter reka-ui test:vapor\n        env:\n          VAPOR_PARITY: vdom\n\n      # The published files: the same tests against the built dist/vapor, plus Node-side checks (SSR stub, exports)\n      - name: Download dist artifact\n        uses: actions/download-artifact@v8\n        with:\n          name: reka-ui-dist\n          path: packages/core/dist\n\n      - name: Test (Vapor, built dist)\n        run: pnpm --filter reka-ui test:vapor:dist\n\n  # The Carousel rests on native scroll snapping, smooth scrolling and `scrollend`,\n  # where Firefox and WebKit differ from Chromium, so its browser tests run in both.\n  test-browser-carousel:\n    needs: build\n    runs-on: ubuntu-latest\n    name: test-browser-carousel (${{ matrix.browser }})\n    strategy:\n      fail-fast: false\n      matrix:\n        browser: [firefox, webkit]\n    env:\n      BROWSER_ENGINES: ${{ matrix.browser }}\n\n    steps:\n      - name: Checkout repository\n        uses: actions/checkout@v7\n\n      - name: Setup (Install node & pnpm)\n        uses: ./.github/actions/setup\n\n      - name: Install ${{ matrix.browser }}\n        run: pnpm --filter reka-ui exec playwright install --with-deps ${{ matrix.browser }}\n\n      - name: Test (browser)\n        run: pnpm --filter reka-ui test:browser src/Carousel\n\n  # The package as it would be published: it is packed, then publint and Are The Types Wrong read the\n  # tarball, Node loads every entry of `exports` with import() and require(), and a small TypeScript\n  # consumer is type-checked against the packed declarations. See packages/core/package-check.\n  package:\n    needs: build\n    runs-on: ubuntu-latest\n\n    steps:\n      - name: Checkout repository\n        uses: actions/checkout@v7\n\n      - name: Setup (Install node & pnpm)\n        uses: ./.github/actions/setup\n\n      - name: Download dist artifact\n        uses: actions/download-artifact@v8\n        with:\n          name: reka-ui-dist\n          path: packages/core/dist\n\n      - name: Check the published package\n        run: pnpm package:check\n\n  size:\n    needs: build\n    runs-on: ubuntu-latest\n\n    steps:\n      - name: Checkout repository\n        uses: actions/checkout@v7\n\n      - name: Setup (Install node & pnpm)\n        uses: ./.github/actions/setup\n\n      - name: Download dist artifact\n        uses: actions/download-artifact@v8\n        with:\n          name: reka-ui-dist\n          path: packages/core/dist\n\n      - name: Check bundle size\n        run: pnpm --filter reka-ui size\n"
+  },
+  {
+   "path": ".github/workflows/claude.yml",
+   "text": "name: Claude Code\n\non:\n  issue_comment:\n    types: [created]\n  pull_request_review_comment:\n    types: [created]\n  issues:\n    types: [opened, assigned]\n  pull_request_review:\n    types: [submitted]\n\njobs:\n  claude:\n    if: |\n      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||\n      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||\n      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||\n      (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))\n    runs-on: ubuntu-latest\n    permissions:\n      contents: read\n      pull-requests: read\n      issues: read\n      id-token: write\n      actions: read # Required for Claude to read CI results on PRs\n    steps:\n      - name: Checkout repository\n        uses: actions/checkout@v7\n        with:\n          fetch-depth: 1\n\n      - name: Run Claude Code\n        id: claude\n        uses: anthropics/claude-code-action@v1\n        with:\n          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}\n\n          # This is an optional setting that allows Claude to read CI results on PRs\n          additional_permissions: |\n            actions: read\n\n          # Optional: Give a custom prompt to Claude. If this is not specified, Claude will perform the instructions specified in the comment that tagged it.\n          # prompt: 'Update the pull request description to include a summary of changes.'\n\n          # Optional: Add claude_args to customize behavior and configuration\n          # See https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md\n          # or https://code.claude.com/docs/en/cli-reference for available options\n          # claude_args: '--allowed-tools Bash(gh pr *)'\n"
+  },
+  {
+   "path": ".github/workflows/lint.yaml",
+   "text": "name: Lint\n\n# No path filter: ESLint also covers the docs (Markdown, JSON, YAML), and the\n# generated API docs can go stale from either side.\non:\n  push:\n    branches:\n      - v2\n\n  pull_request:\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: lint-${{ github.event.pull_request.number || github.run_id }}\n  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n\njobs:\n  lint:\n    runs-on: ubuntu-latest\n\n    steps:\n      - name: Checkout repository\n        uses: actions/checkout@v7\n\n      - name: Setup (Install node & pnpm)\n        uses: ./.github/actions/setup\n\n      - name: Lint\n        run: pnpm lint\n\n  # `docs/content/meta` is generated from the component sources by `pnpm docs:gen`.\n  # This fails when the committed files differ from a fresh run.\n  docs-meta:\n    runs-on: ubuntu-latest\n\n    steps:\n      - name: Checkout repository\n        uses: actions/checkout@v7\n\n      - name: Setup (Install node & pnpm)\n        uses: ./.github/actions/setup\n\n      # The generator imports `reka-ui/constant` from the built dist\n      - name: Build\n        run: pnpm --filter reka-ui build-only\n\n      - name: Generate API docs\n        run: pnpm docs:gen\n\n      # Every API table include resolves, and every exported part has an API section\n      - name: Check API table includes\n        run: pnpm docs:check\n\n      - name: Check for drift\n        run: |\n          if [ -n \"$(git status --porcelain -- docs/content/meta)\" ]; then\n            git status --short -- docs/content/meta\n            git diff -- docs/content/meta\n            echo \"::error::docs/content/meta is out of date. Run 'pnpm --filter reka-ui build && pnpm docs:gen' and commit the result.\"\n            exit 1\n          fi\n"
+  },
+  {
+   "path": ".github/workflows/pkg.pr.new.yaml",
+   "text": "name: Publish Any Commit (v2)\non: [push, pull_request]\n\njobs:\n  build:\n    if: |\n      (github.event_name == 'push' && !contains(github.event.head_commit.message, 'docs:')) ||\n      (github.event_name == 'pull_request' && !contains(github.event.pull_request.title, 'docs:'))\n    runs-on: ubuntu-latest\n\n    steps:\n      - name: Checkout repository\n        uses: actions/checkout@v7\n\n      - name: Setup (Install node & pnpm)\n        uses: ./.github/actions/setup\n\n      - name: Build Reka UI and plugins\n        run: pnpm run build\n\n      - run: pnpm dlx pkg-pr-new publish --compact ./packages/core\n        env:\n          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n"
+  },
+  {
+   "path": ".github/workflows/publish.yaml",
+   "text": "name: Publish Docs\n\non:\n  push:\n    tags:\n      - 'v*'\n  workflow_dispatch:\n\njobs:\n  publish:\n    runs-on: ubuntu-latest\n    permissions:\n      contents: read\n      deployments: write\n    name: Publish to Cloudflare Pages\n    steps:\n      - name: Checkout repository\n        uses: actions/checkout@v7\n\n      - name: Setup (Install node & pnpm)\n        uses: ./.github/actions/setup\n\n      - name: Build Reka UI\n        run: pnpm --filter reka-ui build\n\n      - name: Build Docs\n        run: pnpm docs:build\n        env:\n          # The VitePress build compiles every demo and example into both the\n          # client and SSR bundles, and now peaks just past Node's default ~4GB\n          # heap. Without this the build dies with \"Reached heap limit\".\n          NODE_OPTIONS: --max-old-space-size=8192\n\n      # cloudflare/pages-action was deprecated and its repository removed;\n      # wrangler-action is Cloudflare's supported replacement.\n      - name: Publish to Cloudflare Pages\n        uses: cloudflare/wrangler-action@v4\n        with:\n          apiToken: ${{ secrets.CLOUDFLARE_UNOVUE_API_TOKEN }}\n          accountId: ${{ secrets.CLOUDFLARE_UNOVUE_ACCOUNT_ID }}\n          # Creates a GitHub Deployment for the Pages deploy\n          gitHubToken: ${{ secrets.GITHUB_TOKEN }}\n          workingDirectory: docs\n          # The lockfile lives at the repo root, so auto-detection falls back to\n          # npm, which can't install into a pnpm workspace (`link:` deps)\n          packageManager: pnpm\n          # Deploy as the production branch regardless of the triggering ref\n          command: pages deploy .vitepress/dist --project-name=reka-ui --branch=main\n"
+  },
+  {
+   "path": ".github/workflows/release.yaml",
+   "text": "# .github/workflows/release.yml\n\nname: Release\n\npermissions:\n  contents: write\n\non:\n  push:\n    tags:\n      - 'v*'\n  workflow_dispatch:\n\n# The dist-tag is picked from npm's current `latest` right before the publish,\n# so two releases must not interleave. Release workflows on every branch share\n# this group. `queue: max` keeps every waiting release instead of replacing an\n# older pending one, so no version is skipped; runs are never cancelled.\nconcurrency:\n  group: npm-publish\n  queue: max\n\njobs:\n  # The whole Build workflow (build, unit, browser, Vapor and size jobs) runs on\n  # the tagged commit first. `release` and `npm` both need it, so a failure\n  # leaves the tag with no GitHub release and nothing on npm.\n  verify:\n    permissions:\n      contents: read\n    uses: ./.github/workflows/build.yaml\n\n  release:\n    needs: verify\n    runs-on: ubuntu-latest\n    steps:\n      - name: Checkout repository\n        uses: actions/checkout@v7\n        with:\n          fetch-depth: 0\n\n      - uses: actions/setup-node@v7\n        with:\n          node-version: 22\n\n      - run: npx changelogithub\n        env:\n          GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}\n\n  npm:\n    needs: verify\n    runs-on: ubuntu-latest\n    environment: npm\n    permissions:\n      id-token: write\n      contents: read\n\n    steps:\n      - name: Checkout repository\n        uses: actions/checkout@v7\n\n      - name: Setup (Install node & pnpm)\n        uses: ./.github/actions/setup\n\n      - name: Update npm (Trusted Publishers requires npm >= 11.5.1)\n        # Workaround for npm/cli#9151: Node 22's bundled npm 10.9.7 is broken\n        # (missing promise-retry). Pin to 11.11.0 which installs successfully.\n        run: npm install -g npm@11.11.0\n\n      - name: Build Packages\n        run: pnpm build\n\n      # Must publish from repo root for provenance to work with OIDC.\n      # The dist-tag comes from packages/core/scripts/npm-dist-tag.mjs, which\n      # `pub:release` uses too: a prerelease goes out under its id (`beta`), and\n      # a stable 2.x goes out as `v2-latest` instead of `latest` once a newer\n      # major is `latest` on npm. The script fails the step if it can't read\n      # npm's `latest`, since an explicit `--tag latest` would overwrite it.\n      # npm refuses to publish over an existing version, so a rerun after a\n      # failure that followed a successful publish skips the publish instead\n      # of dying on the 403.\n      - name: Publish to npm\n        run: |\n          version=$(node -p \"require('./packages/core/package.json').version\")\n          tag=$(node packages/core/scripts/npm-dist-tag.mjs \"$version\")\n          echo \"Publishing reka-ui@$version under the \\`$tag\\` dist-tag\"\n          if npm view \"reka-ui@$version\" version >/dev/null 2>&1; then\n            echo \"reka-ui@$version is already on npm, skipping\"\n          else\n            npm publish ./packages/core --access public --provenance --tag \"$tag\"\n          fi\n"
+  },
+  {
+   "path": ".github/workflows/typo-check.yml",
+   "text": "name: Typo check\n\non:\n  push:\n    branches:\n      - v2\n\n  pull_request:\n    types: [opened, reopened, synchronize]\n\njobs:\n  run:\n    name: Spell Check with Typos\n    runs-on: ubuntu-latest\n    steps:\n      - name: Checkout Actions Repository\n        uses: actions/checkout@v7\n\n      - name: Writes changes in the local checkout\n        uses: crate-ci/typos@v1.52.2\n"
+  },
+  {
+   "path": ".github/workflows/update-docs-data.yaml",
+   "text": "name: Update Docs Data\n\non:\n  schedule:\n    # Every Monday at 00:00 UTC\n    - cron: '0 0 * * 1'\n\n  workflow_dispatch:\n\npermissions:\n  contents: write\n\nconcurrency:\n  group: update-docs-data\n  cancel-in-progress: false\n\njobs:\n  update:\n    runs-on: ubuntu-latest\n\n    steps:\n      - name: Checkout repository\n        uses: actions/checkout@v7\n\n      - name: Setup (Install node & pnpm)\n        uses: ./.github/actions/setup\n\n      # The two updates are independent, and each script leaves its file\n      # untouched when it fails. `!cancelled()` lets the rest of the job carry on\n      # so one failure still commits the other update — the job itself is still\n      # marked failed, so the error stays visible.\n      - name: Update contributors\n        run: pnpm docs:contributors\n        env:\n          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n\n      - name: Update sponsors\n        if: ${{ !cancelled() }}\n        run: pnpm docs:sponsors\n\n      - name: Commit and push\n        if: ${{ !cancelled() }}\n        run: |\n          FILES=\"docs/.vitepress/contributor-names.json docs/content/public/sponsors.svg\"\n\n          if [ -z \"$(git status --porcelain -- $FILES)\" ]; then\n            echo \"Contributors and sponsors are already up to date.\"\n            exit 0\n          fi\n\n          git config user.name 'github-actions[bot]'\n          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'\n          git add -- $FILES\n          git commit -m 'chore(docs): update contributors and sponsors'\n          git push\n"
+  }
+ ],
+ "packageJson": "{\n  \"name\": \"reka-ui-monorepo\",\n  \"type\": \"module\",\n  \"version\": \"2.12.0\",\n  \"private\": true,\n  \"packageManager\": \"pnpm@12.26.0\",\n  \"license\": \"MIT\",\n  \"repository\": \"unovue/reka-ui\",\n  \"scripts\": {\n    \"story:dev\": \"pnpm --filter histoire story:dev --open\",\n    \"build\": \"pnpm run --filter reka-ui build && pnpm run --filter plugins build\",\n    \"build-only\": \"pnpm run -r build-only\",\n    \"package:check\": \"pnpm --filter reka-ui package:check\",\n    \"docs:install\": \"pnpm --filter docs install\",\n    \"docs:dev\": \"pnpm --filter docs docs:dev\",\n    \"docs:build\": \"pnpm --filter docs docs:build\",\n    \"docs:gen\": \"pnpm --filter docs docs:gen\",\n    \"docs:check\": \"pnpm --filter docs docs:check\",\n    \"docs:contributors\": \"pnpm --filter docs docs:contributors\",\n    \"docs:sponsors\": \"pnpm --filter docs docs:sponsors\",\n    \"prepare\": \"pnpm simple-git-hooks\",\n    \"test:run\": \"pnpm --filter reka-ui test:run\",\n    \"test:browser\": \"pnpm --filter reka-ui test:browser\",\n    \"test\": \"pnpm --filter reka-ui test\",\n    \"test-update\": \"pnpm --filter reka-ui test-update\",\n    \"bench\": \"node packages/core/bench/scripts/bench.mjs\",\n    \"bench:compare\": \"node packages/core/bench/scripts/compare.mjs\",\n    \"lint\": \"eslint .\",\n    \"lint:fix\": \"eslint . --fix\",\n    \"bumpp\": \"bumpp package.json packages/*/package.json docs/package.json\",\n    \"pub:release\": \"cd packages/core && pnpm pub:release\"\n  },\n  \"devDependencies\": {\n    \"@antfu/eslint-config\": \"^8.0.0\",\n    \"@commitlint/cli\": \"^21.0.2\",\n    \"@commitlint/config-conventional\": \"^21.0.2\",\n    \"bumpp\": \"^12.1.1\",\n    \"eslint\": \"^10.2.0\",\n    \"eslint-plugin-vuejs-accessibility\": \"^2.5.0\",\n    \"lint-staged\": \"^16.4.0\",\n    \"simple-git-hooks\": \"^2.13.1\",\n    \"tsx\": \"^4.20.3\",\n    \"typescript\": \"5.8.3\"\n  },\n  \"commitlint\": {\n    \"extends\": [\n      \"@commitlint/config-conventional\"\n    ]\n  },\n  \"simple-git-hooks\": {\n    \"pre-commit\": \"pnpm lint-staged\",\n    \"commit-msg\": \"pnpm commitlint --edit ${1}\"\n  },\n  \"lint-staged\": {\n    \"*\": \"eslint --fix\"\n  }\n}\n",
+ "has": {
+  "changesets": false,
+  "commitlint": false,
+  "dcoConfig": false,
+  "clabot": false
+ },
+ "sample": [
+  {
+   "number": 3524,
+   "title": "fix(Toast): do not start the close timer of a closed toast on resume",
+   "additions": 20,
+   "deletions": 2,
+   "files": [
+    "packages/core/src/Toast/useToast.test.ts",
+    "packages/core/src/Toast/useToast.ts"
+   ]
+  },
+  {
+   "number": 3453,
+   "title": "fix(MonthPicker): use the short month in the cell accessible name",
+   "additions": 136,
+   "deletions": 5,
+   "files": [
+    "packages/core/src/MonthPicker/MonthPicker.test.ts",
+    "packages/core/src/MonthPicker/MonthPickerCellTrigger.vue",
+    "packages/core/src/MonthRangePicker/MonthRangePicker.test.ts",
+    "packages/core/src/MonthRangePicker/MonthRangePickerCellTrigger.vue",
+    "packages/core/src/shared/date/monthCellLabel.test.ts",
+    "packages/core/src/shared/date/utils.ts"
+   ]
+  },
+  {
+   "number": 3492,
+   "title": "fix(DateField): don't clamp a typed day to the month's length",
+   "additions": 805,
+   "deletions": 37,
+   "files": [
+    "packages/core/.size-limit.json",
+    "packages/core/src/DateField/DateField.test.ts",
+    "packages/core/src/DateField/DateFieldImpossibleDay.browser.test.ts",
+    "packages/core/src/DateField/DateFieldRoot.vue",
+    "packages/core/src/DatePicker/DatePicker.test.ts",
+    "packages/core/src/DateRangeField/DateRangeField.test.ts",
+    "packages/core/src/DateRangeField/DateRangeFieldRoot.vue",
+    "packages/core/src/DateRangePicker/DateRangePicker.test.ts",
+    "packages/core/src/shared/date/parser.ts",
+    "packages/core/src/shared/date/useDateField.ts"
+   ]
+  },
+  {
+   "number": 3444,
+   "title": "fix(ToggleGroup): keep item state in sync when parent rejects an update",
+   "additions": 145,
+   "deletions": 8,
+   "files": [
+    "packages/core/src/Accordion/Accordion.test.ts",
+    "packages/core/src/ToggleGroup/ToggleGroup.test.ts",
+    "packages/core/src/shared/useSingleOrMultipleValue.ts"
+   ]
+  },
+  {
+   "number": 3445,
+   "title": "test(shared): add withDefault tests",
+   "additions": 125,
+   "deletions": 2,
+   "files": [
+    "packages/core/src/shared/withDefault.test.ts",
+    "packages/core/src/shared/withDefault.ts"
+   ]
+  },
+  {
+   "number": 3446,
+   "title": "fix(shared): set up withDefault's forwarded expose once in setup",
+   "additions": 31,
+   "deletions": 1,
+   "files": [
+    "packages/core/src/shared/withDefault.test.ts",
+    "packages/core/src/shared/withDefault.ts"
+   ]
+  },
+  {
+   "number": 3522,
+   "title": "fix(DateField): clear the value when 0 is typed over the month or day",
+   "additions": 426,
+   "deletions": 9,
+   "files": [
+    "packages/core/src/DateField/DateField.test.ts",
+    "packages/core/src/DateField/DateFieldRoot.vue",
+    "packages/core/src/DatePicker/DatePicker.test.ts",
+    "packages/core/src/DatePicker/DatePickerRoot.vue",
+    "packages/core/src/DateRangeField/DateRangeField.test.ts",
+    "packages/core/src/DateRangePicker/DateRangePicker.test.ts",
+    "packages/core/src/TimeField/TimeField.test.ts",
+    "packages/core/src/TimeField/TimeFieldRoot.vue",
+    "packages/core/src/TimeRangeField/TimeRangeField.test.ts",
+    "packages/core/src/shared/date/useDateField.ts",
+    "packages/core/src/shared/date/utils.ts"
+   ]
+  },
+  {
+   "number": 3504,
+   "title": "fix(TagGroup): revalidate the field when selection changes",
+   "additions": 348,
+   "deletions": 18,
+   "files": [
+    "packages/core/src/Field/FieldRoot.vue",
+    "packages/core/src/Field/useFieldValidation.ts",
+    "packages/core/src/Form/Form.test.ts",
+    "packages/core/src/TagGroup/TagGroupRoot.vue"
+   ]
+  },
+  {
+   "number": 3502,
+   "title": "fix: honor as and asChild on date, time and PIN field roots",
+   "additions": 288,
+   "deletions": 77,
+   "files": [
+    "packages/core/src/DateField/DateFieldRoot.vue",
+    "packages/core/src/DateRangeField/DateRangeFieldRoot.vue",
+    "packages/core/src/PinInput/PinInputRoot.vue",
+    "packages/core/src/Primitive/FieldRootComposition.browser.test.ts",
+    "packages/core/src/TimeField/TimeFieldRoot.vue",
+    "packages/core/src/TimeRangeField/TimeRangeFieldRoot.vue",
+    "packages/core/src/shared/date/segment.test.ts",
+    "packages/core/src/shared/date/segment.ts"
+   ]
+  },
+  {
+   "number": 3456,
+   "title": "feat(DismissableLayer): export DismissableLayerBranch",
+   "additions": 101,
+   "deletions": 6,
+   "files": [
+    "docs/.vitepress/config.ts",
+    "docs/content/docs/utilities/dismissable-layer.md",
+    "docs/content/meta/DismissableLayerBranch.md",
+    "docs/scripts/check-includes.ts",
+    "packages/core/constant/components.ts",
+    "packages/core/src/DismissableLayer/index.ts",
+    "packages/core/src/__snapshots__/index.exports.txt",
+    "packages/core/src/index.ts",
+    "packages/plugins/src/namespaced/index.ts"
+   ]
+  },
+  {
+   "number": 3500,
+   "title": "fix(Stepper): prevent navigation helpers from selecting disabled steps",
+   "additions": 90,
+   "deletions": 18,
+   "files": [
+    "packages/core/src/Stepper/Stepper.test.ts",
+    "packages/core/src/Stepper/StepperRoot.vue",
+    "packages/core/src/Stepper/StepperTrigger.vue"
+   ]
+  },
+  {
+   "number": 3503,
+   "title": "fix(Slider): ignore non-primary mouse buttons on slider tracks",
+   "additions": 86,
+   "deletions": 7,
+   "files": [
+    "packages/core/src/ColorArea/ColorArea.browser.test.ts",
+    "packages/core/src/ColorArea/ColorAreaArea.vue",
+    "packages/core/src/Slider/Slider.browser.test.ts",
+    "packages/core/src/Slider/SliderImpl.vue",
+    "packages/core/src/Slider/SliderRoot.vue",
+    "packages/core/src/Slider/utils.ts",
+    "packages/core/src/SliderArea/SliderArea.browser.test.ts",
+    "packages/core/src/SliderArea/SliderAreaRoot.vue"
+   ]
+  },
+  {
+   "number": 3521,
+   "title": "fix(DateField): allow Escape to propagate and dismiss Dialog",
+   "additions": 111,
+   "deletions": 2,
+   "files": [
+    "packages/core/src/DateField/DateField.test.ts",
+    "packages/core/src/DateField/DateFieldEscape.browser.test.ts",
+    "packages/core/src/shared/date/useDateField.ts"
+   ]
+  },
+  {
+   "number": 3501,
+   "title": "fix(playground): refresh the standalone Vue lockfile",
+   "additions": 1245,
+   "deletions": 2900,
+   "files": [
+    "playground/vue3/pnpm-lock.yaml"
+   ]
+  },
+  {
+   "number": 3506,
+   "title": "fix(NumberField): preserve steps written in exponent notation",
+   "additions": 33,
+   "deletions": 25,
+   "files": [
+    "packages/core/src/NumberField/NumberField.test.ts",
+    "packages/core/src/NumberField/utils.ts",
+    "packages/core/src/shared/clamp.ts"
+   ]
+  },
+  {
+   "number": 3507,
+   "title": "fix(docs): include example TypeScript modules in sandbox exports",
+   "additions": 6,
+   "deletions": 9,
+   "files": [
+    "docs/codeeditor/index.ts"
+   ]
+  },
+  {
+   "number": 3508,
+   "title": "fix(docs): link each view-code label to its own switch",
+   "additions": 4,
+   "deletions": 3,
+   "files": [
+    "docs/.vitepress/components/HeroContainer.vue"
+   ]
+  },
+  {
+   "number": 3499,
+   "title": "fix(ColorSwatchPicker): emit one model update per selection",
+   "additions": 20,
+   "deletions": 9,
+   "files": [
+    "packages/core/src/ColorSwatchPicker/ColorSwatchPicker.test.ts",
+    "packages/core/src/ColorSwatchPicker/ColorSwatchPickerRoot.vue"
+   ]
+  },
+  {
+   "number": 3498,
+   "title": "fix: honor one-shot submit and tag removal listeners",
+   "additions": 81,
+   "deletions": 3,
+   "files": [
+    "packages/core/src/Form/Form.test.ts",
+    "packages/core/src/Form/FormRoot.vue",
+    "packages/core/src/TagGroup/TagGroup.test.ts",
+    "packages/core/src/TagGroup/TagGroupRoot.vue"
+   ]
+  },
+  {
+   "number": 3497,
+   "title": "fix(Field): discard pending blur validation on edit",
+   "additions": 24,
+   "deletions": 1,
+   "files": [
+    "packages/core/src/Field/Field.test.ts",
+    "packages/core/src/Field/useFieldValidation.ts"
+   ]
+  },
+  {
+   "number": 3458,
+   "title": "fix(Splitter): ignore non-primary mouse buttons when starting a resize",
+   "additions": 21,
+   "deletions": 2,
+   "files": [
+    "packages/core/src/Splitter/utils/registry.test.ts",
+    "packages/core/src/Splitter/utils/registry.ts"
+   ]
+  },
+  {
+   "number": 3480,
+   "title": "fix(DismissableLayer): don't skip a menu's entry focus on open",
+   "additions": 34,
+   "deletions": 4,
+   "files": [
+    "packages/core/src/DismissableLayer/DismissableLayer.vue",
+    "packages/core/src/DropdownMenu/DropdownMenu.test.ts"
+   ]
+  },
+  {
+   "number": 3466,
+   "title": "fix(DismissableLayer): stop retaining unmounted layer elements",
+   "additions": 27,
+   "deletions": 1,
+   "files": [
+    "packages/core/src/DismissableLayer/DismissableLayer.test.ts",
+    "packages/core/src/DismissableLayer/DismissableLayer.vue"
+   ]
+  },
+  {
+   "number": 3423,
+   "title": "fix(Listbox): restore focus when a selected item is filtered out",
+   "additions": 614,
+   "deletions": 6,
+   "files": [
+    "packages/core/src/Combobox/ComboboxListboxFocusRecovery.browser.test.ts",
+    "packages/core/src/Listbox/Listbox.browser.test.ts",
+    "packages/core/src/Listbox/ListboxItem.vue",
+    "packages/core/src/Listbox/ListboxRoot.vue"
+   ]
+  },
+  {
+   "number": 3373,
+   "title": "fix(Toast): clear the close timer when a toast closes or unmounts",
+   "additions": 114,
+   "deletions": 1,
+   "files": [
+    "packages/core/src/Toast/Toast.test.ts",
+    "packages/core/src/Toast/ToastRootImpl.vue"
+   ]
+  },
+  {
+   "number": 3374,
+   "title": "fix(shared): restore parent exposed values when a forwarded child clears",
+   "additions": 135,
+   "deletions": 1,
+   "files": [
+    "packages/core/src/shared/useForwardExpose.test.ts",
+    "packages/core/src/shared/useForwardExpose.ts"
+   ]
+  },
+  {
+   "number": 3390,
+   "title": "fix(Avatar): reset root loading status when AvatarImage unmounts",
+   "additions": 69,
+   "deletions": 2,
+   "files": [
+    "packages/core/src/Avatar/Avatar.test.ts",
+    "packages/core/src/Avatar/AvatarImage.vue"
+   ]
+  },
+  {
+   "number": 3428,
+   "title": "fix(vapor): parity fixes for the Vapor entry",
+   "additions": 446,
+   "deletions": 14,
+   "files": [
+    "packages/core/vapor/plugins.mjs",
+    "packages/core/vapor/src/Primitive.ts",
+    "packages/core/vapor/src/shared/useForwardExpose.ts",
+    "packages/core/vapor/src/shared/useTriggerId.ts",
+    "packages/core/vapor/tests/AsChildDisabled.vapor.browser.test.ts",
+    "packages/core/vapor/tests/ForwardExpose.vapor.browser.test.ts",
+    "packages/core/vapor/tests/Lists.vapor.browser.test.ts",
+    "packages/core/vapor/tests/MenuTriggerPrevent.vapor.browser.test.ts",
+    "packages/core/vapor/tests/ReferencedIds.vapor.browser.test.ts",
+    "packages/core/vapor/tests/UnsafeAs.vapor.browser.test.ts",
+    "packages/core/vapor/tests/fixtures/AsChildDisabled.vue",
+    "packages/core/vapor/tests/fixtures/ForwardExpose.vue",
+    "packages/core/vapor/tests/fixtures/ForwardExposeChild.vue",
+    "packages/core/vapor/tests/fixtures/ForwardExposeCounter.vue",
+    "packages/core/vapor/tests/fixtures/ForwardExposeInner.vue",
+    "packages/core/vapor/tests/fixtures/ForwardExposeNested.vue",
+    "packages/core/vapor/tests/fixtures/ForwardExposeOuter.vue",
+    "packages/core/vapor/tests/fixtures/ForwardExposeWrapper.vue",
+    "packages/core/vapor/tests/fixtures/Lists.vue",
+    "packages/core/vapor/tests/fixtures/MenuTriggerPrevent.vue",
+    "packages/core/vapor/tests/fixtures/ReferencedIds.vue",
+    "packages/core/vapor/tests/fixtures/UnsafeAs.vue",
+    "packages/core/vapor/transform-expectations.json"
+   ]
+  },
+  {
+   "number": 3395,
+   "title": "fix(deps): align the v2 Vue peer minimum with VueUse",
+   "additions": 3,
+   "deletions": 3,
+   "files": [
+    "docs/content/docs/guides/server-side-rendering.md",
+    "docs/content/docs/overview/installation.md",
+    "packages/core/package.json"
+   ]
+  },
+  {
+   "number": 3378,
+   "title": "fix(SliderArea): end the slide when the thumb loses pointer capture before pointerup",
+   "additions": 234,
+   "deletions": 5,
+   "files": [
+    "packages/core/src/SliderArea/SliderArea.browser.test.ts",
+    "packages/core/src/SliderArea/SliderArea.test.ts",
+    "packages/core/src/SliderArea/SliderAreaRoot.vue"
+   ]
+  }
+ ]
+}
