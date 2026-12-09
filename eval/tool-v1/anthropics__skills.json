@@ -1,0 +1,30 @@
+{
+  "verdict": "pass",
+  "repo": "anthropics/skills",
+  "base": "main",
+  "policy": {
+    "aiLevel": "unspecified",
+    "cla": false,
+    "dco": false,
+    "evidence": []
+  },
+  "aiPassages": [],
+  "findings": [
+    {
+      "id": "policy.unread",
+      "severity": "info",
+      "category": "policy",
+      "confidence": "certain",
+      "message": "No contributing guide was found in this repo or its organisation defaults. Rules may live on a website or wiki."
+    }
+  ],
+  "conventions": {
+    "sampleSize": 23,
+    "medianDiffLines": 230,
+    "testRatio": 0.04,
+    "titlePattern": null,
+    "titlePatternShare": null
+  },
+  "gates": [],
+  "skipped": []
+}

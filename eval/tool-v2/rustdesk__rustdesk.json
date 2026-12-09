@@ -1,0 +1,79 @@
+{
+  "verdict": "pass",
+  "repo": "rustdesk/rustdesk",
+  "base": "master",
+  "policy": {
+    "aiLevel": "allowed",
+    "cla": false,
+    "dco": true,
+    "evidence": [
+      {
+        "file": ".github/pull_request_template.md",
+        "line": 2,
+        "url": "https://github.com/rustdesk/rustdesk/blob/master/.github/pull_request_template.md#L2",
+        "quote": "Read these before opening a PR. They apply whether the code is AI-generated or written by hand:"
+      }
+    ]
+  },
+  "aiPassages": [
+    {
+      "file": ".github/pull_request_template.md",
+      "line": 2,
+      "url": "https://github.com/rustdesk/rustdesk/blob/master/.github/pull_request_template.md#L2",
+      "quote": "Read these before opening a PR. They apply whether the code is AI-generated or written by hand:"
+    }
+  ],
+  "findings": [
+    {
+      "id": "commit.signoff",
+      "severity": "info",
+      "category": "commit",
+      "confidence": "heuristic",
+      "message": "Sign off every commit (git commit -s).",
+      "evidence": {
+        "file": "docs/CONTRIBUTING.md",
+        "line": 41,
+        "url": "https://github.com/rustdesk/rustdesk/blob/master/docs/CONTRIBUTING.md#L41",
+        "quote": "- Commits should be accompanied by a Developer Certificate of Origin"
+      }
+    },
+    {
+      "id": "body.issue-link",
+      "severity": "info",
+      "category": "body",
+      "confidence": "heuristic",
+      "message": "The PR template asks for a linked issue.",
+      "evidence": {
+        "file": ".github/pull_request_template.md",
+        "line": 17,
+        "url": "https://github.com/rustdesk/rustdesk/blob/master/.github/pull_request_template.md#L17",
+        "quote": "## Linked issue or approval"
+      }
+    },
+    {
+      "id": "body.template",
+      "severity": "info",
+      "category": "body",
+      "confidence": "heuristic",
+      "message": "PR template sections (.github/pull_request_template.md): Type, Linked issue or approval, What and why, End-to-end test on real devices, Screenshots / video, AI cross-review, Regression surface, Known limits, Checklist."
+    }
+  ],
+  "conventions": {
+    "sampleSize": 30,
+    "medianDiffLines": 21,
+    "testRatio": 0.1,
+    "titlePattern": "type(scope): summary",
+    "titlePatternShare": 0.73
+  },
+  "gates": [
+    {
+      "command": "cargo test --lib",
+      "source": "AGENTS.md#L196"
+    },
+    {
+      "command": "cargo test",
+      "source": "AGENTS.md#L197"
+    }
+  ],
+  "skipped": []
+}

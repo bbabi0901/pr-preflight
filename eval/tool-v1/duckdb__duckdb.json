@@ -1,0 +1,113 @@
+{
+  "verdict": "warn",
+  "repo": "duckdb/duckdb",
+  "base": "main",
+  "policy": {
+    "aiLevel": "human-voice",
+    "cla": false,
+    "dco": false,
+    "evidence": [
+      {
+        "file": "AI_POLICY.md",
+        "line": 39,
+        "url": "https://github.com/duckdb/duckdb/blob/main/AI_POLICY.md#L39",
+        "quote": "If you are using AI to edit your comments for this purpose, please take the time to ensure it reflects your own voice and ideas."
+      }
+    ]
+  },
+  "aiPassages": [
+    {
+      "file": "AI_POLICY.md",
+      "line": 3,
+      "url": "https://github.com/duckdb/duckdb/blob/main/AI_POLICY.md#L3",
+      "quote": "Using AI (i.e., LLMs) as tools for coding is welcome."
+    },
+    {
+      "file": "AI_POLICY.md",
+      "line": 13,
+      "url": "https://github.com/duckdb/duckdb/blob/main/AI_POLICY.md#L13",
+      "quote": "**AI should not be used to generate comments when communicating with maintainers and contributors**."
+    },
+    {
+      "file": "AI_POLICY.md",
+      "line": 15,
+      "url": "https://github.com/duckdb/duckdb/blob/main/AI_POLICY.md#L15",
+      "quote": "Comments that are believed to be written by AI may be hidden/closed without notice."
+    },
+    {
+      "file": "AI_POLICY.md",
+      "line": 26,
+      "url": "https://github.com/duckdb/duckdb/blob/main/AI_POLICY.md#L26",
+      "quote": "**Autonomous agents are not allowed to be used for contributing to this project**."
+    },
+    {
+      "file": "AI_POLICY.md",
+      "line": 31,
+      "url": "https://github.com/duckdb/duckdb/blob/main/AI_POLICY.md#L31",
+      "quote": "If you wish to include context from an interaction with AI in your comments, it must be in a quote block (e.g., using `>`) and disclosed as such."
+    },
+    {
+      "file": "AI_POLICY.md",
+      "line": 39,
+      "url": "https://github.com/duckdb/duckdb/blob/main/AI_POLICY.md#L39",
+      "quote": "If you are using AI to edit your comments for this purpose, please take the time to ensure it reflects your own voice and ideas."
+    },
+    {
+      "file": "AI_POLICY.md",
+      "line": 40,
+      "url": "https://github.com/duckdb/duckdb/blob/main/AI_POLICY.md#L40",
+      "quote": "If using AI for translation, we recommend writing in your native language and including the AI translation in a quote block."
+    },
+    {
+      "file": "AI_POLICY.md",
+      "line": 44,
+      "url": "https://github.com/duckdb/duckdb/blob/main/AI_POLICY.md#L44",
+      "quote": "This policy was adapted from [ripgrep's AI policy], which was adapted from [uv's AI policy]."
+    },
+    {
+      "file": "AI_POLICY.md",
+      "line": 46,
+      "url": "https://github.com/duckdb/duckdb/blob/main/AI_POLICY.md#L46",
+      "quote": "[ripgrep's AI policy]: https://github.com/BurntSushi/ripgrep/blob/master/AI_POLICY.md"
+    },
+    {
+      "file": "AI_POLICY.md",
+      "line": 48,
+      "url": "https://github.com/duckdb/duckdb/blob/main/AI_POLICY.md#L48",
+      "quote": "[uv's AI policy]: https://github.com/astral-sh/.github/blob/c5187e200db51bfe11d56e13053d29bd3793fdd8/AI_POLICY.md"
+    }
+  ],
+  "findings": [
+    {
+      "id": "policy.ai-level",
+      "severity": "warn",
+      "category": "policy",
+      "confidence": "heuristic",
+      "evidence": {
+        "file": "AI_POLICY.md",
+        "line": 39,
+        "url": "https://github.com/duckdb/duckdb/blob/main/AI_POLICY.md#L39",
+        "quote": "If you are using AI to edit your comments for this purpose, please take the time to ensure it reflects your own voice and ideas."
+      },
+      "message": "This repo requires the PR description and comments to be written by a person. An agent may write the code, but a human has to write and open the PR."
+    }
+  ],
+  "conventions": {
+    "sampleSize": 30,
+    "medianDiffLines": 123,
+    "testRatio": 0.8,
+    "titlePattern": null,
+    "titlePatternShare": null
+  },
+  "gates": [
+    {
+      "command": "make check-extension-entries",
+      "source": ".github/workflows/Main.yml#L637"
+    },
+    {
+      "command": "make format-fix",
+      "source": "CONTRIBUTING.md#L16"
+    }
+  ],
+  "skipped": []
+}

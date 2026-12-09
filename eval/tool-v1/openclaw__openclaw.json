@@ -1,0 +1,120 @@
+{
+  "verdict": "pass",
+  "repo": "openclaw/openclaw",
+  "base": "main",
+  "policy": {
+    "aiLevel": "disclosure",
+    "cla": false,
+    "dco": false,
+    "evidence": [
+      {
+        "file": "CONTRIBUTING.md",
+        "line": 236,
+        "url": "https://github.com/openclaw/openclaw/blob/main/CONTRIBUTING.md#L236",
+        "quote": "Built with Codex, Claude, or other AI tools? **Welcome!** No AI-assistance label or disclosure is required."
+      }
+    ]
+  },
+  "aiPassages": [
+    {
+      "file": "CONTRIBUTING.md",
+      "line": 234,
+      "url": "https://github.com/openclaw/openclaw/blob/main/CONTRIBUTING.md#L234",
+      "quote": "## AI/Vibe-Coded PRs Welcome! 🤖"
+    },
+    {
+      "file": "CONTRIBUTING.md",
+      "line": 236,
+      "url": "https://github.com/openclaw/openclaw/blob/main/CONTRIBUTING.md#L236",
+      "quote": "Built with Codex, Claude, or other AI tools? **Welcome!** No AI-assistance label or disclosure is required."
+    },
+    {
+      "file": "CONTRIBUTING.md",
+      "line": 304,
+      "url": "https://github.com/openclaw/openclaw/blob/main/CONTRIBUTING.md#L304",
+      "quote": "Reports without reproduction steps, demonstrated impact, and remediation advice will be deprioritized. Given the volume of AI-generated scanner findings, we need reports that researchers have checked and understand."
+    }
+  ],
+  "findings": [
+    {
+      "id": "commit.convention",
+      "severity": "info",
+      "category": "commit",
+      "confidence": "heuristic",
+      "message": "Commits follow Conventional Commits.",
+      "evidence": {
+        "file": "AGENTS.md",
+        "line": 110,
+        "url": "https://github.com/openclaw/openclaw/blob/main/AGENTS.md#L110",
+        "quote": "- Verify remote outcomes before success or cleanup; reconcile uncertain writes, never retry blindly."
+      }
+    },
+    {
+      "id": "body.issue-link",
+      "severity": "info",
+      "category": "body",
+      "confidence": "heuristic",
+      "message": "The PR template asks for a linked issue.",
+      "evidence": {
+        "file": ".github/pull_request_template.md",
+        "line": 7,
+        "url": "https://github.com/openclaw/openclaw/blob/main/.github/pull_request_template.md#L7",
+        "quote": "opening problem statement should make sense without the diff or linked issue."
+      }
+    },
+    {
+      "id": "body.ai-disclosure",
+      "severity": "info",
+      "category": "body",
+      "confidence": "heuristic",
+      "message": "Say which AI tool was used in the PR body.",
+      "evidence": {
+        "file": "CONTRIBUTING.md",
+        "line": 236,
+        "url": "https://github.com/openclaw/openclaw/blob/main/CONTRIBUTING.md#L236",
+        "quote": "Built with Codex, Claude, or other AI tools? **Welcome!** No AI-assistance label or disclosure is required."
+      }
+    },
+    {
+      "id": "body.template",
+      "severity": "info",
+      "category": "body",
+      "confidence": "heuristic",
+      "message": "PR template sections (.github/pull_request_template.md): What Problem This Solves, User Impact, Why This Change Was Made, Evidence."
+    }
+  ],
+  "conventions": {
+    "sampleSize": 30,
+    "medianDiffLines": 320,
+    "testRatio": 0.97,
+    "titlePattern": "type(scope): summary",
+    "titlePatternShare": 0.8
+  },
+  "gates": [
+    {
+      "command": "pnpm db:kysely:check",
+      "source": "CONTRIBUTING.md#L63"
+    },
+    {
+      "command": "pnpm check:changed",
+      "source": "CONTRIBUTING.md#L105"
+    },
+    {
+      "command": "pnpm docs:check-links",
+      "source": "docs/AGENTS.md#L9"
+    },
+    {
+      "command": "pnpm docs:check-links:anchors",
+      "source": "docs/AGENTS.md#L9"
+    },
+    {
+      "command": "pnpm maturity:check",
+      "source": "docs/AGENTS.md#L42"
+    },
+    {
+      "command": "pnpm format",
+      "source": "CONTRIBUTING.md#L185"
+    }
+  ],
+  "skipped": []
+}

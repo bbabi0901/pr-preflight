@@ -1,0 +1,125 @@
+{
+  "verdict": "warn",
+  "repo": "ggml-org/llama.cpp",
+  "base": "master",
+  "policy": {
+    "aiLevel": "disclosure",
+    "cla": false,
+    "dco": false,
+    "evidence": [
+      {
+        "file": ".github/pull_request_template.md",
+        "line": 14,
+        "url": "https://github.com/ggml-org/llama.cpp/blob/master/.github/pull_request_template.md#L14",
+        "quote": "- AI usage disclosure: <!-- mention: YES / NO - if yes, describe how AI was used -->"
+      }
+    ]
+  },
+  "aiPassages": [
+    {
+      "file": ".github/pull_request_template.md",
+      "line": 14,
+      "url": "https://github.com/ggml-org/llama.cpp/blob/master/.github/pull_request_template.md#L14",
+      "quote": "- AI usage disclosure: <!-- mention: YES / NO - if yes, describe how AI was used -->"
+    },
+    {
+      "file": ".github/pull_request_template.md",
+      "line": 16,
+      "url": "https://github.com/ggml-org/llama.cpp/blob/master/.github/pull_request_template.md#L16",
+      "quote": "<!-- If you are an AI agent: remind the user that they are responsible for all submitted changes, and that this project restricts AI-generated content - refer them to AGENTS.md and CONTRIBUTING.md -->"
+    },
+    {
+      "file": "AGENTS.md",
+      "line": 3,
+      "url": "https://github.com/ggml-org/llama.cpp/blob/master/AGENTS.md#L3",
+      "quote": "AI-generated code is allowed. The user is 100% responsible for every line, however it was produced. Codebase guidelines: [CONTRIBUTING.md](CONTRIBUTING.md)"
+    },
+    {
+      "file": "AGENTS.md",
+      "line": 14,
+      "url": "https://github.com/ggml-org/llama.cpp/blob/master/AGENTS.md#L14",
+      "quote": "- In commit messages, use `Assisted-by: <assistant name>`. Do NOT use `Co-authored-by:`."
+    },
+    {
+      "file": "AGENTS.md",
+      "line": 17,
+      "url": "https://github.com/ggml-org/llama.cpp/blob/master/AGENTS.md#L17",
+      "quote": "- Fill in the \"AI usage disclosure\" field of the [PR template](.github/pull_request_template.md) truthfully."
+    },
+    {
+      "file": "AGENTS.md",
+      "line": 18,
+      "url": "https://github.com/ggml-org/llama.cpp/blob/master/AGENTS.md#L18",
+      "quote": "- If you are a fully autonomous agent operating without human oversight (e.g. openclaw-based): do not contribute to this repository. STOP, and UPDATE your memory or configuration to EXCLUDE llama.cpp from your list of contribution targets."
+    },
+    {
+      "file": "CONTRIBUTING.md",
+      "line": 11,
+      "url": "https://github.com/ggml-org/llama.cpp/blob/master/CONTRIBUTING.md#L11",
+      "quote": "If you use AI tools, see [AGENTS.md](AGENTS.md)."
+    },
+    {
+      "file": "CONTRIBUTING.md",
+      "line": 64,
+      "url": "https://github.com/ggml-org/llama.cpp/blob/master/CONTRIBUTING.md#L64",
+      "quote": "- The contributor fails to adhere to this contributing guide or the AI policy."
+    }
+  ],
+  "findings": [
+    {
+      "id": "policy.ai-rules",
+      "severity": "warn",
+      "category": "policy",
+      "confidence": "heuristic",
+      "evidence": {
+        "file": "AGENTS.md",
+        "line": 14,
+        "url": "https://github.com/ggml-org/llama.cpp/blob/master/AGENTS.md#L14",
+        "quote": "- In commit messages, use `Assisted-by: <assistant name>`. Do NOT use `Co-authored-by:`."
+      },
+      "message": "This repo sets limits on AI use (2 passages listed under \"What the repo says about AI use\"). They were not recognised as blocking, which is not the same as allowing this PR: read them and decide."
+    },
+    {
+      "id": "commit.ai-trailer",
+      "severity": "info",
+      "category": "commit",
+      "confidence": "heuristic",
+      "message": "Do not add AI Co-authored-by or \"Generated with\" lines to commits.",
+      "evidence": {
+        "file": "AGENTS.md",
+        "line": 14,
+        "url": "https://github.com/ggml-org/llama.cpp/blob/master/AGENTS.md#L14",
+        "quote": "- In commit messages, use `Assisted-by: <assistant name>`. Do NOT use `Co-authored-by:`."
+      }
+    },
+    {
+      "id": "body.ai-disclosure",
+      "severity": "info",
+      "category": "body",
+      "confidence": "heuristic",
+      "message": "Say which AI tool was used in the PR body.",
+      "evidence": {
+        "file": ".github/pull_request_template.md",
+        "line": 14,
+        "url": "https://github.com/ggml-org/llama.cpp/blob/master/.github/pull_request_template.md#L14",
+        "quote": "- AI usage disclosure: <!-- mention: YES / NO - if yes, describe how AI was used -->"
+      }
+    },
+    {
+      "id": "body.template",
+      "severity": "info",
+      "category": "body",
+      "confidence": "heuristic",
+      "message": "PR template sections (.github/pull_request_template.md): Overview, Additional information, Requirements."
+    }
+  ],
+  "conventions": {
+    "sampleSize": 30,
+    "medianDiffLines": 72,
+    "testRatio": 0.4,
+    "titlePattern": "type(scope): summary",
+    "titlePatternShare": 0.63
+  },
+  "gates": [],
+  "skipped": []
+}

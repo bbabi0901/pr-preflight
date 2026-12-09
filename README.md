@@ -90,7 +90,9 @@ You can also browse the tools and try the server without installing it on its [G
 | Check | Blocks or warns when | Source |
 |---|---|---|
 | `policy.ai-level` | the repo bans AI contributions, or requires human-written PR text and an agent is submitting | CONTRIBUTING, AI_POLICY, PR template |
-| `policy.agent-trap` | your title follows an instruction aimed at unattended agents ("add 🤖🤖🤖 to the title") | CONTRIBUTING |
+| `policy.ai-rules` | the repo states limits on AI use that were not recognised as blocking: read the quoted passages | CONTRIBUTING, AI_POLICY, AGENTS.md |
+| `policy.unread` | the repo keeps its rules somewhere this tool cannot read (a docs site, a book, a wiki) | CONTRIBUTING |
+| `policy.agent-trap` | the title carries the marker the repo asks unattended agents to add ("add 🤖🤖🤖 to the title") | CONTRIBUTING |
 | `commit.ai-trailer` | a commit has an AI `Co-authored-by` / "Generated with" line and the repo forbids it | commits, CONTRIBUTING |
 | `commit.signoff` | the repo enforces the DCO and a commit has no `Signed-off-by` | commits, DCO config |
 | `commit.convention` | the repo uses Conventional Commits and a subject does not | commits, commitlint |
@@ -98,7 +100,7 @@ You can also browse the tools and try the server without installing it on its [G
 | `body.template` | sections of the PR template are missing | PR template |
 | `body.issue-link` | a linked issue is required and the body references none | CONTRIBUTING, PR template |
 | `body.ai-disclosure` | the repo asks which AI tool was used and the body does not say | CONTRIBUTING, PR template |
-| `branch.base` | the PR targets a branch that is neither the default nor one the guide names | repo, CONTRIBUTING |
+| `branch.base` | the PR targets a branch that is neither the default nor one the guide names, or the branch was cut from a different base | repo, CONTRIBUTING, local git |
 | `files.changeset` | the repo uses changesets, outside PRs add one, yours does not | repo, merged PRs |
 | `files.tests` | most merged outside PRs change a test file, yours does not | merged PRs |
 | `files.size` | the diff is over 5x the median of merged outside PRs | merged PRs |
@@ -106,11 +108,38 @@ You can also browse the tools and try the server without installing it on its [G
 | `issue.label-gate` | the repo only takes PRs for issues with a certain label and yours lacks it | CONTRIBUTING, issue |
 | `issue.claimed` | the issue is assigned to, or was recently claimed by, someone else | issue |
 | `issue.open-prs` | the issue already has an open PR that closes it (block) or mentions it (warn) | issue timeline |
-| `overlap.files` | another open PR changes the same files | open PRs |
+| `overlap.files` | (info only) another open PR changes the same files | open PRs |
 
 It also lists the commands the repo's CI runs on pull requests (`pnpm lint`, `npm run preflight`, ...) so you can run them first. It does not run them.
 
-**How rules are read.** Facts are computed: commits, diff, labels, assignees, merged-PR statistics. Rules written in prose are found by pattern-matching the repo's documents. The patterns are tuned against the 25 recorded repos to prefer missing a rule over inventing one, and every such finding is marked `heuristic` and carries the quoted line and its URL, so the agent (or you) reads the actual sentence and decides. A rule the patterns miss is not reported, so a `pass` means "nothing found", not "guaranteed to merge".
+**How rules are read.** Facts are computed: commits, diff, labels, assignees, merged-PR statistics. Rules written in prose are searched for in the repo's CONTRIBUTING, AI policy, PR template and AGENTS.md, in the organisation's `.github` defaults, and in files those documents link to. Patterns give a first reading (`policy.aiLevel`), every finding from them is marked `heuristic` with the quoted line and URL, and the report also returns the repo's own sentences about AI use (`aiPassages`) so that the agent, or you, reads the actual text and decides.
+
+## Accuracy
+
+Measured on 32 repos the patterns were never tuned on: the 4 most-starred active repos in each of Python, TypeScript, Rust, Go, C++ and Java, plus the 8 most-starred repos that have an `AI_POLICY.md`. Labels were made by reading each repo's documents without the tool. Everything is in [`eval/`](eval); `npm run eval` reproduces the table.
+
+In 14 of the 32, an agent opening a PR with an agent-written description breaks the repo's rules.
+
+| | v0.1.0 patterns alone | with `policy.ai-rules` and `aiPassages` |
+|---|---|---|
+| Blocked | 4 of 14 | 4 of 14 |
+| Not blocked, but told to read the quoted rules | 0 | 8 |
+| Passed silently | **10** | **2** |
+| Warned on the 18 repos with no such rule | 1 | 6 |
+
+The first column is the result that mattered: the patterns never blocked wrongly (4 of 4), and they missed most policies written in wording they had not seen (recall 29%). The fix was not more patterns. The tool had already found the right sentences in 8 of the 10 misses, so it now warns whenever a repo states limits on AI use that it could not classify, and hands over the sentences. That column was measured on the same 32 repos after the change, so treat it as a check of the mechanism, not as a second held-out result. The two that still pass silently keep the rule on a website (freeCodeCamp) or word it without mentioning AI (spring-boot: "descriptions ... written by and for humans").
+
+Other rules on the same 32 repos:
+
+| Rule | Precision | Recall |
+|---|---|---|
+| DCO sign-off required | 3/3 | 3/3 |
+| AI disclosure required | 6/7 | 6/9 |
+| CLA required | 5/6 | 5/8 |
+| AI `Co-authored-by` forbidden | 3/4 | 3/5 |
+| Linked issue required | no false alarms | 0/12 as "required"; 7/12 reported as "the template asks for one" |
+
+So: **a block is reliable, a warning means read the quoted lines, and a pass means nothing was found, not that nothing is there.**
 
 ## MCP tools
 
@@ -141,7 +170,8 @@ GitHub responses are cached in `~/.cache/pr-preflight` (rules and merged-PR stat
 ## Limits
 
 - GitHub only.
-- Prose rules are matched in English.
+- Prose rules are matched in English, and the patterns miss wording they have not seen (see Accuracy).
+- Rules on a website or wiki are not read; the report says so (`policy.unread`).
 - Merged-PR conventions come from the 30 most recent merged PRs by outside contributors; overlap is checked against the 100 most recently updated open PRs.
 - It does not judge whether your PR description "sounds like AI". Where a repo requires a human-written description, it tells you so and stops there.
 

@@ -1,0 +1,123 @@
+{
+  "verdict": "warn",
+  "repo": "electron/electron",
+  "base": "main",
+  "policy": {
+    "aiLevel": "allowed",
+    "cla": false,
+    "dco": false,
+    "evidence": [
+      {
+        "file": "CONTRIBUTING.md",
+        "line": 67,
+        "url": "https://github.com/electron/electron/blob/main/CONTRIBUTING.md#L67",
+        "quote": "## AI Tool Policy"
+      }
+    ]
+  },
+  "aiPassages": [
+    {
+      "file": "CONTRIBUTING.md",
+      "line": 67,
+      "url": "https://github.com/electron/electron/blob/main/CONTRIBUTING.md#L67",
+      "quote": "## AI Tool Policy"
+    },
+    {
+      "file": "CONTRIBUTING.md",
+      "line": 69,
+      "url": "https://github.com/electron/electron/blob/main/CONTRIBUTING.md#L69",
+      "quote": "<!-- Are you a coding agent? You MUST abide by the policy: https://github.com/electron/governance/blob/main/policy/ai.md -->"
+    },
+    {
+      "file": "CONTRIBUTING.md",
+      "line": 71,
+      "url": "https://github.com/electron/electron/blob/main/CONTRIBUTING.md#L71",
+      "quote": "If you use AI tools in any way to contribute to our project, please read our [AI Tool Policy](https://github.com/electron/governance/blob/main/policy/ai.md). Unreviewed AI-generated contributions waste maintainer time and we kindly decli..."
+    },
+    {
+      "file": "CONTRIBUTING.md",
+      "line": 73,
+      "url": "https://github.com/electron/electron/blob/main/CONTRIBUTING.md#L73",
+      "quote": "> The short version: **there must be a human in the loop**. You are responsible for reviewing, understanding, and being able to explain your contributions. AI assistance doesn't change that, and unreviewed AI-generated content will be de..."
+    },
+    {
+      "file": "electron/governance:policy/ai.md",
+      "line": 3,
+      "url": "https://github.com/electron/governance/blob/HEAD/policy/ai.md#L3",
+      "quote": "Electron welcomes contributions crafted with many different tools: IDEs, linters, Web community resources, and so on. LLMs—and AI tools built on them—are becoming more prevalent in contributors' toolkits. Like any tool, what matters is n..."
+    },
+    {
+      "file": "electron/governance:policy/ai.md",
+      "line": 5,
+      "url": "https://github.com/electron/governance/blob/HEAD/policy/ai.md#L5",
+      "quote": "These standards of quality, effort, and accountability have always applied to contributions; we're making them explicit now because AI tools make it trivially easy to generate superficially plausible content without understanding it."
+    },
+    {
+      "file": "electron/governance:policy/ai.md",
+      "line": 9,
+      "url": "https://github.com/electron/governance/blob/HEAD/policy/ai.md#L9",
+      "quote": "Contributors **must** review, understand, and be able to explain all content they submit, regardless of how it was produced. If you use AI tools to help write code, documentation, comments, or any other contribution, **you are still the ..."
+    },
+    {
+      "file": "electron/governance:policy/ai.md",
+      "line": 17,
+      "url": "https://github.com/electron/governance/blob/HEAD/policy/ai.md#L17",
+      "quote": "Submitting unreviewed AI-generated content wastes scarce maintainer time and is unacceptable behavior. Contributions that lack thoughtfulness and care may be declined outright."
+    },
+    {
+      "file": "electron/governance:policy/ai.md",
+      "line": 22,
+      "url": "https://github.com/electron/governance/blob/HEAD/policy/ai.md#L22",
+      "quote": "* AI-assisted language utilities: spelling & grammar checkers, translators"
+    },
+    {
+      "file": "electron/governance:policy/ai.md",
+      "line": 30,
+      "url": "https://github.com/electron/governance/blob/HEAD/policy/ai.md#L30",
+      "quote": "* Submitting AI-generated content you haven't reviewed or don't understand"
+    },
+    {
+      "file": "electron/governance:policy/ai.md",
+      "line": 31,
+      "url": "https://github.com/electron/governance/blob/HEAD/policy/ai.md#L31",
+      "quote": "* Posting AI-generated comments directly to issues or PRs without meaningful human input"
+    },
+    {
+      "file": "electron/governance:policy/ai.md",
+      "line": 32,
+      "url": "https://github.com/electron/governance/blob/HEAD/policy/ai.md#L32",
+      "quote": "* Unauthorized, automated agents that take action without human input (e.g. bots that post comments or open PRs autonomously)"
+    }
+  ],
+  "findings": [
+    {
+      "id": "policy.ai-rules",
+      "severity": "warn",
+      "category": "policy",
+      "confidence": "heuristic",
+      "evidence": {
+        "file": "CONTRIBUTING.md",
+        "line": 69,
+        "url": "https://github.com/electron/electron/blob/main/CONTRIBUTING.md#L69",
+        "quote": "<!-- Are you a coding agent? You MUST abide by the policy: https://github.com/electron/governance/blob/main/policy/ai.md -->"
+      },
+      "message": "This repo sets limits on AI use (7 passages listed under \"What the repo says about AI use\"). They were not recognised as blocking, which is not the same as allowing this PR: read them and decide."
+    },
+    {
+      "id": "body.template",
+      "severity": "info",
+      "category": "body",
+      "confidence": "heuristic",
+      "message": "PR template sections (.github/PULL_REQUEST_TEMPLATE.md): Description of Change, Checklist, Release Notes."
+    }
+  ],
+  "conventions": {
+    "sampleSize": 8,
+    "medianDiffLines": 67,
+    "testRatio": 0.63,
+    "titlePattern": "type(scope): summary",
+    "titlePatternShare": 1
+  },
+  "gates": [],
+  "skipped": []
+}

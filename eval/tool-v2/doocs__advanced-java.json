@@ -1,0 +1,22 @@
+{
+  "verdict": "pass",
+  "repo": "doocs/advanced-java",
+  "base": "main",
+  "policy": {
+    "aiLevel": "unspecified",
+    "cla": false,
+    "dco": false,
+    "evidence": []
+  },
+  "aiPassages": [],
+  "findings": [],
+  "conventions": {
+    "sampleSize": 30,
+    "medianDiffLines": 4,
+    "testRatio": 0,
+    "titlePattern": null,
+    "titlePatternShare": null
+  },
+  "gates": [],
+  "skipped": []
+}

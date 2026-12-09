@@ -1,0 +1,108 @@
+{
+  "verdict": "pass",
+  "repo": "NousResearch/hermes-agent",
+  "base": "main",
+  "policy": {
+    "aiLevel": "allowed",
+    "cla": false,
+    "dco": false,
+    "evidence": [
+      {
+        "file": "CONTRIBUTING.md",
+        "line": 381,
+        "url": "https://github.com/NousResearch/hermes-agent/blob/main/CONTRIBUTING.md#L381",
+        "quote": "└── AGENTS.md # Development guide for AI coding assistants"
+      }
+    ]
+  },
+  "aiPassages": [
+    {
+      "file": "CONTRIBUTING.md",
+      "line": 381,
+      "url": "https://github.com/NousResearch/hermes-agent/blob/main/CONTRIBUTING.md#L381",
+      "quote": "└── AGENTS.md # Development guide for AI coding assistants"
+    }
+  ],
+  "findings": [
+    {
+      "id": "branch.name",
+      "severity": "info",
+      "category": "branch",
+      "confidence": "heuristic",
+      "evidence": {
+        "file": "CONTRIBUTING.md",
+        "line": 1030,
+        "url": "https://github.com/NousResearch/hermes-agent/blob/main/CONTRIBUTING.md#L1030",
+        "quote": "### Branch naming"
+      },
+      "message": "This repo has a branch naming rule."
+    },
+    {
+      "id": "commit.convention",
+      "severity": "info",
+      "category": "commit",
+      "confidence": "heuristic",
+      "message": "Commits follow Conventional Commits.",
+      "evidence": {
+        "file": "CONTRIBUTING.md",
+        "line": 1058,
+        "url": "https://github.com/NousResearch/hermes-agent/blob/main/CONTRIBUTING.md#L1058",
+        "quote": "We use [Conventional Commits](https://www.conventionalcommits.org/):"
+      }
+    },
+    {
+      "id": "body.issue-link",
+      "severity": "info",
+      "category": "body",
+      "confidence": "heuristic",
+      "message": "The PR template asks for a linked issue.",
+      "evidence": {
+        "file": ".github/PULL_REQUEST_TEMPLATE.md",
+        "line": 11,
+        "url": "https://github.com/NousResearch/hermes-agent/blob/main/.github/PULL_REQUEST_TEMPLATE.md#L11",
+        "quote": "Fixes #"
+      }
+    },
+    {
+      "id": "body.template",
+      "severity": "info",
+      "category": "body",
+      "confidence": "heuristic",
+      "message": "PR template sections (.github/PULL_REQUEST_TEMPLATE.md): What does this PR do?, Related Issue, Type of Change, Changes Made, How to Test, Checklist, Code, Documentation & Housekeeping, For New Skills, Screenshots / Logs."
+    }
+  ],
+  "conventions": {
+    "sampleSize": 30,
+    "medianDiffLines": 33,
+    "testRatio": 0.47,
+    "titlePattern": "type(scope): summary",
+    "titlePatternShare": 0.87
+  },
+  "gates": [
+    {
+      "command": "just check",
+      "source": "AGENTS.md#L67"
+    },
+    {
+      "command": "just check --only health",
+      "source": "CONTRIBUTING.md#L173"
+    },
+    {
+      "command": "just check-js",
+      "source": "CONTRIBUTING.md#L177"
+    },
+    {
+      "command": "pnpm -r check",
+      "source": "CONTRIBUTING.md#L177"
+    },
+    {
+      "command": "just docs-check",
+      "source": "CONTRIBUTING.md#L180"
+    },
+    {
+      "command": "just check-repo-guards",
+      "source": "CONTRIBUTING.md#L182"
+    }
+  ],
+  "skipped": []
+}

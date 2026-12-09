@@ -120,14 +120,15 @@ export function readRules(data: RepoData): RepoRules {
   else if (mention || agentsDoc) [aiLevel, aiEvidence] = ['allowed', mention ? [mention] : []]
 
   // The lines the level was read from come first, then other sentences about using AI.
-  // ponytail: 10 passages at most; a longer policy needs reading at its URL anyway.
+  // ponytail: 12 passages at most; a longer policy needs reading at its URL anyway.
   const trailerForbidden = first(data, docs, /\b(?:do not|don't|never)\s+(?:add|include|use|append|put)\b[^.]{0,80}\bco-?authored-?by\b/i, /\bno (?:AI )?co-?authored-?by\b/i)?.evidence
   const aiPassages: Evidence[] = []
   const addPassage = (e: Evidence | undefined) => {
-    if (e && aiPassages.length < 10 && !aiPassages.some((p) => p.file === e.file && p.line === e.line)) aiPassages.push(e)
+    if (e && aiPassages.length < 12 && !aiPassages.some((p) => p.file === e.file && p.line === e.line)) aiPassages.push(e)
   }
   for (const e of [...aiEvidence, disclosure, trailerForbidden]) addPassage(e)
-  for (const hit of scan(data, prose, AI_PASSAGE)) {
+  // Agent notes are included here: rules written for agents are exactly what an agent caller must see.
+  for (const hit of scan(data, docs, AI_PASSAGE)) {
     if (hit.evidence.quote.length > 25 && AI_WORD.test(hit.evidence.quote.replace(/\]\([^)]*\)/g, ']'))) addPassage(hit.evidence)
   }
   aiPassages.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line)

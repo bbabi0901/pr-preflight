@@ -1,0 +1,157 @@
+{
+  "verdict": "warn",
+  "repo": "PostHog/posthog",
+  "base": "master",
+  "policy": {
+    "aiLevel": "disclosure",
+    "cla": false,
+    "dco": false,
+    "evidence": [
+      {
+        "file": "AI_POLICY.md",
+        "line": 20,
+        "url": "https://github.com/PostHog/posthog/blob/master/AI_POLICY.md#L20",
+        "quote": "**Disclose AI usage.**"
+      }
+    ]
+  },
+  "aiPassages": [
+    {
+      "file": ".github/pull_request_template.md",
+      "line": 88,
+      "url": "https://github.com/PostHog/posthog/blob/master/.github/pull_request_template.md#L88",
+      "quote": "<summary>More context for AI agents</summary>"
+    },
+    {
+      "file": ".github/pull_request_template.md",
+      "line": 121,
+      "url": "https://github.com/PostHog/posthog/blob/master/.github/pull_request_template.md#L121",
+      "quote": "- Do not add a human Co-authored-by just for the sake of attribution — if no human was involved in the changes, own it as agent-authored."
+    },
+    {
+      "file": "AGENTS.md",
+      "line": 63,
+      "url": "https://github.com/PostHog/posthog/blob/master/AGENTS.md#L63",
+      "quote": "- Scope convention: use `aio` for AI observability changes (for example, `feat(aio): ...`)"
+    },
+    {
+      "file": "AI_POLICY.md",
+      "line": 4,
+      "url": "https://github.com/PostHog/posthog/blob/master/AI_POLICY.md#L4",
+      "quote": "This policy exists because of a growing volume of low-quality, AI-generated contributions that waste maintainer time."
+    },
+    {
+      "file": "AI_POLICY.md",
+      "line": 20,
+      "url": "https://github.com/PostHog/posthog/blob/master/AI_POLICY.md#L20",
+      "quote": "**Disclose AI usage.**"
+    },
+    {
+      "file": "AI_POLICY.md",
+      "line": 25,
+      "url": "https://github.com/PostHog/posthog/blob/master/AI_POLICY.md#L25",
+      "quote": "**Prefer PRs over AI-generated issues.**"
+    },
+    {
+      "file": "AI_POLICY.md",
+      "line": 27,
+      "url": "https://github.com/PostHog/posthog/blob/master/AI_POLICY.md#L27",
+      "quote": "Unreviewed, AI-generated bug reports and security disclosures will be closed without response."
+    },
+    {
+      "file": "AI_POLICY.md",
+      "line": 29,
+      "url": "https://github.com/PostHog/posthog/blob/master/AI_POLICY.md#L29",
+      "quote": "**Don't submit unsolicited AI-generated PR reviews.**"
+    },
+    {
+      "file": "CONTRIBUTING.md",
+      "line": 29,
+      "url": "https://github.com/PostHog/posthog/blob/master/CONTRIBUTING.md#L29",
+      "quote": "- If AI helped write your contribution, read our [AI contributions policy](AI_POLICY.md) — we expect disclosure and full understanding of the code you submit."
+    }
+  ],
+  "findings": [
+    {
+      "id": "policy.ai-rules",
+      "severity": "warn",
+      "category": "policy",
+      "confidence": "heuristic",
+      "evidence": {
+        "file": ".github/pull_request_template.md",
+        "line": 121,
+        "url": "https://github.com/PostHog/posthog/blob/master/.github/pull_request_template.md#L121",
+        "quote": "- Do not add a human Co-authored-by just for the sake of attribution — if no human was involved in the changes, own it as agent-authored."
+      },
+      "message": "This repo sets limits on AI use (3 passages listed under \"What the repo says about AI use\"). They were not recognised as blocking, which is not the same as allowing this PR: read them and decide."
+    },
+    {
+      "id": "commit.ai-trailer",
+      "severity": "info",
+      "category": "commit",
+      "confidence": "heuristic",
+      "message": "Do not add AI Co-authored-by or \"Generated with\" lines to commits.",
+      "evidence": {
+        "file": ".github/pull_request_template.md",
+        "line": 121,
+        "url": "https://github.com/PostHog/posthog/blob/master/.github/pull_request_template.md#L121",
+        "quote": "- Do not add a human Co-authored-by just for the sake of attribution — if no human was involved in the changes, own it as agent-authored."
+      }
+    },
+    {
+      "id": "commit.convention",
+      "severity": "info",
+      "category": "commit",
+      "confidence": "heuristic",
+      "message": "Commits follow Conventional Commits.",
+      "evidence": {
+        "file": "AGENTS.md",
+        "line": 53,
+        "url": "https://github.com/PostHog/posthog/blob/master/AGENTS.md#L53",
+        "quote": "- Use [conventional commits](https://www.conventionalcommits.org/en/v1.0.0/) for all commit messages and PR titles."
+      }
+    },
+    {
+      "id": "body.issue-link",
+      "severity": "info",
+      "category": "body",
+      "confidence": "heuristic",
+      "message": "The PR template asks for a linked issue.",
+      "evidence": {
+        "file": ".github/pull_request_template.md",
+        "line": 9,
+        "url": "https://github.com/PostHog/posthog/blob/master/.github/pull_request_template.md#L9",
+        "quote": "<!-- Closes #ISSUE_ID -->"
+      }
+    },
+    {
+      "id": "body.ai-disclosure",
+      "severity": "info",
+      "category": "body",
+      "confidence": "heuristic",
+      "message": "Say which AI tool was used in the PR body.",
+      "evidence": {
+        "file": "AI_POLICY.md",
+        "line": 20,
+        "url": "https://github.com/PostHog/posthog/blob/master/AI_POLICY.md#L20",
+        "quote": "**Disclose AI usage.**"
+      }
+    },
+    {
+      "id": "body.template",
+      "severity": "info",
+      "category": "body",
+      "confidence": "heuristic",
+      "message": "PR template sections (.github/pull_request_template.md): Problem, Changes, How did you test this code?, Release status, Docs update, 🤖 Agent context."
+    }
+  ],
+  "conventions": {
+    "sampleSize": 30,
+    "medianDiffLines": 180,
+    "testRatio": 0.9,
+    "titlePattern": "type(scope): summary",
+    "titlePatternShare": 1
+  },
+  "gates": [],
+  "skipped": []
+}

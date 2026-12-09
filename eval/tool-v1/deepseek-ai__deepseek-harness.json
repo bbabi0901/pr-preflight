@@ -1,0 +1,73 @@
+{
+  "verdict": "warn",
+  "repo": "deepseek-ai/deepseek-harness",
+  "base": "master",
+  "policy": {
+    "aiLevel": "allowed",
+    "cla": false,
+    "dco": false,
+    "evidence": []
+  },
+  "aiPassages": [],
+  "findings": [
+    {
+      "id": "policy.unread",
+      "severity": "warn",
+      "category": "policy",
+      "confidence": "certain",
+      "evidence": {
+        "file": ".github/pull_request_template.md",
+        "line": 25,
+        "url": "https://img.shields.io/badge/䷼%20AI--DECLARATION-待填级别-e5e7eb?labelColor=e5e7eb",
+        "quote": "[![AI-DECLARATION: 待填级别](https://img.shields.io/badge/䷼%20AI--DECLARATION-待填级别-e5e7eb?labelColor=e5e7eb)](https://ai-declaration.md)"
+      },
+      "message": "This repo keeps rules at https://img.shields.io/badge/䷼%20AI--DECLARATION-待填级别-e5e7eb?labelColor=e5e7eb, which was not read. Read it before trusting this result: no finding here does not mean no rule."
+    },
+    {
+      "id": "body.issue-link",
+      "severity": "info",
+      "category": "body",
+      "confidence": "heuristic",
+      "message": "The PR template asks for a linked issue.",
+      "evidence": {
+        "file": ".github/pull_request_template.md",
+        "line": 5,
+        "url": "https://github.com/deepseek-ai/deepseek-harness/blob/master/.github/pull_request_template.md#L5",
+        "quote": "<!-- 引用同仓库 Issue：Fixes #N 或 Refs #N。 -->"
+      }
+    },
+    {
+      "id": "body.template",
+      "severity": "info",
+      "category": "body",
+      "confidence": "heuristic",
+      "message": "PR template sections (.github/pull_request_template.md): Motivation, Changes, Testing, AI Usage."
+    }
+  ],
+  "conventions": {
+    "sampleSize": 0,
+    "medianDiffLines": null,
+    "testRatio": null,
+    "titlePattern": null,
+    "titlePatternShare": null
+  },
+  "gates": [
+    {
+      "command": "pnpm typecheck:cross-check",
+      "source": ".github/workflows/ci.yml#L771"
+    },
+    {
+      "command": "pnpm check:node-compat",
+      "source": ".github/workflows/ci.yml#L1175"
+    },
+    {
+      "command": "pnpm typecheck",
+      "source": ".github/workflows/ci-master.yml#L394"
+    },
+    {
+      "command": "pnpm test",
+      "source": "AGENTS.md#L172"
+    }
+  ],
+  "skipped": []
+}

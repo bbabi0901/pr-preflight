@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "repo": "spring-projects/spring-boot",
+  "base": "main",
+  "policy": {
+    "aiLevel": "allowed",
+    "cla": false,
+    "dco": true,
+    "evidence": []
+  },
+  "aiPassages": [],
+  "findings": [
+    {
+      "id": "policy.unread",
+      "severity": "info",
+      "category": "policy",
+      "confidence": "certain",
+      "message": "No contributing guide was found in this repo or its organisation defaults. Rules may live on a website or wiki."
+    },
+    {
+      "id": "commit.signoff",
+      "severity": "info",
+      "category": "commit",
+      "confidence": "heuristic",
+      "message": "Sign off every commit (git commit -s)."
+    }
+  ],
+  "conventions": {
+    "sampleSize": 30,
+    "medianDiffLines": 15,
+    "testRatio": 0.63,
+    "titlePattern": null,
+    "titlePatternShare": null
+  },
+  "gates": [],
+  "skipped": []
+}

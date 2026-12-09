@@ -1,0 +1,30 @@
+{
+  "verdict": "pass",
+  "repo": "microsoft/markitdown",
+  "base": "main",
+  "policy": {
+    "aiLevel": "unspecified",
+    "cla": false,
+    "dco": false,
+    "evidence": []
+  },
+  "aiPassages": [],
+  "findings": [
+    {
+      "id": "policy.unread",
+      "severity": "info",
+      "category": "policy",
+      "confidence": "certain",
+      "message": "No contributing guide was found in this repo or its organisation defaults. Rules may live on a website or wiki."
+    }
+  ],
+  "conventions": {
+    "sampleSize": 30,
+    "medianDiffLines": 64,
+    "testRatio": 0.63,
+    "titlePattern": "type(scope): summary",
+    "titlePatternShare": 0.63
+  },
+  "gates": [],
+  "skipped": []
+}

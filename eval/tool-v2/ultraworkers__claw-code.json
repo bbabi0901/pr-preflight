@@ -1,0 +1,39 @@
+{
+  "verdict": "pass",
+  "repo": "ultraworkers/claw-code",
+  "base": "main",
+  "policy": {
+    "aiLevel": "allowed",
+    "cla": false,
+    "dco": false,
+    "evidence": []
+  },
+  "aiPassages": [],
+  "findings": [
+    {
+      "id": "body.template",
+      "severity": "info",
+      "category": "body",
+      "confidence": "heuristic",
+      "message": "PR template sections (.github/PULL_REQUEST_TEMPLATE.md): Summary, Anti-slop triage, Verification, Resolution gate."
+    }
+  ],
+  "conventions": {
+    "sampleSize": 30,
+    "medianDiffLines": 24,
+    "testRatio": 0.17,
+    "titlePattern": "type(scope): summary",
+    "titlePatternShare": 0.93
+  },
+  "gates": [
+    {
+      "command": "cargo fmt --all --check",
+      "source": ".github/workflows/rust-ci.yml#L100"
+    },
+    {
+      "command": "cargo test --verbose",
+      "source": ".github/workflows/rust.yml#L25"
+    }
+  ],
+  "skipped": []
+}

@@ -1,0 +1,107 @@
+{
+  "verdict": "pass",
+  "repo": "morluto/rea",
+  "base": "main",
+  "policy": {
+    "aiLevel": "allowed",
+    "cla": false,
+    "dco": false,
+    "evidence": [
+      {
+        "file": "CONTRIBUTING.md",
+        "line": 90,
+        "url": "https://github.com/morluto/rea/blob/main/CONTRIBUTING.md#L90",
+        "quote": "AI-assisted contributions are welcome. Every PR must have a human owner who"
+      }
+    ]
+  },
+  "aiPassages": [
+    {
+      "file": ".github/pull_request_template.md",
+      "line": 115,
+      "url": "https://github.com/morluto/rea/blob/main/.github/pull_request_template.md#L115",
+      "quote": "- [ ] I reviewed the final diff and relevant existing code, understand the change and its edge cases, and take responsibility for the complete PR, including AI-assisted work."
+    },
+    {
+      "file": "CONTRIBUTING.md",
+      "line": 90,
+      "url": "https://github.com/morluto/rea/blob/main/CONTRIBUTING.md#L90",
+      "quote": "AI-assisted contributions are welcome. Every PR must have a human owner who"
+    },
+    {
+      "file": "CONTRIBUTING.md",
+      "line": 137,
+      "url": "https://github.com/morluto/rea/blob/main/CONTRIBUTING.md#L137",
+      "quote": "it or require another human sign-off. AI agents must leave human declarations to"
+    }
+  ],
+  "findings": [
+    {
+      "id": "commit.convention",
+      "severity": "info",
+      "category": "commit",
+      "confidence": "heuristic",
+      "message": "Commits follow Conventional Commits.",
+      "evidence": {
+        "file": "CONTRIBUTING.md",
+        "line": 120,
+        "url": "https://github.com/morluto/rea/blob/main/CONTRIBUTING.md#L120",
+        "quote": "Pull request titles must match the Conventional Commits check in"
+      }
+    },
+    {
+      "id": "body.issue-link",
+      "severity": "info",
+      "category": "body",
+      "confidence": "heuristic",
+      "message": "The PR template asks for a linked issue.",
+      "evidence": {
+        "file": ".github/pull_request_template.md",
+        "line": 9,
+        "url": "https://github.com/morluto/rea/blob/main/.github/pull_request_template.md#L9",
+        "quote": "with \"Fixes #123\" when applicable. Keep the prior behavior, expected contract,"
+      }
+    },
+    {
+      "id": "body.template",
+      "severity": "info",
+      "category": "body",
+      "confidence": "heuristic",
+      "message": "PR template sections (.github/pull_request_template.md): Summary, Problem and expected behavior, Change and scope, Contract and boundary impact, Evidence and regression coverage, Validation performed, Compatibility, safety, and release, Author readiness, Author checklist (completed by the PR author before requesting review)."
+    }
+  ],
+  "conventions": {
+    "sampleSize": 14,
+    "medianDiffLines": 78,
+    "testRatio": 0.93,
+    "titlePattern": "type(scope): summary",
+    "titlePatternShare": 1
+  },
+  "gates": [
+    {
+      "command": "npm run format:check",
+      "source": ".github/workflows/ci.yml#L278"
+    },
+    {
+      "command": "npm run docs:check",
+      "source": ".github/workflows/ci.yml#L1301"
+    },
+    {
+      "command": "npm run check:fast",
+      "source": "AGENTS.md#L65"
+    },
+    {
+      "command": "npm run check:pr",
+      "source": "AGENTS.md#L68"
+    },
+    {
+      "command": "npm run deps:check",
+      "source": "CONTRIBUTING.md#L391"
+    },
+    {
+      "command": "npm run metadata:check",
+      "source": "CONTRIBUTING.md#L391"
+    }
+  ],
+  "skipped": []
+}

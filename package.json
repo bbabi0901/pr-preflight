@@ -21,6 +21,7 @@
     "prepare": "tsc",
     "test": "vitest run",
     "record": "node --experimental-strip-types scripts/record-fixtures.ts",
+    "eval": "node --experimental-strip-types scripts/eval.ts",
     "prepublishOnly": "npm run build && npm test"
   },
   "keywords": [

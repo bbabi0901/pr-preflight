@@ -1,0 +1,51 @@
+{
+  "verdict": "pass",
+  "repo": "react/react-native",
+  "base": "main",
+  "policy": {
+    "aiLevel": "allowed",
+    "cla": false,
+    "dco": false,
+    "evidence": []
+  },
+  "aiPassages": [],
+  "findings": [
+    {
+      "id": "body.template",
+      "severity": "info",
+      "category": "body",
+      "confidence": "heuristic",
+      "message": "PR template sections (.github/PULL_REQUEST_TEMPLATE.md): Summary:, Changelog:, Test Plan:."
+    }
+  ],
+  "conventions": {
+    "sampleSize": 30,
+    "medianDiffLines": 124,
+    "testRatio": 0.8,
+    "titlePattern": null,
+    "titlePatternShare": null
+  },
+  "gates": [
+    {
+      "command": "yarn flow-check",
+      "source": "AGENTS.md#L41"
+    },
+    {
+      "command": "yarn format-check",
+      "source": "AGENTS.md#L43"
+    },
+    {
+      "command": "yarn lint",
+      "source": "AGENTS.md#L40"
+    },
+    {
+      "command": "yarn format",
+      "source": "AGENTS.md#L42"
+    },
+    {
+      "command": "yarn test-generated-typescript",
+      "source": "AGENTS.md#L76"
+    }
+  ],
+  "skipped": []
+}

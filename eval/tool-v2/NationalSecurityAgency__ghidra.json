@@ -1,0 +1,56 @@
+{
+  "verdict": "warn",
+  "repo": "NationalSecurityAgency/ghidra",
+  "base": "master",
+  "policy": {
+    "aiLevel": "allowed",
+    "cla": false,
+    "dco": false,
+    "evidence": [
+      {
+        "file": "CONTRIBUTING.md",
+        "line": 40,
+        "url": "https://github.com/NationalSecurityAgency/ghidra/blob/master/CONTRIBUTING.md#L40",
+        "quote": "Architecture Decision Record (ADR) with your pull request. AI-generated unit tests should only"
+      }
+    ]
+  },
+  "aiPassages": [
+    {
+      "file": "CONTRIBUTING.md",
+      "line": 38,
+      "url": "https://github.com/NationalSecurityAgency/ghidra/blob/master/CONTRIBUTING.md#L38",
+      "quote": "- If using \"AI\" to assist in development, please apply extra scrutiny to its suggestions, in terms"
+    },
+    {
+      "file": "CONTRIBUTING.md",
+      "line": 40,
+      "url": "https://github.com/NationalSecurityAgency/ghidra/blob/master/CONTRIBUTING.md#L40",
+      "quote": "Architecture Decision Record (ADR) with your pull request. AI-generated unit tests should only"
+    }
+  ],
+  "findings": [
+    {
+      "id": "policy.ai-rules",
+      "severity": "warn",
+      "category": "policy",
+      "confidence": "heuristic",
+      "evidence": {
+        "file": "CONTRIBUTING.md",
+        "line": 40,
+        "url": "https://github.com/NationalSecurityAgency/ghidra/blob/master/CONTRIBUTING.md#L40",
+        "quote": "Architecture Decision Record (ADR) with your pull request. AI-generated unit tests should only"
+      },
+      "message": "This repo sets limits on AI use (1 passage listed under \"What the repo says about AI use\"). They were not recognised as blocking, which is not the same as allowing this PR: read them and decide."
+    }
+  ],
+  "conventions": {
+    "sampleSize": 30,
+    "medianDiffLines": 13,
+    "testRatio": 0.07,
+    "titlePattern": null,
+    "titlePatternShare": null
+  },
+  "gates": [],
+  "skipped": []
+}

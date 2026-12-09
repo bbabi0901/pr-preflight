@@ -1,0 +1,62 @@
+{
+  "verdict": "pass",
+  "repo": "elastic/elasticsearch",
+  "base": "main",
+  "policy": {
+    "aiLevel": "allowed",
+    "cla": true,
+    "dco": false,
+    "evidence": []
+  },
+  "aiPassages": [
+    {
+      "file": "AGENTS.md",
+      "line": 162,
+      "url": "https://github.com/elastic/elasticsearch/blob/main/AGENTS.md#L162",
+      "quote": "- Do not add \"Co-Authored-By\" or any AI attribution trailers to commit messages, by any means—including `--trailer`, `-m`, or any other git flag. commit messages should adhere to the 50/72 rule: use a maximum of 50 columns for the commit..."
+    },
+    {
+      "file": "CONTRIBUTING.md",
+      "line": 926,
+      "url": "https://github.com/elastic/elasticsearch/blob/main/CONTRIBUTING.md#L926",
+      "quote": "contributions. You may use LLMs to assist with your contribution, but you must"
+    }
+  ],
+  "findings": [
+    {
+      "id": "policy.cla",
+      "severity": "info",
+      "category": "policy",
+      "confidence": "heuristic",
+      "evidence": {
+        "file": "CONTRIBUTING.md",
+        "line": 91,
+        "url": "https://github.com/elastic/elasticsearch/blob/main/CONTRIBUTING.md#L91",
+        "quote": "2. Sign the Contributor License Agreement"
+      },
+      "message": "This repo requires a signed Contributor License Agreement before a PR can merge."
+    },
+    {
+      "id": "commit.ai-trailer",
+      "severity": "info",
+      "category": "commit",
+      "confidence": "heuristic",
+      "message": "Do not add AI Co-authored-by or \"Generated with\" lines to commits.",
+      "evidence": {
+        "file": "AGENTS.md",
+        "line": 162,
+        "url": "https://github.com/elastic/elasticsearch/blob/main/AGENTS.md#L162",
+        "quote": "- Do not add \"Co-Authored-By\" or any AI attribution trailers to commit messages, by any means—including `--trailer`, `-m`, or any other git flag. commit messages should adhere to the 50/72 rule: use a maximum of 50 columns for the commit..."
+      }
+    }
+  ],
+  "conventions": {
+    "sampleSize": 30,
+    "medianDiffLines": 186,
+    "testRatio": 0.67,
+    "titlePattern": null,
+    "titlePatternShare": null
+  },
+  "gates": [],
+  "skipped": []
+}

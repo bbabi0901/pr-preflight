@@ -1,0 +1,27 @@
+{
+  "verdict": "pass",
+  "repo": "openai/codex",
+  "base": "main",
+  "policy": {
+    "aiLevel": "unspecified",
+    "cla": false,
+    "dco": false,
+    "evidence": []
+  },
+  "aiPassages": [],
+  "findings": [],
+  "conventions": {
+    "sampleSize": 0,
+    "medianDiffLines": null,
+    "testRatio": null,
+    "titlePattern": null,
+    "titlePatternShare": null
+  },
+  "gates": [
+    {
+      "command": "just test-github-scripts",
+      "source": ".github/workflows/bazel.yml#L76"
+    }
+  ],
+  "skipped": []
+}

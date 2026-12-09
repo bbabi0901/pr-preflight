@@ -1,0 +1,43 @@
+{
+  "verdict": "pass",
+  "repo": "fatedier/frp",
+  "base": "dev",
+  "policy": {
+    "aiLevel": "allowed",
+    "cla": false,
+    "dco": false,
+    "evidence": []
+  },
+  "aiPassages": [],
+  "findings": [
+    {
+      "id": "policy.unread",
+      "severity": "info",
+      "category": "policy",
+      "confidence": "certain",
+      "message": "No contributing guide was found in this repo or its organisation defaults. Rules may live on a website or wiki."
+    }
+  ],
+  "conventions": {
+    "sampleSize": 20,
+    "medianDiffLines": 73,
+    "testRatio": 0.5,
+    "titlePattern": "type(scope): summary",
+    "titlePatternShare": 0.8
+  },
+  "gates": [
+    {
+      "command": "make fmt",
+      "source": "AGENTS.md#L18"
+    },
+    {
+      "command": "make fmt-more",
+      "source": "AGENTS.md#L19"
+    },
+    {
+      "command": "make test",
+      "source": "AGENTS.md#L12"
+    }
+  ],
+  "skipped": []
+}

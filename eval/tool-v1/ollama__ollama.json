@@ -1,0 +1,39 @@
+{
+  "verdict": "pass",
+  "repo": "ollama/ollama",
+  "base": "main",
+  "policy": {
+    "aiLevel": "allowed",
+    "cla": false,
+    "dco": false,
+    "evidence": []
+  },
+  "aiPassages": [],
+  "findings": [],
+  "conventions": {
+    "sampleSize": 30,
+    "medianDiffLines": 78,
+    "testRatio": 0.8,
+    "titlePattern": "type(scope): summary",
+    "titlePatternShare": 0.73
+  },
+  "gates": [
+    {
+      "command": "npm test",
+      "source": ".github/workflows/test.yaml#L447"
+    },
+    {
+      "command": "go test -count=1 -bench=. -benchtime=1x ./...",
+      "source": ".github/workflows/test.yaml#L468"
+    },
+    {
+      "command": "go test -count=1 -tags updater_live ./app/...",
+      "source": ".github/workflows/test.yaml#L472"
+    },
+    {
+      "command": "go test -race -count=1 ./...",
+      "source": ".github/workflows/test.yaml#L514"
+    }
+  ],
+  "skipped": []
+}

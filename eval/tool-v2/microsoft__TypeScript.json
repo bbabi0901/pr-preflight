@@ -1,0 +1,156 @@
+{
+  "verdict": "warn",
+  "repo": "microsoft/TypeScript",
+  "base": "main",
+  "policy": {
+    "aiLevel": "disclosure",
+    "cla": true,
+    "dco": false,
+    "evidence": [
+      {
+        "file": "CONTRIBUTING.md",
+        "line": 22,
+        "url": "https://github.com/microsoft/TypeScript/blob/main/CONTRIBUTING.md#L22",
+        "quote": "Use of AI tools to *assist* you in writing a PR doesn't need disclosure, though you may if you feel that's helpful."
+      }
+    ]
+  },
+  "aiPassages": [
+    {
+      "file": "CONTRIBUTING.md",
+      "line": 5,
+      "url": "https://github.com/microsoft/TypeScript/blob/main/CONTRIBUTING.md#L5",
+      "quote": "Quick ground rules on AI usage:"
+    },
+    {
+      "file": "CONTRIBUTING.md",
+      "line": 6,
+      "url": "https://github.com/microsoft/TypeScript/blob/main/CONTRIBUTING.md#L6",
+      "quote": "* Don't use AI to do anything \"at scale\" in this repo (e.g. creating large numbers of issues, PRs, or comments) unless you've discussed with a maintainer first. Feel free to log an issue to discuss as a starting point."
+    },
+    {
+      "file": "CONTRIBUTING.md",
+      "line": 21,
+      "url": "https://github.com/microsoft/TypeScript/blob/main/CONTRIBUTING.md#L21",
+      "quote": "You may use AI tools to assist in PR authorship."
+    },
+    {
+      "file": "CONTRIBUTING.md",
+      "line": 22,
+      "url": "https://github.com/microsoft/TypeScript/blob/main/CONTRIBUTING.md#L22",
+      "quote": "Use of AI tools to *assist* you in writing a PR doesn't need disclosure, though you may if you feel that's helpful."
+    },
+    {
+      "file": "CONTRIBUTING.md",
+      "line": 24,
+      "url": "https://github.com/microsoft/TypeScript/blob/main/CONTRIBUTING.md#L24",
+      "quote": "If you're considering fixing an issue *solely* using a coding agent with no special instructions, please ask a maintainer to do this instead (just leave a comment in the issue)."
+    },
+    {
+      "file": "CONTRIBUTING.md",
+      "line": 32,
+      "url": "https://github.com/microsoft/TypeScript/blob/main/CONTRIBUTING.md#L32",
+      "quote": "If you want to use AI to fill out the bug report form, please instead use the [TypeScript Report Issue Skill](https://github.com/microsoft/typescript-skills/blob/main/plugins/typescript/skills/typescript-report-issue/SKILL.md) which has ..."
+    },
+    {
+      "file": "CONTRIBUTING.md",
+      "line": 40,
+      "url": "https://github.com/microsoft/TypeScript/blob/main/CONTRIBUTING.md#L40",
+      "quote": "These rules are only for coding agents working autonomously; humans do not need to read them."
+    },
+    {
+      "file": "CONTRIBUTING.md",
+      "line": 47,
+      "url": "https://github.com/microsoft/TypeScript/blob/main/CONTRIBUTING.md#L47",
+      "quote": "- You are Copilot Coding Agent, which is presumptively operating on assigned tasks"
+    }
+  ],
+  "findings": [
+    {
+      "id": "policy.ai-rules",
+      "severity": "warn",
+      "category": "policy",
+      "confidence": "heuristic",
+      "evidence": {
+        "file": "CONTRIBUTING.md",
+        "line": 6,
+        "url": "https://github.com/microsoft/TypeScript/blob/main/CONTRIBUTING.md#L6",
+        "quote": "* Don't use AI to do anything \"at scale\" in this repo (e.g. creating large numbers of issues, PRs, or comments) unless you've discussed with a maintainer first. Feel free to log an issue to discuss as a starting point."
+      },
+      "message": "This repo sets limits on AI use (2 passages listed under \"What the repo says about AI use\"). They were not recognised as blocking, which is not the same as allowing this PR: read them and decide."
+    },
+    {
+      "id": "policy.cla",
+      "severity": "info",
+      "category": "policy",
+      "confidence": "heuristic",
+      "evidence": {
+        "file": "CONTRIBUTING.md",
+        "line": 184,
+        "url": "https://github.com/microsoft/TypeScript/blob/main/CONTRIBUTING.md#L184",
+        "quote": "that cover the change. A Contributor License Agreement is required and is"
+      },
+      "message": "This repo requires a signed Contributor License Agreement before a PR can merge."
+    },
+    {
+      "id": "body.issue-link",
+      "severity": "info",
+      "category": "body",
+      "confidence": "heuristic",
+      "message": "The PR template asks for a linked issue.",
+      "evidence": {
+        "file": ".github/pull_request_template.md",
+        "line": 19,
+        "url": "https://github.com/microsoft/TypeScript/blob/main/.github/pull_request_template.md#L19",
+        "quote": "Fixes #"
+      }
+    },
+    {
+      "id": "body.ai-disclosure",
+      "severity": "info",
+      "category": "body",
+      "confidence": "heuristic",
+      "message": "Say which AI tool was used in the PR body.",
+      "evidence": {
+        "file": "CONTRIBUTING.md",
+        "line": 22,
+        "url": "https://github.com/microsoft/TypeScript/blob/main/CONTRIBUTING.md#L22",
+        "quote": "Use of AI tools to *assist* you in writing a PR doesn't need disclosure, though you may if you feel that's helpful."
+      }
+    }
+  ],
+  "conventions": {
+    "sampleSize": 22,
+    "medianDiffLines": 203,
+    "testRatio": 0.95,
+    "titlePattern": null,
+    "titlePatternShare": null
+  },
+  "gates": [
+    {
+      "command": "npx hereby check:format",
+      "source": ".github/workflows/ci.yml#L329"
+    },
+    {
+      "command": "npx hereby check:scripts",
+      "source": ".github/workflows/ci.yml#L341"
+    },
+    {
+      "command": "npx hereby check:herebyfile",
+      "source": ".github/workflows/ci.yml#L389"
+    },
+    {
+      "command": "npx hereby typescript:check-platforms",
+      "source": ".github/workflows/ci.yml#L392"
+    },
+    {
+      "command": "npx hereby lint",
+      "source": ".github/workflows/ci.yml#L316"
+    },
+    {
+      "command": "npx hereby test:tsc",
+      "source": ".github/workflows/ci.yml#L169"
+    }
+  ],
+  "skipped": []
+}

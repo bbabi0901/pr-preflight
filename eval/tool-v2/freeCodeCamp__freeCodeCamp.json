@@ -1,0 +1,36 @@
+{
+  "verdict": "pass",
+  "repo": "freeCodeCamp/freeCodeCamp",
+  "base": "main",
+  "policy": {
+    "aiLevel": "unspecified",
+    "cla": false,
+    "dco": false,
+    "evidence": []
+  },
+  "aiPassages": [],
+  "findings": [
+    {
+      "id": "body.issue-link",
+      "severity": "info",
+      "category": "body",
+      "confidence": "heuristic",
+      "message": "The PR template asks for a linked issue.",
+      "evidence": {
+        "file": ".github/PULL_REQUEST_TEMPLATE.md",
+        "line": 12,
+        "url": "https://github.com/freeCodeCamp/freeCodeCamp/blob/main/.github/PULL_REQUEST_TEMPLATE.md#L12",
+        "quote": "Closes #XXXXX"
+      }
+    }
+  ],
+  "conventions": {
+    "sampleSize": 30,
+    "medianDiffLines": 41,
+    "testRatio": 0.1,
+    "titlePattern": "type(scope): summary",
+    "titlePatternShare": 1
+  },
+  "gates": [],
+  "skipped": []
+}

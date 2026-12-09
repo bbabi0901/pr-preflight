@@ -1,0 +1,36 @@
+{
+  "verdict": "pass",
+  "repo": "tensorflow/tensorflow",
+  "base": "master",
+  "policy": {
+    "aiLevel": "unspecified",
+    "cla": true,
+    "dco": false,
+    "evidence": []
+  },
+  "aiPassages": [],
+  "findings": [
+    {
+      "id": "policy.cla",
+      "severity": "info",
+      "category": "policy",
+      "confidence": "heuristic",
+      "evidence": {
+        "file": "CONTRIBUTING.md",
+        "line": 10,
+        "url": "https://github.com/tensorflow/tensorflow/blob/master/CONTRIBUTING.md#L10",
+        "quote": "[Contributor License Agreement (CLA)](https://cla.developers.google.com/)."
+      },
+      "message": "This repo requires a signed Contributor License Agreement before a PR can merge."
+    }
+  ],
+  "conventions": {
+    "sampleSize": 5,
+    "medianDiffLines": 82,
+    "testRatio": 0.6,
+    "titlePattern": null,
+    "titlePatternShare": null
+  },
+  "gates": [],
+  "skipped": []
+}

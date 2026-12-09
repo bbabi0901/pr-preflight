@@ -1,0 +1,107 @@
+{
+  "verdict": "pass",
+  "repo": "JuliusBrussee/caveman",
+  "base": "main",
+  "policy": {
+    "aiLevel": "allowed",
+    "cla": true,
+    "dco": true,
+    "evidence": [
+      {
+        "file": "docs/CONTRIBUTING_PROFILES.md",
+        "line": 7,
+        "url": "https://github.com/JuliusBrussee/caveman/blob/main/docs/CONTRIBUTING_PROFILES.md#L7",
+        "quote": "AI coding harness through an existing wire protocol and hook surface."
+      }
+    ]
+  },
+  "aiPassages": [
+    {
+      "file": "AGENTS.md",
+      "line": 137,
+      "url": "https://github.com/JuliusBrussee/caveman/blob/main/AGENTS.md#L137",
+      "quote": "- [`caveman-ai/caveman-code`](https://github.com/caveman-ai/caveman-code) — Desktop, CLI (`@caveman-ai/code`), Web, and Mobile coding agent"
+    },
+    {
+      "file": "docs/CONTRIBUTING_PROFILES.md",
+      "line": 7,
+      "url": "https://github.com/JuliusBrussee/caveman/blob/main/docs/CONTRIBUTING_PROFILES.md#L7",
+      "quote": "AI coding harness through an existing wire protocol and hook surface."
+    }
+  ],
+  "findings": [
+    {
+      "id": "policy.cla",
+      "severity": "info",
+      "category": "policy",
+      "confidence": "heuristic",
+      "evidence": {
+        "file": "CONTRIBUTING.md",
+        "line": 21,
+        "url": "https://github.com/JuliusBrussee/caveman/blob/main/CONTRIBUTING.md#L21",
+        "quote": "That appends a `Signed-off-by: Your Name <your@email>` trailer. No CLA, no forms."
+      },
+      "message": "This repo requires a signed Contributor License Agreement before a PR can merge."
+    },
+    {
+      "id": "commit.signoff",
+      "severity": "info",
+      "category": "commit",
+      "confidence": "heuristic",
+      "message": "Sign off every commit (git commit -s).",
+      "evidence": {
+        "file": "CONTRIBUTING.md",
+        "line": 11,
+        "url": "https://github.com/JuliusBrussee/caveman/blob/main/CONTRIBUTING.md#L11",
+        "quote": "## Sign your commits (DCO)"
+      }
+    },
+    {
+      "id": "commit.convention",
+      "severity": "info",
+      "category": "commit",
+      "confidence": "heuristic",
+      "message": "Commits follow Conventional Commits.",
+      "evidence": {
+        "file": "AGENTS.md",
+        "line": 117,
+        "url": "https://github.com/JuliusBrussee/caveman/blob/main/AGENTS.md#L117",
+        "quote": "directly to `main`."
+      }
+    }
+  ],
+  "conventions": {
+    "sampleSize": 30,
+    "medianDiffLines": 76,
+    "testRatio": 0.77,
+    "titlePattern": "type(scope): summary",
+    "titlePatternShare": 0.9
+  },
+  "gates": [
+    {
+      "command": "npm test",
+      "source": ".github/workflows/ci.yml#L186"
+    },
+    {
+      "command": "go test ./engine/... ./proxy/... ./shared/...",
+      "source": ".github/workflows/ci.yml#L197"
+    },
+    {
+      "command": "go test ./...",
+      "source": ".github/workflows/engine-ci.yml#L30"
+    },
+    {
+      "command": "pnpm --dir packages/middleware/typescript test:consumer",
+      "source": ".github/workflows/engine-ci.yml#L184"
+    },
+    {
+      "command": "npm --prefix extension test",
+      "source": ".github/workflows/engine-ci.yml#L288"
+    },
+    {
+      "command": "npm run test:windows",
+      "source": ".github/workflows/engine-ci.yml#L289"
+    }
+  ],
+  "skipped": []
+}

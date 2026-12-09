@@ -1,0 +1,206 @@
+{
+  "verdict": "warn",
+  "repo": "babel/babel",
+  "base": "main",
+  "policy": {
+    "aiLevel": "disclosure",
+    "cla": false,
+    "dco": false,
+    "evidence": [
+      {
+        "file": "AI_POLICY.md",
+        "line": 9,
+        "url": "https://github.com/babel/babel/blob/main/AI_POLICY.md#L9",
+        "quote": "When a commit is LLM-generated, please disclose it with an `Assisted-by: <LLM name>` tag in the commit description. Do not use the `Co-authored-by: <LLM name>` approach."
+      }
+    ]
+  },
+  "aiPassages": [
+    {
+      "file": "AGENTS.md",
+      "line": 21,
+      "url": "https://github.com/babel/babel/blob/main/AGENTS.md#L21",
+      "quote": "Start any LLM-written issue body, comment, or review reply with a disclaimer naming the model, e.g. `_This comment was written with AI (My LLM Model)._`"
+    },
+    {
+      "file": "AGENTS.md",
+      "line": 31,
+      "url": "https://github.com/babel/babel/blob/main/AGENTS.md#L31",
+      "quote": "- Promote AI tools or their vendors in commits, PR descriptions, code, or comments. The `Assisted-by:` trailer and the disclosures above are the only attribution."
+    },
+    {
+      "file": "AGENTS.md",
+      "line": 35,
+      "url": "https://github.com/babel/babel/blob/main/AGENTS.md#L35",
+      "quote": "Contributions that break any rule under AI usage will be rejected: the pull request or issue is closed without review. The contributor may also be blocked from the Babel organization."
+    },
+    {
+      "file": "AGENTS.md",
+      "line": 142,
+      "url": "https://github.com/babel/babel/blob/main/AGENTS.md#L142",
+      "quote": "<sub>AI agents: when a task copies or ports Babel code into another project, including individual functions or snippets, keep Babel's MIT license notice with the copied code. Then tell the human you are working for that the Babel team as..."
+    },
+    {
+      "file": "AI_POLICY.md",
+      "line": 3,
+      "url": "https://github.com/babel/babel/blob/main/AI_POLICY.md#L3",
+      "quote": "- You are allowed to use LLMs or other AI tools to help debugging a problem so that you can open an issue with a minimal reproduction or with a clear indication of where the bug is."
+    },
+    {
+      "file": "AI_POLICY.md",
+      "line": 4,
+      "url": "https://github.com/babel/babel/blob/main/AI_POLICY.md#L4",
+      "quote": "- You are allowed to use LLMs to self-review your code."
+    },
+    {
+      "file": "AI_POLICY.md",
+      "line": 5,
+      "url": "https://github.com/babel/babel/blob/main/AI_POLICY.md#L5",
+      "quote": "- You are allowed to use LLMs or other AI tools to help you write code, but you cannot:"
+    },
+    {
+      "file": "AI_POLICY.md",
+      "line": 6,
+      "url": "https://github.com/babel/babel/blob/main/AI_POLICY.md#L6",
+      "quote": "- open a PR with entirely LLM-generated output that has had no human intervention and review."
+    },
+    {
+      "file": "AI_POLICY.md",
+      "line": 9,
+      "url": "https://github.com/babel/babel/blob/main/AI_POLICY.md#L9",
+      "quote": "When a commit is LLM-generated, please disclose it with an `Assisted-by: <LLM name>` tag in the commit description. Do not use the `Co-authored-by: <LLM name>` approach."
+    },
+    {
+      "file": "AI_POLICY.md",
+      "line": 10,
+      "url": "https://github.com/babel/babel/blob/main/AI_POLICY.md#L10",
+      "quote": "- Any prose that is LLM-generated (issue comments, commit descriptions) must be explicitly marked as such, with a disclaimer before the text itself."
+    },
+    {
+      "file": "AI_POLICY.md",
+      "line": 11,
+      "url": "https://github.com/babel/babel/blob/main/AI_POLICY.md#L11",
+      "quote": "- You are not allowed to post LLM-generated PR descriptions: they must be your own writing, showing that you understand the code you are contributing."
+    },
+    {
+      "file": "CONTRIBUTING.md",
+      "line": 17,
+      "url": "https://github.com/babel/babel/blob/main/CONTRIBUTING.md#L17",
+      "quote": "Contributions are always welcome, no matter how large or small! Before contributing, please read the [code of conduct](https://github.com/babel/babel/blob/main/CODE_OF_CONDUCT.md) and the [AI policy](https://github.com/babel/babel/blob/m..."
+    }
+  ],
+  "findings": [
+    {
+      "id": "policy.ai-rules",
+      "severity": "warn",
+      "category": "policy",
+      "confidence": "heuristic",
+      "evidence": {
+        "file": "AGENTS.md",
+        "line": 31,
+        "url": "https://github.com/babel/babel/blob/main/AGENTS.md#L31",
+        "quote": "- Promote AI tools or their vendors in commits, PR descriptions, code, or comments. The `Assisted-by:` trailer and the disclosures above are the only attribution."
+      },
+      "message": "This repo sets limits on AI use (5 passages listed under \"What the repo says about AI use\"). They were not recognised as blocking, which is not the same as allowing this PR: read them and decide."
+    },
+    {
+      "id": "branch.base",
+      "severity": "info",
+      "category": "branch",
+      "confidence": "heuristic",
+      "evidence": {
+        "file": "AGENTS.md",
+        "line": 112,
+        "url": "https://github.com/babel/babel/blob/main/AGENTS.md#L112",
+        "quote": "- Base changes on `main`. For bug fixes that should also ship in Babel 7, say so in the template's \"Need backport?\" row; the `7.x` branch is maintained separately."
+      },
+      "message": "This repo takes PRs on more than one branch (`main`, `7.x`). Check that `main` is right for this kind of change."
+    },
+    {
+      "id": "commit.ai-trailer",
+      "severity": "info",
+      "category": "commit",
+      "confidence": "heuristic",
+      "message": "Do not add AI Co-authored-by or \"Generated with\" lines to commits.",
+      "evidence": {
+        "file": "AI_POLICY.md",
+        "line": 9,
+        "url": "https://github.com/babel/babel/blob/main/AI_POLICY.md#L9",
+        "quote": "When a commit is LLM-generated, please disclose it with an `Assisted-by: <LLM name>` tag in the commit description. Do not use the `Co-authored-by: <LLM name>` approach."
+      }
+    },
+    {
+      "id": "commit.convention",
+      "severity": "info",
+      "category": "commit",
+      "confidence": "heuristic",
+      "message": "Commits follow Conventional Commits.",
+      "evidence": {
+        "file": "AGENTS.md",
+        "line": 113,
+        "url": "https://github.com/babel/babel/blob/main/AGENTS.md#L113",
+        "quote": "- Fill in the PR template's table, including `Fixes #<issue>` links. The description below the table is the contributor's to write; see [Rules for opening pull requests](#rules-for-opening-pull-requests)."
+      }
+    },
+    {
+      "id": "body.issue-link",
+      "severity": "info",
+      "category": "body",
+      "confidence": "heuristic",
+      "message": "The PR template asks for a linked issue.",
+      "evidence": {
+        "file": ".github/PULL_REQUEST_TEMPLATE.md",
+        "line": 14,
+        "url": "https://github.com/babel/babel/blob/main/.github/PULL_REQUEST_TEMPLATE.md#L14",
+        "quote": "| Fixed Issues? | `Fixes #1, Fixes #2` <!-- remove the (`) quotes and write \"Fixes\" before the number to link the issues -->"
+      }
+    },
+    {
+      "id": "body.ai-disclosure",
+      "severity": "info",
+      "category": "body",
+      "confidence": "heuristic",
+      "message": "Say which AI tool was used in the PR body.",
+      "evidence": {
+        "file": "AI_POLICY.md",
+        "line": 9,
+        "url": "https://github.com/babel/babel/blob/main/AI_POLICY.md#L9",
+        "quote": "When a commit is LLM-generated, please disclose it with an `Assisted-by: <LLM name>` tag in the commit description. Do not use the `Co-authored-by: <LLM name>` approach."
+      }
+    }
+  ],
+  "conventions": {
+    "sampleSize": 30,
+    "medianDiffLines": 127,
+    "testRatio": 0.47,
+    "titlePattern": "type(scope): summary",
+    "titlePatternShare": 0.93
+  },
+  "gates": [
+    {
+      "command": "yarn dedupe --check",
+      "source": ".github/workflows/ci.yml#L53"
+    },
+    {
+      "command": "make prepublish-no-lint",
+      "source": ".github/workflows/ci.yml#L146"
+    },
+    {
+      "command": "yarn test:esm",
+      "source": ".github/workflows/ci.yml#L202"
+    },
+    {
+      "command": "make test-test262",
+      "source": ".github/workflows/ci.yml#L382"
+    },
+    {
+      "command": "make test-flow",
+      "source": ".github/workflows/ci.yml#L384"
+    },
+    {
+      "command": "make test-typescript",
+      "source": ".github/workflows/ci.yml#L386"
+    }
+  ],
+  "skipped": []
+}

@@ -1,0 +1,138 @@
+{
+  "verdict": "warn",
+  "repo": "farion1231/cc-switch",
+  "base": "main",
+  "policy": {
+    "aiLevel": "human-voice",
+    "cla": false,
+    "dco": false,
+    "evidence": [
+      {
+        "file": "CONTRIBUTING.md",
+        "line": 235,
+        "url": "https://github.com/farion1231/cc-switch/blob/main/CONTRIBUTING.md#L235",
+        "quote": "6. **Write the Human Note yourself.** The \"Human Note / 本人说明\" section of the PR template must say, in your own words, what you want to do. It must not be AI-generated. PRs that leave it empty or fill it with obviously AI-written text may..."
+      },
+      {
+        "file": ".github/pull_request_template.md",
+        "line": 3,
+        "url": "https://github.com/farion1231/cc-switch/blob/main/.github/pull_request_template.md#L3",
+        "quote": "<!-- Required. In your own words, say what you want to do. No AI-generated text. -->"
+      }
+    ]
+  },
+  "aiPassages": [
+    {
+      "file": ".github/pull_request_template.md",
+      "line": 3,
+      "url": "https://github.com/farion1231/cc-switch/blob/main/.github/pull_request_template.md#L3",
+      "quote": "<!-- Required. In your own words, say what you want to do. No AI-generated text. -->"
+    },
+    {
+      "file": "CONTRIBUTING.md",
+      "line": 224,
+      "url": "https://github.com/farion1231/cc-switch/blob/main/CONTRIBUTING.md#L224",
+      "quote": "## AI-Assisted Contributions"
+    },
+    {
+      "file": "CONTRIBUTING.md",
+      "line": 226,
+      "url": "https://github.com/farion1231/cc-switch/blob/main/CONTRIBUTING.md#L226",
+      "quote": "We welcome AI-assisted contributions, but **the responsibility stays with you**. AI tools lower the cost of writing code — they do not lower the cost of reviewing it. Maintainers are not obligated to clean up AI-generated output."
+    },
+    {
+      "file": "CONTRIBUTING.md",
+      "line": 233,
+      "url": "https://github.com/farion1231/cc-switch/blob/main/CONTRIBUTING.md#L233",
+      "quote": "4. **Open an issue first.** Drive-by PRs with no prior discussion — especially AI-generated ones — may be closed without review."
+    },
+    {
+      "file": "CONTRIBUTING.md",
+      "line": 235,
+      "url": "https://github.com/farion1231/cc-switch/blob/main/CONTRIBUTING.md#L235",
+      "quote": "6. **Write the Human Note yourself.** The \"Human Note / 本人说明\" section of the PR template must say, in your own words, what you want to do. It must not be AI-generated. PRs that leave it empty or fill it with obviously AI-written text may..."
+    }
+  ],
+  "findings": [
+    {
+      "id": "policy.ai-level",
+      "severity": "warn",
+      "category": "policy",
+      "confidence": "heuristic",
+      "evidence": {
+        "file": "CONTRIBUTING.md",
+        "line": 235,
+        "url": "https://github.com/farion1231/cc-switch/blob/main/CONTRIBUTING.md#L235",
+        "quote": "6. **Write the Human Note yourself.** The \"Human Note / 本人说明\" section of the PR template must say, in your own words, what you want to do. It must not be AI-generated. PRs that leave it empty or fill it with obviously AI-written text may..."
+      },
+      "message": "This repo requires the PR description and comments to be written by a person. An agent may write the code, but a human has to write and open the PR."
+    },
+    {
+      "id": "commit.convention",
+      "severity": "info",
+      "category": "commit",
+      "confidence": "heuristic",
+      "message": "Commits follow Conventional Commits.",
+      "evidence": {
+        "file": "CONTRIBUTING.md",
+        "line": 214,
+        "url": "https://github.com/farion1231/cc-switch/blob/main/CONTRIBUTING.md#L214",
+        "quote": "We use [Conventional Commits](https://www.conventionalcommits.org/):"
+      }
+    },
+    {
+      "id": "body.issue-link",
+      "severity": "info",
+      "category": "body",
+      "confidence": "heuristic",
+      "message": "The PR template asks for a linked issue.",
+      "evidence": {
+        "file": ".github/pull_request_template.md",
+        "line": 12,
+        "url": "https://github.com/farion1231/cc-switch/blob/main/.github/pull_request_template.md#L12",
+        "quote": "<!-- Link the related issue. Use \"Fixes #123\" to auto-close it when merged. -->"
+      }
+    },
+    {
+      "id": "body.template",
+      "severity": "info",
+      "category": "body",
+      "confidence": "heuristic",
+      "message": "PR template sections (.github/pull_request_template.md): Human Note / 本人说明, Summary / 概述, Related Issue / 关联 Issue, Screenshots / 截图, Checklist / 检查清单."
+    }
+  ],
+  "conventions": {
+    "sampleSize": 30,
+    "medianDiffLines": 310,
+    "testRatio": 0.37,
+    "titlePattern": "type(scope): summary",
+    "titlePatternShare": 1
+  },
+  "gates": [
+    {
+      "command": "cargo fmt --check --manifest-path src-tauri/Cargo.toml",
+      "source": ".github/workflows/ci.yml#L432"
+    },
+    {
+      "command": "pnpm format:check",
+      "source": "CONTRIBUTING.md#L67"
+    },
+    {
+      "command": "cargo fmt --check",
+      "source": "CONTRIBUTING.md#L209"
+    },
+    {
+      "command": "pnpm format",
+      "source": "CONTRIBUTING.md#L66"
+    },
+    {
+      "command": "cargo fmt",
+      "source": "CONTRIBUTING.md#L185"
+    },
+    {
+      "command": "pnpm typecheck",
+      "source": "CONTRIBUTING.md#L65"
+    }
+  ],
+  "skipped": []
+}

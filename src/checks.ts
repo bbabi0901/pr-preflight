@@ -75,6 +75,19 @@ function policyFindings(data: RepoData, rules: RepoRules, change: Change, stage:
             : 'This repo requires the PR description and comments to be written by a person. An agent may write the code, but a human has to write and open the PR.',
     })
   }
+  // The level is read by patterns and misses wording it has not seen. When it found nothing blocking but the repo
+  // does state limits on AI use, say so instead of passing silently, and let the caller read the sentences.
+  const limiting = rules.aiPassages.filter((e) => /\b(?:not|don't|never|must|forbid\w*|prohibit\w*|refuse|only|required?|without)\b/i.test(e.quote))
+  if (rules.aiLevel !== 'banned' && rules.aiLevel !== 'human-voice' && limiting.length) {
+    out.push({
+      id: 'policy.ai-rules',
+      severity: change.author === 'human' ? 'info' : 'warn',
+      category: 'policy',
+      confidence: 'heuristic',
+      evidence: limiting[0],
+      message: `This repo sets limits on AI use (${limiting.length} passage${limiting.length > 1 ? 's' : ''} listed under "What the repo says about AI use"). They were not recognised as blocking, which is not the same as allowing this PR: read them and decide.`,
+    })
+  }
   if (rules.agentTrap) {
     const { marker, evidence: trap } = rules.agentTrap
     const followed = [change.title, change.body].some((text) => text?.includes(marker))

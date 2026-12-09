@@ -1,0 +1,125 @@
+{
+  "verdict": "block",
+  "repo": "FreeCAD/FreeCAD",
+  "base": "main",
+  "policy": {
+    "aiLevel": "banned",
+    "cla": false,
+    "dco": false,
+    "evidence": [
+      {
+        "file": "AI_POLICY.md",
+        "line": 40,
+        "url": "https://github.com/FreeCAD/FreeCAD/blob/main/AI_POLICY.md#L40",
+        "quote": "With AI contributions it is almost impossible to support these values and to ensure that they are actually followed. That's why for each contribution we expect it to have human behind the wheel throughout the whole process and be present..."
+      }
+    ]
+  },
+  "aiPassages": [
+    {
+      "file": ".github/pull_request_template.md",
+      "line": 20,
+      "url": "https://github.com/FreeCAD/FreeCAD/blob/main/.github/pull_request_template.md#L20",
+      "quote": "If your work has been assisted by AI, please disclose the used technology in the PR description (in natural language) and with git trailers in the commit messages:"
+    },
+    {
+      "file": ".github/pull_request_template.md",
+      "line": 29,
+      "url": "https://github.com/FreeCAD/FreeCAD/blob/main/.github/pull_request_template.md#L29",
+      "quote": "The complete AI policy can be found in the root of the source tree (AI_POLICY.md) or at https://github.com/FreeCAD/FreeCAD/blob/main/AI_POLICY.md."
+    },
+    {
+      "file": "AGENTS.md",
+      "line": 3,
+      "url": "https://github.com/FreeCAD/FreeCAD/blob/main/AGENTS.md#L3",
+      "quote": "These instructions apply to AI-assisted work in this repository, regardless of model or tool."
+    },
+    {
+      "file": "AI_POLICY.md",
+      "line": 40,
+      "url": "https://github.com/FreeCAD/FreeCAD/blob/main/AI_POLICY.md#L40",
+      "quote": "With AI contributions it is almost impossible to support these values and to ensure that they are actually followed. That's why for each contribution we expect it to have human behind the wheel throughout the whole process and be present..."
+    },
+    {
+      "file": "AI_POLICY.md",
+      "line": 64,
+      "url": "https://github.com/FreeCAD/FreeCAD/blob/main/AI_POLICY.md#L64",
+      "quote": "For new contributors wanting to participate in FreeCAD development, we tolerate but discourage the use of AI tools for generating code, which will not help you build a good mental model of the code and help you learn. AI agents are an ex..."
+    },
+    {
+      "file": "AI_POLICY.md",
+      "line": 66,
+      "url": "https://github.com/FreeCAD/FreeCAD/blob/main/AI_POLICY.md#L66",
+      "quote": "PRs from contributors outside of the \"FreeCAD Developers\" GitHub group will be scrutinized to find potential violations of the AI policy. Maintainers reserve the right to close any contribution that does not adhere the policy. After seve..."
+    },
+    {
+      "file": "contrib/guidelines/README.md",
+      "line": 26,
+      "url": "https://github.com/FreeCAD/FreeCAD/blob/main/contrib/guidelines/README.md#L26",
+      "quote": "[AI_POLICY.md](../../AI_POLICY.md) defines responsibilities when using AI. The"
+    },
+    {
+      "file": "CONTRIBUTING.md",
+      "line": 68,
+      "url": "https://github.com/FreeCAD/FreeCAD/blob/main/CONTRIBUTING.md#L68",
+      "quote": "14. Contributions must meet existing quality standards and comply with the [AI Policy](https://github.com/FreeCAD/FreeCAD/blob/main/AI_POLICY.md): All communication should be done by contributors (people), AI is only used in an assistive..."
+    }
+  ],
+  "findings": [
+    {
+      "id": "policy.ai-level",
+      "severity": "block",
+      "category": "policy",
+      "confidence": "heuristic",
+      "evidence": {
+        "file": "AI_POLICY.md",
+        "line": 40,
+        "url": "https://github.com/FreeCAD/FreeCAD/blob/main/AI_POLICY.md#L40",
+        "quote": "With AI contributions it is almost impossible to support these values and to ensure that they are actually followed. That's why for each contribution we expect it to have human behind the wheel throughout the whole process and be present..."
+      },
+      "message": "This repo appears to reject AI-generated contributions. Read the quoted rule before going further."
+    },
+    {
+      "id": "body.issue-link",
+      "severity": "info",
+      "category": "body",
+      "confidence": "heuristic",
+      "message": "The PR template asks for a linked issue.",
+      "evidence": {
+        "file": ".github/pull_request_template.md",
+        "line": 34,
+        "url": "https://github.com/FreeCAD/FreeCAD/blob/main/.github/pull_request_template.md#L34",
+        "quote": "<!-- link to individual issues this PR closes by referencing the issue number (e.g., fixes #1234, closes #4321). -->"
+      }
+    },
+    {
+      "id": "body.ai-disclosure",
+      "severity": "info",
+      "category": "body",
+      "confidence": "heuristic",
+      "message": "Say which AI tool was used in the PR body.",
+      "evidence": {
+        "file": ".github/pull_request_template.md",
+        "line": 20,
+        "url": "https://github.com/FreeCAD/FreeCAD/blob/main/.github/pull_request_template.md#L20",
+        "quote": "If your work has been assisted by AI, please disclose the used technology in the PR description (in natural language) and with git trailers in the commit messages:"
+      }
+    },
+    {
+      "id": "body.template",
+      "severity": "info",
+      "category": "body",
+      "confidence": "heuristic",
+      "message": "PR template sections (.github/pull_request_template.md): Issues, Before and After Images."
+    }
+  ],
+  "conventions": {
+    "sampleSize": 30,
+    "medianDiffLines": 56,
+    "testRatio": 0.13,
+    "titlePattern": "scope: summary",
+    "titlePatternShare": 0.9
+  },
+  "gates": [],
+  "skipped": []
+}
