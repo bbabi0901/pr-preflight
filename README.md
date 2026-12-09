@@ -120,7 +120,7 @@ Measured on 32 repos the patterns were never tuned on: the 4 most-starred active
 
 In 14 of the 32, an agent opening a PR with an agent-written description breaks the repo's rules.
 
-| | v0.1.0 patterns alone | with `policy.ai-rules` and `aiPassages` |
+| | Patterns alone | with `policy.ai-rules` and `aiPassages` |
 |---|---|---|
 | Blocked | 4 of 14 | 4 of 14 |
 | Not blocked, but told to read the quoted rules | 0 | 8 |
