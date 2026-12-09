@@ -16,6 +16,7 @@ const report = z.object({
     dco: z.boolean(),
     evidence: z.array(evidence),
   }),
+  aiPassages: z.array(evidence),
   findings: z.array(
     z.object({
       id: z.string(),

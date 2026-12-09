@@ -1,10 +1,16 @@
-import { cached, gql, tokenId, TTL } from './github.ts'
-import type { Doc, IssueData, LinkedPR, OpenPR, RepoData, SamplePR } from './types.ts'
+import { posix } from 'node:path'
+import { cached, gql, rest, tokenId, TTL } from './github.ts'
+import type { Doc, IssueData, LinkedPR, OpenPR, RepoData, SamplePR, UnreadLink } from './types.ts'
 
 type Entry = { name: string; type: string }
 type Tree = { entries?: Entry[] } | null
 
-const RULE_DOC = /^(contributing(\.md|\.mdx|\.rst|\.txt)?|ai[_-]?policy\.md|agents\.md|commit-convention\.md)$/i
+const RULE_DOC = /^(contribut(ing|e)(\.md|\.mdx|\.rst|\.txt)?|ai[\w-]*policy[\w-]*\.md|agents\.md|commit-convention\.md)$/i
+const AI_POLICY_FILE = /(^|\/)ai[\w-]*policy[\w-]*\.md$/i
+const CONTRIBUTING_FILE = /(^|\/)contribut(ing|e)(\.\w+)?$/i
+const VENDORED = /(^|\/)(tests?|vendor|vendored|third[_-]party|node_modules|fixtures)\//i
+/** Link text or target that suggests the rules for AI use or contributing continue there. */
+const POLICY_LINK = /\bAI\b|\bLLM|ai[\w-]*policy|\bcontribut/i
 const PR_TEMPLATE = /^pull_request_template(\.md|\.txt)?$/i
 const COMMITLINT = /^(commitlint\.config\.\w+|\.commitlintrc(\.\w+)?)$/
 
@@ -20,14 +26,89 @@ async function readBlobs(repo: string, paths: string[]): Promise<Doc[]> {
   const vars = paths.map((_, i) => `$p${i}: String!`).join(', ')
   const variables: Record<string, string> = { ...split(repo) }
   paths.forEach((p, i) => (variables[`p${i}`] = `HEAD:${p}`))
-  const data = await gql<{ repository: Record<string, { text?: string | null } | null> }>(
+  const data = await gql<{ repository: Record<string, { text?: string | null } | null> | null }>(
     `query($o: String!, $n: String!, ${vars}) { repository(owner: $o, name: $n) { ${fields} } }`,
     variables,
   )
   return paths.flatMap((path, i) => {
-    const text = data.repository[`f${i}`]?.text
+    const text = data.repository?.[`f${i}`]?.text
     return text ? [{ path, text }] : []
   })
+}
+
+/** Community health files an organisation keeps in its `.github` repo apply to every repo that lacks its own. */
+async function readOrgDefaults(repo: string, have: { contributing: boolean; template: boolean }): Promise<{ docs: Doc[]; templates: Doc[] }> {
+  const org = `${split(repo).o}/.github`
+  if (org.toLowerCase() === repo.toLowerCase()) return { docs: [], templates: [] }
+  try {
+    const tree = '... on Tree { entries { name type } }'
+    const data = await gql<{ repository: { root: Tree; gh: Tree } | null }>(
+      `query($o: String!, $n: String!) { repository(owner: $o, name: $n) { root: object(expression: "HEAD:") { ${tree} } gh: object(expression: "HEAD:.github") { ${tree} } } }`,
+      split(org),
+    )
+    const names = (t: Tree, dir: string) => (t?.entries ?? []).filter((e) => e.type === 'blob').map((e) => dir + e.name)
+    const all = [...names(data.repository?.root ?? null, ''), ...names(data.repository?.gh ?? null, '.github/')]
+    const base = (p: string) => p.slice(p.lastIndexOf('/') + 1)
+    const docPaths = all.filter((p) => AI_POLICY_FILE.test(p) || (!have.contributing && CONTRIBUTING_FILE.test(p)))
+    const tplPaths = have.template ? [] : all.filter((p) => PR_TEMPLATE.test(base(p)))
+    const blobs = (await readBlobs(org, [...docPaths, ...tplPaths])).map((d) => ({ ...d, repo: org }))
+    return { docs: blobs.filter((b) => docPaths.includes(b.path)), templates: blobs.filter((b) => tplPaths.includes(b.path)) }
+  } catch {
+    return { docs: [], templates: [] } // no org-wide repo, or not readable
+  }
+}
+
+/** AI policy files kept somewhere other than the root, `.github/` or `docs/` (LLVM keeps one under `llvm/docs/`). */
+async function findPolicyFiles(repo: string, known: string[]): Promise<string[]> {
+  try {
+    const found = await rest<{ items: { path: string }[] }>(`search/code?q=${encodeURIComponent(`repo:${repo} filename:policy`)}&per_page=50`)
+    return found.items.map((i) => i.path).filter((p) => AI_POLICY_FILE.test(p) && !VENDORED.test(p) && !known.includes(p)).slice(0, 2)
+  } catch {
+    return [] // code search is rate-limited separately; missing it only narrows the search
+  }
+}
+
+/**
+ * Follows the links a guide gives for its AI policy or its real contributing guide, one hop.
+ * Files on GitHub are read; anything else is returned so the report can say what was not read.
+ */
+async function followLinks(repo: string, docs: Doc[]): Promise<{ docs: Doc[]; unread: UnreadLink[] }> {
+  const targets = new Map<string, { repo: string; path: string }>()
+  const unread: UnreadLink[] = []
+  for (const doc of docs) {
+    if (doc.repo || /(^|\/)agents\.md$/i.test(doc.path)) continue
+    const lines = doc.text.split('\n')
+    // A guide that is only a pointer ("Moved to the book") delegates everything, so every link in it counts.
+    const stub = CONTRIBUTING_FILE.test(doc.path) && doc.text.length < 600
+    lines.forEach((line, i) => {
+      for (const [, text, raw] of line.matchAll(/\[([^\]]+)\]\(([^)\s]+)\)/g)) {
+        const url = raw.replace(/#.*$/, '')
+        if (!url || !(POLICY_LINK.test(text) || AI_POLICY_FILE.test(url) || (stub && /^https?:/.test(url)))) continue
+        const blob = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/blob\/[^/]+\/(.+)$/.exec(url)
+        if (blob) targets.set(`${blob[1]}:${blob[2]}`.toLowerCase(), { repo: blob[1], path: decodeURIComponent(blob[2]) })
+        else if (/^https?:/.test(url)) {
+          if (!/github\.com/.test(url) && (stub || /\bAI\b|\bLLM|policy/i.test(text + url)) && unread.length < 3) {
+            unread.push({ url: raw, file: doc.path, line: i + 1, quote: line.replace(/\s+/g, ' ').trim().slice(0, 240) })
+          }
+        } else if (/\.(md|mdx|rst|txt)$/i.test(url)) {
+          const path = posix.normalize(posix.join(posix.dirname(doc.path), url)).replace(/^\.\//, '')
+          if (!path.startsWith('..')) targets.set(`${repo}:${path}`.toLowerCase(), { repo, path })
+        }
+      }
+    })
+  }
+  const known = new Set(docs.map((d) => `${d.repo ?? repo}:${d.path}`.toLowerCase()))
+  const wanted = [...targets].filter(([key]) => !known.has(key)).map(([, t]) => t).slice(0, 4)
+  const read = await Promise.all(
+    wanted.map(async (t) => {
+      try {
+        return (await readBlobs(t.repo, [t.path])).map((d) => (t.repo.toLowerCase() === repo.toLowerCase() ? d : { ...d, repo: t.repo }))
+      } catch {
+        return []
+      }
+    }),
+  )
+  return { docs: read.flat(), unread }
 }
 
 async function fetchSample(repo: string): Promise<SamplePR[]> {
@@ -119,17 +200,22 @@ export function collectRepo(repo: string): Promise<RepoData> {
     const wfPaths = names(r.wf).filter((n) => /\.ya?ml$/.test(n)).slice(0, 12).map((n) => `.github/workflows/${n}`)
     const hasPkg = names(r.root).includes('package.json')
 
-    const [blobs, sample] = await Promise.all([
+    const [blobs, sample, org, extraPaths] = await Promise.all([
       readBlobs(repo, [...docPaths, ...tplPaths, ...wfPaths, ...(hasPkg ? ['package.json'] : [])]),
       fetchSample(repo),
+      readOrgDefaults(repo, { contributing: docPaths.some((p) => CONTRIBUTING_FILE.test(p)), template: tplPaths.length > 0 }),
+      findPolicyFiles(repo, docPaths),
     ])
     const pick = (paths: string[]) => blobs.filter((b) => paths.includes(b.path))
+    const direct = [...pick(docPaths), ...(await readBlobs(repo, extraPaths)), ...org.docs]
+    const templates = [...pick(tplPaths), ...org.templates]
+    const linked = await followLinks(repo, [...direct, ...templates])
 
     return {
       repo,
       defaultBranch: r.defaultBranchRef.name,
-      docs: pick(docPaths),
-      prTemplates: pick(tplPaths),
+      docs: [...direct, ...linked.docs],
+      prTemplates: templates,
       workflows: pick(wfPaths),
       packageJson: blobs.find((b) => b.path === 'package.json')?.text,
       has: {
@@ -139,6 +225,7 @@ export function collectRepo(repo: string): Promise<RepoData> {
         clabot: names(r.root).includes('.clabot'),
       },
       sample,
+      unread: linked.unread,
     }
   })
 }
@@ -179,6 +266,7 @@ export function collectIssue(repo: string, number: number): Promise<IssueData | 
       } } }`,
       { ...split(repo), i: number },
     )
+    if (!data.repository) throw new Error(`Repository ${repo} not found.`)
     const issue = data.repository.issue
     if (!issue) return null
     const open = new Map<number, LinkedPR>()

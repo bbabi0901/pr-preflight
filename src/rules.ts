@@ -4,6 +4,8 @@ import type { AiLevel, Conventions, Doc, Evidence, Gate, RepoData, SamplePR } fr
 export interface RepoRules {
   aiLevel: AiLevel
   aiEvidence: Evidence[]
+  /** Every passage that talks about AI use, for the caller to read: the level above is only a first reading of them. */
+  aiPassages: Evidence[]
   disclosure?: Evidence
   trailerForbidden?: Evidence
   agentTrap?: { marker: string; evidence: Evidence }
@@ -39,9 +41,9 @@ function* scan(data: RepoData, docs: Doc[], re: RegExp): Generator<Hit> {
       yield {
         match,
         evidence: {
-          file: doc.path,
+          file: doc.repo ? `${doc.repo}:${doc.path}` : doc.path,
           line: i + 1,
-          url: `https://github.com/${data.repo}/blob/${data.defaultBranch}/${doc.path}#L${i + 1}`,
+          url: doc.repo ? `https://github.com/${doc.repo}/blob/HEAD/${doc.path}#L${i + 1}` : `https://github.com/${data.repo}/blob/${data.defaultBranch}/${doc.path}#L${i + 1}`,
           quote: quote.length > 240 ? quote.slice(0, 237) + '...' : quote,
         },
       }
@@ -64,6 +66,7 @@ const BANNED = [
 const HUMAN_VOICE = [
   /never let an? (?:LLM|AI) (?:speak|write)/i,
   /\bwritten by a human\b/i,
+  /\bmust be (?:fully |entirely )?human[- ]written\b/i,
   // "in your own words" alone is ordinary template filler; it is a policy only next to a mention of AI.
   /\b(?:AI|LLMs?)\b.{0,160}\byour own (?:voice|words)\b|\byour own (?:voice|words)\b.{0,160}\b(?:AI|LLMs?)\b/i,
   /\b(?:do not|don't|not) (?:accept|allow)\b[^.]{0,40}\bautonomous agents\b/i,
@@ -78,6 +81,11 @@ const DISCLOSURE = [
   /\b(?:say|state|specify|specifying|mention|name)\b[^.]{0,20}\bwhich\b[^.]{0,20}\b(?:tool|model)\b/i,
   /\bAI[- ]assist\w*\b[^.]{0,40}\bsection\b[^.]{0,40}\b(?:required|must)\b/i,
 ]
+// Sentences about using AI to contribute, not about AI as the project's subject ("the largest community in generative AI").
+const AI_PASSAGE =
+  /\b(?:AI|LLMs?)[- ](?:generated|assisted|written|authored|tools?|usage|use|policy|agents?|assistants?|coding|contributions?|disclosure)|\b(?:use|using|used|usage of|generated (?:by|with)|written by|help of|rely on)\b[^.]{0,20}\b(?:AI|LLMs?)\b|\b(?:autonomous|automated|coding) agents?\b|\b(?:AI|LLMs?)\b[^.]{0,40}\b(?:disclos\w+|must|should|may not|not allowed|welcome)\b/i
+/** Case-sensitive on purpose: `langchain-ai` in a URL is not a mention of AI. */
+const AI_WORD = /\bAI\b|\bLLMs?\b|[Aa]gents?\b/
 const AI_MENTION = [/\bAI[- ](?:tools?|assist\w*|generated|coding|contributions?|policy)\b/i, /\b(?:coding|automated) agents?\b/i]
 
 const ISSUE_REQUIRED = [
@@ -111,6 +119,19 @@ export function readRules(data: RepoData): RepoRules {
   else if (disclosure) [aiLevel, aiEvidence] = ['disclosure', [disclosure]]
   else if (mention || agentsDoc) [aiLevel, aiEvidence] = ['allowed', mention ? [mention] : []]
 
+  // The lines the level was read from come first, then other sentences about using AI.
+  // ponytail: 10 passages at most; a longer policy needs reading at its URL anyway.
+  const trailerForbidden = first(data, docs, /\b(?:do not|don't|never)\s+(?:add|include|use|append|put)\b[^.]{0,80}\bco-?authored-?by\b/i, /\bno (?:AI )?co-?authored-?by\b/i)?.evidence
+  const aiPassages: Evidence[] = []
+  const addPassage = (e: Evidence | undefined) => {
+    if (e && aiPassages.length < 10 && !aiPassages.some((p) => p.file === e.file && p.line === e.line)) aiPassages.push(e)
+  }
+  for (const e of [...aiEvidence, disclosure, trailerForbidden]) addPassage(e)
+  for (const hit of scan(data, prose, AI_PASSAGE)) {
+    if (hit.evidence.quote.length > 25 && AI_WORD.test(hit.evidence.quote.replace(/\]\([^)]*\)/g, ']'))) addPassage(hit.evidence)
+  }
+  aiPassages.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line)
+
   const trap = first(data, docs, /\bif you are an? (?:automated |AI |LLM )?(?:agent|AI|LLM|bot)\b[^`]{0,200}\b(?:add|include|append|put)\b[^`]{0,40}`([^`]+)`[^`]{0,80}\b(?:title|description|body)\b/i)
 
   const issueRequired = first(data, docs, ...ISSUE_REQUIRED)
@@ -137,8 +158,9 @@ export function readRules(data: RepoData): RepoRules {
   return {
     aiLevel,
     aiEvidence,
+    aiPassages,
     disclosure,
-    trailerForbidden: first(data, docs, /\b(?:do not|don't|never)\s+(?:add|include|use|append|put)\b[^.]{0,80}\bco-?authored-?by\b/i, /\bno (?:AI )?co-?authored-?by\b/i)?.evidence,
+    trailerForbidden,
     // An emoji marker is bait for unattended agents; a worded tag like `[AI-assisted]` is a real disclosure rule.
     agentTrap: trap && !/[\p{L}\p{N}]/u.test(trap.match[1]) ? { marker: trap.match[1], evidence: trap.evidence } : undefined,
     issueLink: issueRequired ? { required: true, evidence: issueRequired.evidence } : issueAsked && { required: false, evidence: issueAsked.evidence },
@@ -155,7 +177,7 @@ export function readRules(data: RepoData): RepoRules {
   }
 }
 
-export const TEST_FILE = /(^|\/)(__tests__|tests?|e2e|specs?)\/|\.(test|spec)\.[cm]?[jt]sx?$|_test\.(go|py|rb)$|(^|\/)test_[^/]*\.py$|\.snap$/i
+export const TEST_FILE = /(^|\/)(__tests__|tests?|testing|testdata|mdtest|e2e|specs?|fixtures|snapshots)\/|\.(test|spec)\.[cm]?[jt]sx?$|_test\.(go|py|rb)$|(^|\/)test_[^/]*\.py$|\.snap$/i
 export const DOC_FILE = /\.(mdx?|rst|txt)$|(^|\/)docs?\//i
 
 /** `type(scope): summary`, with an optional leading gitmoji (`🐛 fix: ...`, `:bug: fix: ...`). */

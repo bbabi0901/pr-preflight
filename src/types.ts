@@ -1,6 +1,16 @@
 export interface Doc {
   path: string
   text: string
+  /** Set when the file lives in another repo (an org-wide `.github` repo, a linked policy repo). */
+  repo?: string
+}
+
+/** A link to rules that could not be read: a docs site, a book, a wiki. */
+export interface UnreadLink {
+  url: string
+  file: string
+  line: number
+  quote: string
 }
 
 export interface SamplePR {
@@ -23,6 +33,8 @@ export interface RepoData {
   has: { changesets: boolean; commitlint: boolean; dcoConfig: boolean; clabot: boolean }
   /** Recently merged PRs from outside contributors. */
   sample: SamplePR[]
+  /** Places the repo points to for its rules that this tool cannot read. Absent on data recorded before this existed. */
+  unread?: UnreadLink[]
 }
 
 export interface LinkedPR {
@@ -109,6 +121,8 @@ export interface Report {
   repo: string
   base: string
   policy: { aiLevel: AiLevel; cla: boolean; dco: boolean; evidence: Evidence[] }
+  /** What the repo's documents say about AI use, verbatim. `policy.aiLevel` is a first reading of these; the caller should read them. */
+  aiPassages: Evidence[]
   findings: Finding[]
   conventions: Conventions
   gates: Gate[]

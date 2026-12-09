@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { analyze, analyzeIssue, analyzeRepo, findIssueRef } from '../src/checks.ts'
-import { readLocalChange, remoteRepo } from '../src/git.ts'
+import { nearerBase, readLocalChange, remoteRepo } from '../src/git.ts'
 import { readGates, readRules, titleStyle } from '../src/rules.ts'
 import type { Change, IssueData, RepoData } from '../src/types.ts'
 
@@ -247,9 +247,40 @@ describe('warnings', () => {
     const pr = (number: number, files: string[]) => ({ number, title: 't', url: 'u', author: `user${number}`, headRefName: 'b', files })
     const mine = change({ base: 'v2', files: [{ path: 'src/a.ts', additions: 1, deletions: 1 }, { path: 'src/locales/en.json', additions: 1, deletions: 0 }] })
     const hot = [1, 2, 3, 4].map((n) => pr(n, ['src/locales/en.json']))
-    expect(ids(analyze({ data, change: mine, openPRs: hot }), 'warn')).not.toContain('overlap.files')
+    expect(analyze({ data, change: mine, openPRs: hot }).findings.map((f) => f.id)).not.toContain('overlap.files')
     const report = analyze({ data, change: mine, openPRs: [...hot, pr(5, ['src/a.ts'])] })
     expect(report.findings.find((f) => f.id === 'overlap.files')?.message).toMatch(/^1 open PR also changes.*#5/)
+    // Overlap informs; it does not change the verdict. A sweeping PR is ignored.
+    expect(report.findings.find((f) => f.id === 'overlap.files')?.severity).toBe('info')
+    const sweep = pr(6, ['src/a.ts', ...Array.from({ length: 40 }, (_, i) => `src/f${i}.ts`)])
+    expect(analyze({ data, change: mine, openPRs: [sweep] }).findings.map((f) => f.id)).not.toContain('overlap.files')
+  })
+})
+
+describe('rules kept outside the repo', () => {
+  const base = load('unovue/reka-ui')
+
+  it('an org-wide AI policy counts, and its evidence links to that repo', () => {
+    const data: RepoData = { ...base, docs: [...base.docs, { path: 'AI_POLICY.md', repo: 'acme/.github', text: 'We do not allow autonomous agents to open pull requests.' }] }
+    const report = analyze({ data, change: change({ base: 'v2' }) })
+    expect(ids(report, 'block')).toEqual(['policy.ai-level'])
+    expect(report.findings[0].evidence).toMatchObject({ file: 'acme/.github:AI_POLICY.md', url: 'https://github.com/acme/.github/blob/HEAD/AI_POLICY.md#L1' })
+    expect(report.aiPassages.map((e) => e.quote)).toContain('We do not allow autonomous agents to open pull requests.')
+  })
+
+  it('a guide that points to a website is reported as unread, not as allowed', () => {
+    const unread = [{ url: 'https://book.example.org/contributing', file: 'CONTRIBUTING.md', line: 3, quote: '- [Contributing](https://book.example.org/contributing)' }]
+    const report = analyze({ data: { ...base, unread }, change: change({ base: 'v2', title: 'fix(Dialog): x' }) })
+    expect(report.verdict).toBe('warn')
+    expect(ids(report, 'warn')).toContain('policy.unread')
+  })
+
+  it('agent marker in the title stops the PR without telling anyone to hide it', () => {
+    const report = analyze({ data: load('TanStack/query'), change: change({ author: 'human', title: 'fix(core): thing 🤖🤖🤖' }) })
+    const trap = report.findings.find((f) => f.id === 'policy.agent-trap')
+    expect(trap?.severity).toBe('block')
+    expect(trap?.fix).toBeUndefined()
+    expect(trap?.message).not.toMatch(/remove/i)
   })
 })
 
@@ -313,5 +344,14 @@ describe('helpers', () => {
     git('add', '.')
     git('commit', '-q', '-m', 'test: rename')
     expect(readLocalChange(dir, 'main').files.map((f) => f.path).sort()).toEqual(['a.test.ts', 'a.txt', '한글.md'])
+    // A branch cut from origin/next but compared against origin/main is recognised.
+    git('checkout', '-q', '-b', 'next', 'main')
+    for (let i = 0; i < 6; i++) git('commit', '-q', '--allow-empty', '-m', `chore: next ${i}`)
+    git('update-ref', 'refs/remotes/origin/next', 'next')
+    git('update-ref', 'refs/remotes/origin/main', 'main')
+    git('checkout', '-q', '-b', 'fix/on-next')
+    git('commit', '-q', '--allow-empty', '-m', 'fix: on next')
+    expect(nearerBase(dir, 'origin/main')).toEqual({ branch: 'next', ahead: 1, baseAhead: 7 })
+    expect(nearerBase(dir, 'origin/next')).toBeUndefined()
   })
 })

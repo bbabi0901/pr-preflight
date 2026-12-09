@@ -1,6 +1,6 @@
 import { analyze, analyzeIssue, analyzeRepo, findIssueRef } from './checks.ts'
 import { collectIssue, collectOpenPRs, collectRepo, resolveUpstream, viewerLogin } from './collect.ts'
-import { assertRepo, readLocalChange, remoteRepo } from './git.ts'
+import { assertRepo, nearerBase, readLocalChange, remoteRepo } from './git.ts'
 import type { Change, Report } from './types.ts'
 
 export { analyze, analyzeIssue, analyzeRepo, findIssueRef } from './checks.ts'
@@ -41,7 +41,7 @@ export async function preflight(options: PreflightOptions): Promise<Report> {
   if (!/^[\w.][\w./-]*$/.test(base)) throw new Error(`Invalid base branch "${base}".`)
   if (options.issue !== undefined && !(Number.isInteger(options.issue) && options.issue > 0)) throw new Error('Issue must be a positive number.')
   const { baseRef, baseIsUpstream, ...local } = readLocalChange(options.path, base, repo)
-  const issueNumber = options.issue ?? findIssueRef(options.body, repo)
+  const issueNumber = options.issue ?? findIssueRef(options.body, repo) ?? findIssueRef(options.title, repo)
   const [issue, openPRs, me] = await Promise.all([
     issueNumber ? collectIssue(repo, issueNumber) : undefined,
     local.files.length ? collectOpenPRs(repo) : undefined,
@@ -53,6 +53,18 @@ export async function preflight(options: PreflightOptions): Promise<Report> {
     issue,
     openPRs,
   })
+  const nearer = options.base ? undefined : nearerBase(options.path, baseRef)
+  if (nearer) {
+    report.findings.unshift({
+      id: 'branch.base',
+      severity: 'warn',
+      category: 'branch',
+      confidence: 'certain',
+      message: `This branch is ${nearer.baseAhead} commits ahead of \`${base}\` but only ${nearer.ahead} ahead of \`${nearer.branch}\`, so it was probably cut from \`${nearer.branch}\`. The commit, size and overlap findings below are measured against the wrong base.`,
+      fix: { kind: 'command', value: `pr-preflight --base ${nearer.branch}` },
+    })
+    if (report.verdict === 'pass') report.verdict = 'warn'
+  }
   if (!local.commits.length) report.skipped.push('commit (no commits ahead of base)')
   if (!baseIsUpstream) report.skipped.push(`an up-to-date base (no remote for ${repo}; compared against local ${baseRef}, which may be stale)`)
   return report

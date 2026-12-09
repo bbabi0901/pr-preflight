@@ -55,7 +55,7 @@ export interface Inputs {
 /** `submit`: a PR is about to be opened. `plan`: the caller is still deciding whether and how to work on the repo. */
 type Stage = 'submit' | 'plan'
 
-function policyFindings(rules: RepoRules, change: Change, stage: Stage): Finding[] {
+function policyFindings(data: RepoData, rules: RepoRules, change: Change, stage: Stage): Finding[] {
   const out: Finding[] = []
   const evidence = rules.aiEvidence[0]
   if (rules.aiLevel === 'banned') {
@@ -85,10 +85,22 @@ function policyFindings(rules: RepoRules, change: Change, stage: Stage): Finding
       confidence: 'heuristic',
       evidence: trap,
       message: followed
-        ? `The title or body contains "${marker}". The repo's instruction to add it is addressed to automated agents and marks the PR as one.`
-        : `The contributing guide tells automated agents to add "${marker}" to the title. Treat it as a way to detect unattended agents, not as a fast track.`,
-      fix: followed ? { kind: 'text', value: `Remove "${marker}" from the title and body.` } : undefined,
+        ? `The title or body carries "${marker}", the marker this repo asks unattended agents to add. A PR marked that way is identified as agent-submitted. Stop here: a person should review the change and open the PR themselves.`
+        : `This repo asks automated agents to mark their PRs with "${marker}". That is how it identifies unattended agent PRs; if no person is reviewing and submitting this change, do not open it.`,
     })
+  }
+  for (const link of data.unread ?? []) {
+    out.push({
+      id: 'policy.unread',
+      severity: 'warn',
+      category: 'policy',
+      confidence: 'certain',
+      evidence: { file: link.file, line: link.line, url: link.url, quote: link.quote },
+      message: `This repo keeps rules at ${link.url}, which was not read. Read it before trusting this result: no finding here does not mean no rule.`,
+    })
+  }
+  if (!data.docs.some((d) => /contribut/i.test(d.path)) && !(data.unread ?? []).length) {
+    out.push({ id: 'policy.unread', severity: 'info', category: 'policy', confidence: 'certain', message: 'No contributing guide was found in this repo or its organisation defaults. Rules may live on a website or wiki.' })
   }
   if (rules.cla) {
     out.push({ id: 'policy.cla', severity: 'info', category: 'policy', confidence: 'heuristic', evidence: rules.cla === true ? undefined : rules.cla, message: 'This repo requires a signed Contributor License Agreement before a PR can merge.' })
@@ -364,20 +376,23 @@ function overlapFindings(change: Change, openPRs: OpenPR[], issue?: IssueData | 
   for (const pr of openPRs) for (const f of pr.files) touched.set(f, (touched.get(f) ?? 0) + 1)
   for (const [file, count] of touched) if (count >= 4) mine.delete(file)
   const hits = openPRs
-    .filter((pr) => pr.author.toLowerCase() !== me && !pr.author.endsWith('[bot]') && !already.has(pr.number))
+    // A sweeping PR (a rename, a dependency bump) shares files with everything.
+    .filter((pr) => pr.files.length <= 30 && pr.author.toLowerCase() !== me && !pr.author.endsWith('[bot]') && !already.has(pr.number))
     .map((pr) => ({ pr, shared: pr.files.filter((f) => mine.has(f)) }))
     .filter((hit) => hit.shared.length)
     .sort((a, b) => b.shared.length - a.shared.length)
   if (!hits.length) return []
+  const clean = (text: string) => text.replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').slice(0, 70)
   return [
     {
       id: 'overlap.files',
-      severity: 'warn',
+      // Sharing a file is common and usually harmless, so this informs and does not change the verdict.
+      severity: 'info',
       category: 'overlap',
       confidence: 'certain',
       message: `${hits.length} open PR${hits.length > 1 ? 's' : ''} also change${hits.length > 1 ? '' : 's'} files in this diff: ${hits
         .slice(0, 3)
-        .map(({ pr, shared }) => `#${pr.number} by @${pr.author} (${shared.slice(0, 2).join(', ')}${shared.length > 2 ? `, +${shared.length - 2}` : ''})`)
+        .map(({ pr, shared }) => `#${pr.number} "${clean(pr.title)}" by @${pr.author} (${shared.slice(0, 2).join(', ')}${shared.length > 2 ? `, +${shared.length - 2}` : ''})`)
         .join('; ')}. Check that none of them fixes the same thing.`,
     },
   ]
@@ -394,6 +409,7 @@ function summarize(data: RepoData, rules: RepoRules, base: string, findings: Fin
     repo: data.repo,
     base,
     policy: { aiLevel: rules.aiLevel, cla: !!rules.cla, dco: !!rules.dco, evidence },
+    aiPassages: rules.aiPassages,
     findings,
     conventions,
     gates: readGates(data),
@@ -406,7 +422,7 @@ export function analyze({ data, change, issue, openPRs }: Inputs, now = Date.now
   const rules = readRules(data)
   const skipped: string[] = []
   const findings = [
-    ...policyFindings(rules, change, 'submit'),
+    ...policyFindings(data, rules, change, 'submit'),
     ...commitFindings(rules, change),
     ...textFindings(data, rules, change, skipped),
     ...branchFindings(data, rules, change),
@@ -423,7 +439,7 @@ export function analyze({ data, change, issue, openPRs }: Inputs, now = Date.now
 export function analyzeRepo(data: RepoData, author: Change['author'] = 'agent'): Report {
   const rules = readRules(data)
   const change: Change = { branch: '', base: data.defaultBranch, commits: [], files: [], author }
-  const findings = [...policyFindings(rules, change, 'plan'), ...branchFindings(data, rules, change)]
+  const findings = [...policyFindings(data, rules, change, 'plan'), ...branchFindings(data, rules, change)]
   const note = (id: string, category: Finding['category'], message: string, evidence?: Evidence | true) =>
     findings.push({ id, severity: 'info', category, confidence: 'heuristic', message, evidence: evidence === true ? undefined : evidence })
   if (rules.trailerForbidden) note('commit.ai-trailer', 'commit', 'Do not add AI Co-authored-by or "Generated with" lines to commits.', rules.trailerForbidden)
@@ -441,5 +457,5 @@ export function analyzeRepo(data: RepoData, author: Change['author'] = 'agent'):
 export function analyzeIssue(data: RepoData, issue: IssueData, login?: string, author: Change['author'] = 'agent', now = Date.now()): Report {
   const rules = readRules(data)
   const change: Change = { branch: '', base: data.defaultBranch, commits: [], files: [], author, login }
-  return summarize(data, rules, data.defaultBranch, [...policyFindings(rules, change, 'plan'), ...issueFindings(rules, change, issue, now)], [])
+  return summarize(data, rules, data.defaultBranch, [...policyFindings(data, rules, change, 'plan'), ...issueFindings(rules, change, issue, now)], [])
 }

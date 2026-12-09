@@ -61,3 +61,26 @@ export function readLocalChange(cwd: string, base: string, repo?: string): Pick<
     baseIsUpstream: !repo || ref === `${target}/${base}` || ref === `upstream/${base}`,
   }
 }
+
+/**
+ * A branch cut from `next` and compared against `main` shows hundreds of foreign commits.
+ * Returns the remote branch HEAD is much closer to than `baseRef`, if there is one.
+ */
+export function nearerBase(cwd: string, baseRef: string): { branch: string; ahead: number; baseAhead: number } | undefined {
+  const remote = baseRef.includes('/') ? baseRef.slice(0, baseRef.indexOf('/')) : undefined
+  if (!remote) return undefined
+  const count = (ref: string) => Number(tryGit(cwd, 'rev-list', '--count', `${ref}..HEAD`) ?? NaN)
+  const baseAhead = count(baseRef)
+  // ponytail: looks at 40 remote-tracking branches, plain names (next, dev, v1.x) before topic branches (feat/x).
+  const refs = (tryGit(cwd, 'for-each-ref', '--format=%(refname:short)', `refs/remotes/${remote}`) ?? '')
+    .split('\n')
+    .filter((r) => r && r !== baseRef && !r.endsWith('/HEAD') && r !== remote)
+    .sort((a, b) => a.split('/').length - b.split('/').length)
+    .slice(0, 40)
+  let best: { branch: string; ahead: number } | undefined
+  for (const ref of refs) {
+    const ahead = count(ref)
+    if (ahead > 0 && (!best || ahead < best.ahead)) best = { branch: ref.slice(remote.length + 1), ahead }
+  }
+  return best && baseAhead - best.ahead >= 5 && best.ahead * 2 <= baseAhead ? { ...best, baseAhead } : undefined
+}

@@ -25,6 +25,12 @@ export function formatReport(report: Report, heading = `${report.repo}  (base: $
     if (c.titlePattern) parts.push(`titles \`${c.titlePattern}\` (${Math.round((c.titlePatternShare ?? 0) * 100)}%)`)
     out.push(`Merged outside PRs (last ${c.sampleSize}): ${parts.join(' · ')}`)
   }
+  if (c.sampleSize < 5) out.push(`Only ${c.sampleSize} merged outside PR${c.sampleSize === 1 ? '' : 's'} found: too few to measure this repo's conventions.`)
+  if (report.aiPassages.length) {
+    out.push('', 'What the repo says about AI use (read these; the level below is a first reading):')
+    for (const e of report.aiPassages) out.push(`  ${e.file}:${e.line}  ${e.quote}`)
+    out.push('')
+  }
   out.push(`AI policy: ${report.policy.aiLevel}${report.policy.cla ? ' · CLA required' : ''}${report.policy.dco ? ' · DCO sign-off' : ''}`)
   if (report.gates.length) out.push(`Run before pushing: ${report.gates.map((g) => g.command).join(' · ')}`)
   if (report.skipped.length) out.push(`Not checked (no input): ${report.skipped.join(', ')}`)

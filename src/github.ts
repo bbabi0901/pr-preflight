@@ -41,6 +41,14 @@ export async function gql<T>(query: string, variables: Record<string, unknown> =
   return json.data
 }
 
+export async function rest<T>(path: string): Promise<T> {
+  const res = await fetch(`https://api.github.com/${path}`, {
+    headers: { authorization: `Bearer ${getToken()}`, accept: 'application/vnd.github+json', 'user-agent': 'pr-preflight' },
+  })
+  if (!res.ok) throw new Error(`GitHub API ${res.status}: ${(await res.text()).slice(0, 200)}`)
+  return (await res.json()) as T
+}
+
 const HOUR = 3_600_000
 export const TTL = { rules: 6 * HOUR, live: 5 * 60_000 }
 
